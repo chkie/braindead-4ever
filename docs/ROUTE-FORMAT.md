@@ -2,7 +2,7 @@
 
 Braindead 4ever's routes live in the repository as readable text files (`data/routes/**/*.route`). A compiler turns them into compact Lua tables (`Braindead4Ever/Routes/Data_<Faction>.lua`) that the addon loads. A linter checks every file and every one of the 56 race and class combinations before a merge. This document is the specification; the tools in `tools/routekit` implement it.
 
-Format version: 1 (2026-11-01).
+Format version: 2 (2026-12-18). Format 2 adds to format 1 and changes none of it: a file without the header line `#format 2` is a format 1 file and reads as before ([Format 2](#format-2)).
 
 ## Pipeline
 
@@ -44,6 +44,7 @@ Only these sources may provide data (decision FD-1101 of 2026-11-01):
 | `eglink` | EG Link output (Efficient Games) | CC BY 4.0 | measured giver and turn-in positions, faction per quest, levels and race mask, start positions; service NPCs (window opened, side, where players stood), flights (flight points of each trip, flight seconds) |
 | `own` | our own measurements | GPL-3.0-or-later | everything, once the data collector delivers |
 | `plan` | route logic written by the team | GPL-3.0-or-later | travel steps, notes, planned levels; never IDs or coordinates |
+| `route` | the Horde route of Braindead 4ever for levels 22 to 60 in format 2 | – | format 2 modules: quests, their order, waypoints, step conditions, dungeon switches; quest XP, prerequisites and minimum levels still come from the sources above |
 
 RestedXP, Leveldon, QuestieDB, warcraft.wiki.gg and Warcraft Tavern may be used for comparison only; their data never goes into a file. All other sources are excluded. Credits and licence texts: `NOTICE`.
 
@@ -251,6 +252,125 @@ insert after a-speed-core-01-1436 a-speed-class-human-priest-01 << race=HUMAN cl
 
 The route of a combination: the first `start` module whose filter applies, then for each anchor (`start`, then every core module in order) the core module itself and the `insert` modules after it whose filter applies.
 
+## Format 2
+
+Format 2 (2026-12-18) carries the Horde route for levels 22 to 60 of version 1: steps that apply only under conditions, steps that run beside others, round trips, waypoints, dungeon switches and helper steps. Everything of format 1 stays valid in a format 2 file. The parser reads format 2 (`tools/routekit/routefmt.py`); linter rules, compiler and runtime for it follow with the version 1 routes. Until then `lint` and `compile` reject a format 2 module with the code `format`.
+
+### Header
+
+```
+#format  2                         required for everything in this section
+#src     route unbestätigt         sources and status of every line without its own "| src=... status=..."
+```
+
+`#src` holds the sources (comma-separated, as in `src=`) and the status. A line with its own provenance keeps it. Both lines are format 2 only.
+
+### Step options
+
+```
+@k0412 lv=31 opt until=k0415 << race=TAUREN or race=ORC,TROLL class=SHAMAN or class=HUNTER
+```
+
+| Option | Meaning |
+| --- | --- |
+| `opt` | optional step: the route passes it without asking when none of its parts can be done for the character |
+| `until=<id>` | companion step: shown beside the following steps until step `<id>` is done, or until its own counted parts are done; it never holds up the steps it accompanies |
+| `until=next` | as `until=<id>`, with the next step of the module |
+| `after=<id>` | the step comes only after step `<id>` of the same module is done |
+| `loop` | the step's `goto` points form a round trip that repeats (a patrol, an area to clear) |
+| `pin` | the step stays on top of the step window until its own parts are done |
+| `hidden` | the step is not shown; it runs in the background (detection only) |
+| `nocheck` | the player cannot check the step by hand |
+| `group=<n>` | the step needs a group of `n` players (2 to 5) |
+| `solo` | the step can be done alone although it belongs to group content |
+
+`<id>` names a step of the same module, `<module>/<id>` a step of another module of the route. A step can carry several options; `until=` and `after=` at most once each.
+
+**Filter alternatives.** In format 2 a filter can list alternatives separated by `or`; the step applies when one of them applies. Each alternative is a filter as in format 1. The example applies to every Tauren, to Orc and Troll Shamans and to every Hunter.
+
+### Conditions
+
+A condition is a line of its own in a step, before or between its elements. `when` holds when the condition holds, `unless` when it does not. A step applies only while all its conditions hold; how the runtime treats a step whose condition does not hold is part of the runtime rules (docs/ROUTE-RUNTIME.md). A condition line may carry its own filter (`<< …`) and provenance like an element.
+
+```
+  when quest log 440                  | src=route status=unbestätigt
+  unless zone 1458
+  when level <25
+  when item 4831 >=1
+```
+
+| Condition | Holds when |
+| --- | --- |
+| `quest log <ids>` | one of the quests is in the quest log |
+| `quest done <ids>` | one of the quests is handed in |
+| `quest complete <ids>` | one of the quests is in the log with all objectives done |
+| `quest open <ids>` | one of the quests can still be taken: neither handed in nor in the log |
+| `level <op><n>` | the character's level compares as given |
+| `zone <uiMapID>` | the character is in this zone (or in a map inside it) |
+| `area <areaID>` | the character is in this area (subzone) |
+| `item <itemID> <op><n>` | the count in the bags compares as given |
+| `gear <slot> <stat> <op><value>` | the item in inventory slot `slot` (1 to 19) compares as given; `stat` is `dps`, `armor` or `quality` (0 poor to 5 legendary); an empty slot counts as 0 |
+| `money <op><copper>` | the character's money compares as given |
+| `cooldown item <itemID> <op><seconds>`, `cooldown spell <spellID> <op><seconds>` | the remaining cooldown compares as given |
+| `aura <spellID>` | the character has the aura |
+| `home <areaID>` | the hearthstone is bound to this area |
+| `skill <skillLineID> <op><n>` | the profession or riding skill compares as given (not learned: 0) |
+| `rep <factionID> <op><standing>` | the reputation compares as given; standing is `hated`, `hostile`, `unfriendly`, `neutral`, `friendly`, `honored`, `revered` or `exalted` |
+| `dungeon <instanceID>` | the player chose to do this dungeon (dungeon switch) |
+| `rules hardcore` | the character plays under hardcore rules |
+| `realm hardcore` | the realm is a hardcore realm |
+| `play auction` | the player uses the auction house |
+| `play selffound` | the player plays without trade |
+| `phase <n>` or `phase <n>-<m>` | the realm's content phase lies in the range |
+
+`<ids>` is a comma-separated list of quest IDs; `all:` before the list (`quest done all:549,1066`) needs all of them instead of one. `<op>` is one of `<`, `<=`, `=`, `>=`, `>` and is always written. Quest, item, spell, zone, area, faction, skill line and instance values are game IDs.
+
+### Elements
+
+Format 2 extends some elements of format 1 and adds new ones. The column "counted" says whether the runtime waits for the element (as in format 1) or shows it as help.
+
+| Element | Meaning | Counted |
+| --- | --- | --- |
+| `accept any <ids>` | take one of the quests (repeatable quests) | yes |
+| `complete <quest>.<n>` | finish objective `n` (from 1) of the quest; `complete <quest>` stays "all objectives" | yes |
+| `turnin <quest> [reward=<n>] [nowait]` | hand the quest in; `reward` is the reward to choose (from 1); `nowait`: the step does not wait for this turn-in | yes, not with `nowait` |
+| `turnin any <ids>` | hand in one of the quests (repeatable quests) | yes |
+| `collect <item> <count> [for=<quest>[.<n>]]` | as format 1; `for` names the quest (and objective) the items are for | yes |
+| `goto <uiMapID> <wx>,<wy> [r=<yards>] [via]` | as format 1; `via` marks a waypoint on the way to the next `goto`, passed by walking by | no |
+| `goto <uiMapID> <x>%,<y>% [r=<yards>] [via]` | the same in map percent, for maps without a known frame | no |
+| `travel <uiMapID>` | change zone without a fixed way; `travel <how> <uiMapID>` stays | yes |
+| `area <areaID> [inside]` | reach the area; `inside`: inside the instance portal | yes |
+| `fly <node>` | take a flight to flight point `node` (`nodeID` of the client) | yes |
+| `fp <node>` | get the flight path of `node`; `fp` stays | yes |
+| `sethome <areaID>` | bind the hearthstone to the area; `sethome` stays | yes |
+| `learn <spellID>` | learn the spell (trainer, book, pet) | yes |
+| `xp <level>+<points>` | reach the level and that many points into it; `xp <level>` stays | yes |
+| `skill <skillLineID> <value>` | raise the skill to the value | yes |
+| `rep <factionID> <standing>` | reach the standing | yes |
+| `abandon <quest>` | abandon the quest | yes |
+| `destroy <item>` | delete the item from the bags | yes |
+| `equip <item> <slot>` | equip the item in the inventory slot | yes |
+| `bank take <items>`, `bank put <items>` | take the items out of the bank or put them in (comma-separated item IDs) | yes |
+| `stable` | hunter: stable the pet or take it out | no |
+| `deathskip` | die on purpose and revive at the spirit healer to travel | no |
+| `use <item> [for=<quest>]` | button for the item; `for` treats it as an item of that quest | no |
+| `cast <spellID>` | cast the spell (or click the object that casts it) | no |
+| `vendor [<npc>]` | sell, repair and restock, at the NPC when given | no |
+| `dialog [npc=<npc>] [choices=<n>,...] [option=<id>]` | choose dialog options (by position or by option ID) | no |
+| `target <npc>` | target button for the NPC | no |
+| `kill <npc>` | the creature to kill, marked on the map and as target | no |
+| `scan <npc>` | warn when the creature is near | no |
+| `line <uiMapID> <x>,<y> <x>,<y> ...` | a path on the map, in map percent | no |
+| `pin <uiMapID> <wx>,<wy>`, `pin <uiMapID> <x>%,<y>%` | an extra map pin | no |
+| `timer <seconds>` | a countdown (an event the player waits for) | no |
+| `hint <key>` | a hint text from the text table, in the player's language | no |
+| `link "<url>"` | a link the player can copy | no |
+| `jump <id>`, `jump <module>/<id>` | when the step becomes current and its conditions hold, the route goes on at step `<id>`, a later step; the steps between count as passed | no |
+
+NPC, item, spell, flight point and area values are game IDs; names come from the client at runtime.
+
+**Text table** (`data/routes/<faction>/TEXTS`): one line per text and language, `<key> <locale> "<text>"`, for example `hint-ring deDE "…"`. `key` is lowercase letters, digits and hyphens; every key a module names needs `deDE` and `enUS`. The block list (linter rule `sperrliste`) applies to the table.
+
 ## Building blocks and modes
 
 - **Start modules**: one per start zone and faction (Elwynn Forest, Dun Morogh, Teldrassil, Durotar, Mulgore, Tirisfal Glades, Zephras Isle for each faction). Start zones per race are measured by EG Link (`data/sources/eglink/starts.jsonl`). Class quests inside the start zone are steps with a class filter.
@@ -285,6 +405,7 @@ Run per file and per combination (56 combinations, both modes). Each error has a
 | `reise` | per combination: every zone change has a `travel` element |
 | `ruecksprung` | per combination: no return into a zone left earlier without `!return "<reason>"` |
 | `compose` | every combination gets a route; modules exist and match faction and mode |
+| `format` | a format 2 module: its rules follow with the version 1 routes, until then lint and compile stop at it |
 
 Without file arguments the linter also checks the facts on service NPCs and flights, with the same codes: `herkunft` (a value without `src` that is not marked `"basis": "model"`), `quelle` (a source FD-1101 does not allow), `status`, `karte` (position on its uiMap, `zone` equal to that map, service NPCs in a route zone), `beleg` (legs and flight masters name known flight points), `fakt` (unknown role, trainer without class). Counter-checks for each in `tools/tests/test_services.py`.
 
@@ -359,6 +480,73 @@ Elements are flat arrays `{ verb, arguments..., sources, status [, roots] }`:
 `sources` is a bit field: 1 polestar, 2 att, 4 eglink, 8 own, 16 plan. `status`: 0 unbestätigt, 1 bestätigt. An element with its own filter has `r`/`c` fields as well.
 
 The compiled files are generated; CI recompiles and fails if they differ from the committed ones.
+
+### Compiled form 2
+
+Data with a format 2 module has `format = 2`; everything of format 1 keeps its layout. Step options become step fields, conditions a list `when`, filter alternatives a list `alt`:
+
+```lua
+{ id = "k0412", lv = 31, opt = true, till = "k0415", after = nil, loop = nil, pin = nil, hide = nil,
+  nocheck = nil, group = nil, solo = nil,             -- till = "" for until=next
+  alt = { { r = { 6 } }, { r = { 2, 8 }, c = { 7 } }, { c = { 3 } } },
+  when = { { 1, { 440 } }, { 6, 1458, neg = true }, { 5, 1, 25 } },
+  <element>, ... }
+```
+
+Conditions are arrays `{ kind, arguments... }`, `neg = true` for `unless`, `all = true` for `all:`, `r`/`c` for a filter of their own. `op` is 1 `<`, 2 `<=`, 3 `=`, 4 `>=`, 5 `>`.
+
+| Kind | Code | Layout |
+| --- | --- | --- |
+| quest log, done, complete, open | 1, 2, 3, 4 | `{ code, { questIDs } }` |
+| level | 5 | `{ 5, op, n }` |
+| zone, area | 6, 7 | `{ code, id }` |
+| item | 8 | `{ 8, itemID, op, n }` |
+| gear | 9 | `{ 9, slot, stat, op, value }`; stat 1 dps, 2 armor, 3 quality |
+| money | 10 | `{ 10, op, copper }` |
+| cooldown | 11 | `{ 11, what, id, op, seconds }`; what 1 item, 2 spell |
+| aura, home | 12, 13 | `{ code, id }` |
+| skill | 14 | `{ 14, skillLineID, op, n }` |
+| rep | 15 | `{ 15, factionID, op, standing }`; standing 1 hated to 8 exalted |
+| dungeon | 16 | `{ 16, instanceID }` |
+| rules, realm | 17, 18 | `{ code }` (hardcore) |
+| play | 19 | `{ 19, what }`; what 1 auction, 2 selffound |
+| phase | 20 | `{ 20, from, to }` |
+
+New elements continue the codes of format 1; extended elements keep their code and get named fields:
+
+| Element | Code | Layout |
+| --- | --- | --- |
+| accept, turnin `any` | 1, 3 | `{ code, firstQuestID, sources, status, any = { questIDs } }` |
+| complete `.n` | 2 | `{ 2, questID, sources, status, obj = n }` |
+| turnin options | 3 | `reward = n`, `nowait = true` |
+| collect `for` | 4 | `quest = questID`, `obj = n` |
+| goto `via`, percent | 5 | `via = true`; `pct = true` (wx, wy then hold x, y in percent) |
+| travel without a way | 6 | how 0 |
+| fp, sethome with a value | 9, 8 | `node = n`, `area = n` |
+| xp `+points` | 11 | `pts = n` |
+| learn | 13 | `{ 13, spellID, sources, status }` |
+| use | 14 | `{ 14, itemID, sources, status, quest = questID }` |
+| cast | 15 | `{ 15, spellID, sources, status }` |
+| vendor | 16 | `{ 16, npcID or 0, sources, status }` |
+| destroy | 17 | `{ 17, itemID, sources, status }` |
+| abandon | 18 | `{ 18, questID, sources, status }` |
+| bank | 19 | `{ 19, what, { itemIDs }, sources, status }`; what 1 take, 2 put |
+| equip | 20 | `{ 20, itemID, slot, sources, status }` |
+| stable, deathskip | 21, 22 | `{ code, sources, status }` |
+| dialog | 23 | `{ 23, npcID or 0, sources, status, choices = { n, ... }, option = id }` |
+| target, kill, scan | 24, 25, 26 | `{ code, npcID, sources, status }` |
+| line | 27 | `{ 27, uiMapID, { x, y, x, y, ... }, sources, status }` |
+| pin | 28 | `{ 28, uiMapID, wx, wy, sources, status }`, `pct = true` in percent |
+| timer | 29 | `{ 29, seconds, sources, status }` |
+| hint | 30 | `{ 30, "key", sources, status }`; texts in `texts = { deDE = { [key] = "…" }, enUS = { … } }` of the data, only the client's language is kept |
+| link | 31 | `{ 31, "url", sources, status }` |
+| area | 32 | `{ 32, areaID, sources, status, inside = true }` |
+| fly | 33 | `{ 33, node, sources, status }` |
+| skill | 34 | `{ 34, skillLineID, value, sources, status }` |
+| rep | 35 | `{ 35, factionID, standing, sources, status }` |
+| jump | 36 | `{ 36, "id", sources, status }`; `"<module>/<id>"` for a step of another module |
+
+`sources` gets the bit 32 for `route`.
 
 ## Licence of the data
 

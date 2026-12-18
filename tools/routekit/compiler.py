@@ -336,6 +336,9 @@ def _maps(fmods, dquest_maps, frames):
 
 def compile_faction(faction, mods, comp, facts=None, extra=None):
     fmods = sorted((m for m in mods.values() if m.faction == faction), key=lambda m: m.key)
+    v2 = [m.key for m in fmods if m.format == 2]
+    if v2:
+        raise ValueError("Format 2 wird noch nicht kompiliert (docs/ROUTE-FORMAT.md §Format 2): %s" % ", ".join(v2))
     sources = sorted({m.header.get("sources", "") for m in fmods})
     out = [
         "-- SPDX-License-Identifier: GPL-3.0-only",

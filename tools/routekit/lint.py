@@ -188,6 +188,10 @@ def lint_module(mod, facts):
 
     for line, msg in mod.errors:
         E("syntax", line, msg)
+    if mod.format == 2:
+        # docs/ROUTE-FORMAT.md §Format 2: the rules for format 2 modules follow with the version 1 routes.
+        E("format", mod.header_lines.get("format", 1), "Modul in Format 2: Linterregeln dafür folgen, bis dahin wird es nicht geprüft und nicht kompiliert")
+        return errs
     for k in routefmt.HEADERS_REQUIRED:
         if k not in mod.header:
             E("kopf", 1, "Kopfzeile #%s fehlt" % k)
@@ -496,6 +500,8 @@ def lint_all(mods, comps, facts, combos=True, combo_list=None, modes=routefmt.MO
                 m = mods.get(k)
                 if m and (m.faction != faction or m.mode != mode):
                     errs.append(Error("compose", comp.path, 0, "Modul %s passt nicht zu %s" % (k, label)))
+            if any(mods.get(k) is not None and mods[k].format == 2 for k in keys):
+                continue  # reported per module (code "format")
             errs.extend(lint_route(mods, keys, race, cls, facts, label))
     return errs
 
