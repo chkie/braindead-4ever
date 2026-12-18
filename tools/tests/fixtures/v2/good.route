@@ -47,8 +47,8 @@
   when home 1638
   when skill 762 <75
   when rep 576 <neutral
-  when dungeon 33
-  unless dungeon 33
+  when dungeon 209
+  unless dungeon 209
   when rules hardcore
   when realm hardcore
   when play auction

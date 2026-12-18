@@ -318,7 +318,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `home <areaID>` | the hearthstone is bound to this area |
 | `skill <skillLineID> <op><n>` | the profession or riding skill compares as given (not learned: 0) |
 | `rep <factionID> <op><standing>` | the reputation compares as given; standing is `hated`, `hostile`, `unfriendly`, `neutral`, `friendly`, `honored`, `revered` or `exalted` |
-| `dungeon <instanceID>` | the player chose to do this dungeon (dungeon switch) |
+| `dungeon <areaID>` | the player chose to do this dungeon (dungeon switch); the area ID of the dungeon, as the area the player enters at its portal |
 | `rules hardcore` | the character plays under hardcore rules |
 | `realm hardcore` | the realm is a hardcore realm |
 | `play auction` | the player uses the auction house |
@@ -518,7 +518,7 @@ Conditions are arrays `{ kind, arguments... }`, `neg = true` for `unless`, `all 
 | aura, home | 12, 13 | `{ code, id }` |
 | skill | 14 | `{ 14, skillLineID, op, n }` |
 | rep | 15 | `{ 15, factionID, op, standing }`; standing 1 hated to 8 exalted |
-| dungeon | 16 | `{ 16, instanceID }` |
+| dungeon | 16 | `{ 16, areaID }` |
 | rules, realm | 17, 18 | `{ code }` (hardcore) |
 | play | 19 | `{ 19, what }`; what 1 auction, 2 selffound |
 | phase | 20 | `{ 20, from, to }` |
