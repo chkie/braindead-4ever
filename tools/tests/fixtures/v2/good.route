@@ -32,7 +32,7 @@
   kill 5990
   scan 6000
   line 1440 46.12,81.25 46.09,80.54 46.16,79.66
-  pin 1419 -2499.0,4230.0
+  pin 1419 -3016.5,-11413.99
   pin 2482 69.9%,70.6%
   when level <25
   when level >=22
@@ -94,3 +94,7 @@
 @s5 lv=24 solo
   accept 900015
   note "Ein Hinweis zum Schritt"
+@s7 lv=24 group until=end
+  when spell 3567
+  unless spell 783 << class=DRUID
+  hs

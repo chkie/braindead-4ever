@@ -7,6 +7,9 @@ stop at a format 2 module. Run from the repository root:
 """
 
 import os
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 from tools.routekit import compiler, game, lint, routefmt
@@ -150,17 +153,130 @@ class Format2Errors(unittest.TestCase):
         self.assertEqual([], msgs(HEAD2 + "@a1 lv=22\n  accept 900001\n"))
 
 
-class LintAndCompileStop(unittest.TestCase):
-    def test_lint_reports_format(self):
-        mod = routefmt.parse_file(GOOD)
-        errs = lint.lint_module(mod, None)
-        self.assertEqual(["format"], [e.code for e in errs])
+SECOND = HEAD2.replace("t-x", "t2-speed-core-02-1424") + "@s1 lv=24\n  accept 900020\n"
+TEXTS = {"s4-trainer": {"deDE": "Beim Lehrer lernen", "enUS": "Learn at the trainer"}}
+HORDE_COMBOS = [(r, c) for r, c in game.all_combos() if game.faction_of(r) == game.HORDE]
 
-    def test_compile_refuses(self):
-        mod = routefmt.parse_file(GOOD)
-        comp = routefmt.parse_compose("#faction Horde\n#mode speed\nstart %s << race=ORC\n" % mod.key)
+
+def route_of(*texts):
+    mods = {}
+    for t in texts:
+        m = routefmt.parse(t)
+        mods[m.key] = m
+    return mods
+
+
+class LintFormat2(unittest.TestCase):
+    """Format 2 rules (docs/ROUTE-FORMAT.md §Linter): the clean fixture passes, each prepared error is found
+    with exactly its code."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.facts = lint.Facts.load()
+        with open(GOOD, encoding="utf-8") as fh:
+            cls.good = fh.read()
+
+    def lint_one(self, text, texts=TEXTS):
+        return [e.code for e in lint.lint_module(routefmt.parse(text), self.facts, texts)]
+
+    def test_good_fixture_passes_module_rules(self):
+        self.assertEqual([], self.lint_one(self.good))
+
+    def test_good_route_passes_every_combination(self):
+        mods = route_of(self.good, SECOND)
+        comp = routefmt.parse_compose("#faction Horde\n#mode speed\ncore t2-speed-core-01-1420 t2-speed-core-02-1424\n")
+        errs = lint.lint_all(mods, [comp], self.facts, combo_list=HORDE_COMBOS, modes=("speed",), texts={"Horde": TEXTS})
+        self.assertEqual([], [str(e) for e in errs])
+
+    CASES = [
+        ("@a1\n  accept 900001 | status=unbestätigt\n", "herkunft"),
+        ("@a1\n  accept 900001 | src=wiki status=unbestätigt\n", "quelle"),
+        ("@a1\n  accept 900001 | src=route status=bestätigt\n", "status"),
+        ("@a1\n  goto 1420 9999.0,9999.0\n", "karte"),
+        ("@a1\n  hint fehlt-noch\n", "text"),
+        ("@a1\n  accept 5\n", "fraktion"),
+        ("@a1\n  accept 900001\n@a1\n  accept 900002\n", "schritt"),
+    ]
+
+    def test_each_module_error_has_its_code(self):
+        for text, code in self.CASES:
+            with self.subTest(code=code):
+                self.assertEqual([code], self.lint_one(HEAD2 + text))
+
+    def test_optional_header_is_format1_only(self):
+        self.assertEqual(["kopf"], self.lint_one(HEAD2 + "#optional beruf 900001\n@a1\n  accept 900001\n"))
+
+    def verweis(self, *texts, keys=None):
+        mods = route_of(*texts)
+        keys = keys or [m for m in mods]
+        out = []
+        for race, cls in HORDE_COMBOS:
+            out += lint.lint_route2(mods, keys, race, cls, "x")
+        return sorted({e.code + " " + e.msg.split(" [")[0] for e in out})
+
+    def test_after_a_step_the_combination_does_not_see(self):
+        found = self.verweis(HEAD2 + "@a1 << class=MAGE\n  accept 900001\n@a2 after=a1\n  accept 900002\n")
+        self.assertEqual(["verweis after=a1: diese Kombination sieht den Schritt nicht"], found)
+
+    def test_jump_to_a_step_the_combination_does_not_see(self):
+        found = self.verweis(HEAD2 + "@a1\n  jump a2\n@a2 << class=MAGE\n  accept 900001\n")
+        self.assertEqual(["verweis jump=a2: diese Kombination sieht den Schritt nicht"], found)
+
+    def test_reference_to_a_module_outside_the_route(self):
+        found = self.verweis(HEAD2 + "@a1 until=t-y/a1\n  accept 900001\n@a2\n  accept 900002\n")
+        self.assertEqual(["verweis until=t-y/a1: Modul nicht in der Route dieser Kombination"], found)
+
+    def test_until_a_hidden_step_is_no_error(self):
+        self.assertEqual([], self.verweis(HEAD2 + "@a1 until=a2\n  fly 23\n@a2 << class=MAGE\n  accept 900001\n"))
+
+    def test_text_table(self):
+        errs = lint.lint_texts({"Horde": {"a-b": {"deDE": "Text"}, "c-d": {"deDE": "Episch!", "enUS": "x"}}})
+        self.assertEqual(["sperrliste", "text"], sorted(e.code for e in errs))
+
+
+class CompileFormat2(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(GOOD, encoding="utf-8") as fh:
+            mods = route_of(fh.read(), SECOND)
+        comp = routefmt.parse_compose("#faction Horde\n#mode speed\ncore t2-speed-core-01-1420 t2-speed-core-02-1424\n")
+        cls.lua = compiler.compile_faction(game.HORDE, mods, comp, {}, {"texts": TEXTS})
+
+    def test_layout(self):
+        lua = self.lua
+        self.assertIn("\tformat = 2,", lua)
+        self.assertIn('{ id = "s1", lv = 22, till = "", when = { { 1, { 900001 } }, { 6, 1458, neg = true } }, { 6, 0, 1411, 32, 0 } },', lua)
+        self.assertIn('alt = { { r = { 6 } }, { r = { 2, 8 }, c = { 7 } }, { c = { 3 } } }', lua)
+        self.assertIn("{ 5, 1452, 28.1, 35.3, 40, 32, 0, 1, pct = true, via = true }", lua)
+        self.assertIn('{ 2, 900003, 32, 0, obj = 1 }', lua)
+        self.assertIn('{ 3, 900006, 32, 0, any = { 900006, 900007 } }', lua)
+        self.assertIn('{ 9, 16, 1, 1, 21 }', lua)
+        self.assertIn('{ 15, 576, 1, 4 }', lua)
+        self.assertIn('id = "s4", lv = 24, hide = true, nocheck = true, till = "t2-speed-core-02-1424/s1", group = 3', lua)
+        self.assertIn('id = "s7", lv = 24, till = "*", group = 0, when = { { 21, 3567 }, { 21, 783, neg = true, c = { 11 } } }', lua)
+        self.assertIn('{ 36, "s5", 32, 0 }', lua)
+        self.assertIn('["s4-trainer"] = "Beim Lehrer lernen",', lua)
+
+    def test_every_verb_has_a_code(self):
+        self.assertEqual(set(routefmt.VERBS) | set(routefmt.VERBS2), set(compiler.VERB_CODE2))
+
+    def test_stylua_parses_the_output(self):
+        if not shutil.which("stylua"):
+            self.skipTest("stylua not installed")
+        with tempfile.NamedTemporaryFile("w", suffix=".lua", delete=False, encoding="utf-8") as fh:
+            fh.write(self.lua)
+        try:
+            r = subprocess.run(["stylua", "--check", fh.name], capture_output=True, text=True)
+            self.assertNotEqual(2, r.returncode, r.stderr)  # 2: stylua could not parse the file
+        finally:
+            os.unlink(fh.name)
+
+    def test_missing_text_stops(self):
+        with open(GOOD, encoding="utf-8") as fh:
+            mods = route_of(fh.read())
+        comp = routefmt.parse_compose("#faction Horde\n#mode speed\ncore t2-speed-core-01-1420\n")
         with self.assertRaises(ValueError):
-            compiler.compile_faction(game.HORDE, {mod.key: mod}, comp)
+            compiler.compile_faction(game.HORDE, mods, comp, {}, {"texts": {}})
 
 
 if __name__ == "__main__":

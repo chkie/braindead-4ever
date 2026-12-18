@@ -110,6 +110,7 @@ CONDS = {
     "realm": r"(?P<what>hardcore)",
     "play": r"(?P<what>auction|selffound)",
     "phase": r"(?P<n>\d+)(?:-(?P<m>\d+))?",
+    "spell": r"(?P<id>\d+)",
 }
 # #optional <kind> <questIDs>: quests the route offers with a choice instead of requiring them (owner
 # 2026-11-10, Camping 101: "als Hinweis ... deutlich wegklickbar"); the only kind is "beruf".
@@ -215,7 +216,7 @@ class Step:
         self.filter = filt
         self.ret = ret  # reason for returning to a zone left earlier
         self.elements = []
-        self.opts = {}  # format 2 step options: flag -> True, "until"/"after" -> step ID or "next", "group" -> n
+        self.opts = {}  # format 2 step options: flag -> True, "until"/"after" -> step ID, "next" or "end", "group" -> n (0: size not given)
         self.conds = []  # format 2 conditions
 
 
@@ -376,10 +377,12 @@ def _parse_step_opts(tokens, no, mod):
         gm = re.fullmatch(r"group=(\d+)", tok)
         if tok in STEP_FLAGS:
             key, val = tok, True
+        elif tok == "group":
+            key, val = "group", 0
         elif km:
             key, val = km.group(1), km.group(2)
-            if key == "after" and val == "next":
-                mod.errors.append((no, "after=next nennt keinen früheren Schritt"))
+            if key == "after" and val in ("next", "end"):
+                mod.errors.append((no, "after=%s nennt keinen früheren Schritt" % val))
                 continue
         elif gm:
             key, val = "group", int(gm.group(1))
@@ -514,6 +517,8 @@ def _finish_format(mod, v2_lines):
     for i, st in enumerate(mod.steps):
         for key in ("until", "after"):
             target = st.opts.get(key)
+            if target == "end" and key == "until":
+                continue  # companion until its own parts are done or the module ends
             if target is None or target == "next":
                 if target == "next" and i == len(mod.steps) - 1:
                     mod.errors.append((st.line, "until=next am letzten Schritt des Moduls"))
@@ -575,16 +580,16 @@ class Compose:
         if not c:
             return None
         start = [k for f, k in c["starts"] if f.applies(race, cls)]
-        if not start:
+        if c["starts"] and not start:
             return None
-        out = [start[0]]
+        out = start[:1]
         for anchor in ["start"] + c["core"]:
             if anchor != "start":
                 out.append(anchor)
             for f, after, key in c["inserts"]:
                 if after == anchor and f.applies(race, cls):
                     out.append(key)
-        return out
+        return out or None
 
 
 def parse_compose(text, path="<compose>"):

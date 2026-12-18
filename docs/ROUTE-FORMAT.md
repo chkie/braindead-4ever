@@ -250,11 +250,11 @@ core  a-speed-core-01-1436 a-speed-core-02-1432 ...
 insert after a-speed-core-01-1436 a-speed-class-human-priest-01 << race=HUMAN class=PRIEST
 ```
 
-The route of a combination: the first `start` module whose filter applies, then for each anchor (`start`, then every core module in order) the core module itself and the `insert` modules after it whose filter applies.
+The route of a combination: the first `start` module whose filter applies, then for each anchor (`start`, then every core module in order) the core module itself and the `insert` modules after it whose filter applies. A mode without any `start` line begins with its first core module (version 1 starts at level 22).
 
 ## Format 2
 
-Format 2 (2026-12-18) carries the Horde route for levels 22 to 60 of version 1: steps that apply only under conditions, steps that run beside others, round trips, waypoints, dungeon switches and helper steps. Everything of format 1 stays valid in a format 2 file. The parser reads format 2 (`tools/routekit/routefmt.py`); linter rules, compiler and runtime for it follow with the version 1 routes. Until then `lint` and `compile` reject a format 2 module with the code `format`.
+Format 2 (2026-12-18) carries the Horde route for levels 22 to 60 of version 1: steps that apply only under conditions, steps that run beside others, round trips, waypoints, dungeon switches and helper steps. Everything of format 1 stays valid in a format 2 file. Parser (`tools/routekit/routefmt.py`), linter and compiler read format 2; the runtime follows with the version 1 routes.
 
 ### Header
 
@@ -276,12 +276,14 @@ Format 2 (2026-12-18) carries the Horde route for levels 22 to 60 of version 1: 
 | `opt` | optional step: the route passes it without asking when none of its parts can be done for the character |
 | `until=<id>` | companion step: shown beside the following steps until step `<id>` is done, or until its own counted parts are done; it never holds up the steps it accompanies |
 | `until=next` | as `until=<id>`, with the next step of the module |
+| `until=end` | companion step that ends only with its own counted parts, at the latest with the module |
 | `after=<id>` | the step comes only after step `<id>` of the same module is done |
 | `loop` | the step's `goto` points form a round trip that repeats (a patrol, an area to clear) |
 | `pin` | the step stays on top of the step window until its own parts are done |
 | `hidden` | the step is not shown; it runs in the background (detection only) |
 | `nocheck` | the player cannot check the step by hand |
 | `group=<n>` | the step needs a group of `n` players (2 to 5) |
+| `group` | the step is group content; the size is not given |
 | `solo` | the step can be done alone although it belongs to group content |
 
 `<id>` names a step of the same module, `<module>/<id>` a step of another module of the route. A step can carry several options; `until=` and `after=` at most once each.
@@ -322,6 +324,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `play auction` | the player uses the auction house |
 | `play selffound` | the player plays without trade |
 | `phase <n>` or `phase <n>-<m>` | the realm's content phase lies in the range |
+| `spell <spellID>` | the character knows the spell |
 
 `<ids>` is a comma-separated list of quest IDs; `all:` before the list (`quest done all:549,1066`) needs all of them instead of one. `<op>` is one of `<`, `<=`, `=`, `>=`, `>` and is always written. Quest, item, spell, zone, area, faction, skill line and instance values are game IDs.
 
@@ -405,7 +408,15 @@ Run per file and per combination (56 combinations, both modes). Each error has a
 | `reise` | per combination: every zone change has a `travel` element |
 | `ruecksprung` | per combination: no return into a zone left earlier without `!return "<reason>"` |
 | `compose` | every combination gets a route; modules exist and match faction and mode |
-| `format` | a format 2 module: its rules follow with the version 1 routes, until then lint and compile stop at it |
+
+**Format 2 modules.** The route decides what the player does (version 1); the content rules `beleg`, `stufe`, `speed`, `vorquest`, `filter`, `gegenstand`, `reise`, `ruecksprung` and `reihenfolge` apply to format 1 modules only. For a format 2 module the linter checks `syntax`, `kopf` (no `#optional`), `schritt`, `herkunft`, `quelle` (data sources, `plan` and `route`), `status`, `sperrliste`, `karte` (also for `pin`, `line`, `travel` and `when zone`), `fraktion` (an accepted quest the facts know as the other faction's) and:
+
+| Code | Rule |
+| --- | --- |
+| `text` | every `hint` key has a `deDE` and an `enUS` line in the text table; the table itself parses |
+| `verweis` | per combination: a step with `after=` and every `jump` name a step this combination sees; `until=`, `after=` and `jump` into another module name a module of the combination's route; a `jump` into another module goes forward |
+
+A step with `until=` whose target the combination does not see stays a companion until its own counted parts are done.
 
 Without file arguments the linter also checks the facts on service NPCs and flights, with the same codes: `herkunft` (a value without `src` that is not marked `"basis": "model"`), `quelle` (a source FD-1101 does not allow), `status`, `karte` (position on its uiMap, `zone` equal to that map, service NPCs in a route zone), `beleg` (legs and flight masters name known flight points), `fakt` (unknown role, trainer without class). Counter-checks for each in `tools/tests/test_services.py`.
 
@@ -487,7 +498,7 @@ Data with a format 2 module has `format = 2`; everything of format 1 keeps its l
 
 ```lua
 { id = "k0412", lv = 31, opt = true, till = "k0415", after = nil, loop = nil, pin = nil, hide = nil,
-  nocheck = nil, group = nil, solo = nil,             -- till = "" for until=next
+  nocheck = nil, group = nil, solo = nil,             -- till = "" for until=next, "*" for until=end; group = 0 without size
   alt = { { r = { 6 } }, { r = { 2, 8 }, c = { 7 } }, { c = { 3 } } },
   when = { { 1, { 440 } }, { 6, 1458, neg = true }, { 5, 1, 25 } },
   <element>, ... }
@@ -511,6 +522,7 @@ Conditions are arrays `{ kind, arguments... }`, `neg = true` for `unless`, `all 
 | rules, realm | 17, 18 | `{ code }` (hardcore) |
 | play | 19 | `{ 19, what }`; what 1 auction, 2 selffound |
 | phase | 20 | `{ 20, from, to }` |
+| spell | 21 | `{ 21, spellID }` |
 
 New elements continue the codes of format 1; extended elements keep their code and get named fields:
 
