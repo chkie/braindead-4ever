@@ -279,5 +279,27 @@ class CompileFormat2(unittest.TestCase):
             compiler.compile_faction(game.HORDE, mods, comp, {}, {"texts": {}})
 
 
+class LevelPoints(unittest.TestCase):
+    """"level >7+3960": level 7 and 3960 experience points into it (guides 1 to 22 wait for points inside a level)."""
+
+    def cond(self, line):
+        mod = routefmt.parse(HEAD2 + "@a1\n  accept 900001\n  %s\n" % line)
+        self.assertEqual([], mod.errors)
+        return mod.steps[0].conds[0]
+
+    def test_parse(self):
+        c = self.cond("unless level >7+3960")
+        self.assertEqual((">", 7, 3960, True), (c.args["op"], c.args["n"], c.args["pts"], c.neg))
+        self.assertIsNone(self.cond("when level >7").args.get("pts"))
+
+    def test_compile_appends_points(self):
+        plain = compiler._cond2(self.cond("when level >7"))
+        pts = compiler._cond2(self.cond("when level >7+3960"))
+        self.assertEqual(plain.replace(" }", ", 3960 }"), pts)
+
+    def test_points_need_a_level(self):
+        self.assertTrue(msgs(HEAD2 + "@a1\n  accept 900001\n  when level >+3960\n"))
+
+
 if __name__ == "__main__":
     unittest.main()

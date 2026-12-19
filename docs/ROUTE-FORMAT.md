@@ -44,7 +44,7 @@ Only these sources may provide data (decision FD-1101 of 2026-11-01):
 | `eglink` | EG Link output (Efficient Games) | CC BY 4.0 | measured giver and turn-in positions, faction per quest, levels and race mask, start positions; service NPCs (window opened, side, where players stood), flights (flight points of each trip, flight seconds) |
 | `own` | our own measurements | GPL-3.0-or-later | everything, once the data collector delivers |
 | `plan` | route logic written by the team | GPL-3.0-or-later | travel steps, notes, planned levels; never IDs or coordinates |
-| `route` | the Horde route of Braindead 4ever for levels 22 to 60 in format 2 | – | format 2 modules: quests, their order, waypoints, step conditions, dungeon switches; quest XP, prerequisites and minimum levels still come from the sources above |
+| `route` | the Horde route of Braindead 4ever for levels 1 to 60 in format 2 | – | format 2 modules: quests, their order, waypoints, step conditions, dungeon switches; quest XP, prerequisites and minimum levels still come from the sources above |
 
 RestedXP, Leveldon, QuestieDB, warcraft.wiki.gg and Warcraft Tavern may be used for comparison only; their data never goes into a file. All other sources are excluded. Credits and licence texts: `NOTICE`.
 
@@ -254,7 +254,7 @@ The route of a combination: the first `start` module whose filter applies, then 
 
 ## Format 2
 
-Format 2 (2026-12-18) carries the Horde route for levels 22 to 60 of version 1: steps that apply only under conditions, steps that run beside others, round trips, waypoints, dungeon switches and helper steps. Everything of format 1 stays valid in a format 2 file. Parser (`tools/routekit/routefmt.py`), linter and compiler read format 2; the runtime follows with the version 1 routes.
+Format 2 (2026-12-18) carries the Horde route for levels 1 to 60 of version 1: steps that apply only under conditions, steps that run beside others, round trips, waypoints, dungeon switches and helper steps. Everything of format 1 stays valid in a format 2 file. Parser (`tools/routekit/routefmt.py`), linter and compiler read format 2; the runtime follows with the version 1 routes.
 
 ### Header
 
@@ -307,7 +307,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `quest done <ids>` | one of the quests is handed in |
 | `quest complete <ids>` | one of the quests is in the log with all objectives done |
 | `quest open <ids>` | one of the quests can still be taken: neither handed in nor in the log |
-| `level <op><n>` | the character's level compares as given |
+| `level <op><n>` | the character's level compares as given; `level <op><n>+<points>` compares level and the points into it (`unless level >7+3960`) |
 | `zone <uiMapID>` | the character is in this zone (or in a map inside it) |
 | `area <areaID>` | the character is in this area (subzone) |
 | `item <itemID> <op><n>` | the count in the bags compares as given |

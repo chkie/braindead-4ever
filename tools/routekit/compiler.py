@@ -212,6 +212,8 @@ def _cond2(c):
         vals = [COND_CODE[k]]
         if k in ("level", "money"):
             vals += [OP_CODE[a["op"]], a["n"]]
+            if a.get("pts"):  # "level >7+3960": level 7 and 3960 points into it
+                vals.append(a["pts"])
         elif k in ("zone", "area", "aura", "home", "dungeon", "spell"):
             vals.append(a["id"])
         elif k in ("item", "skill"):

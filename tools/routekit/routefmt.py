@@ -94,7 +94,7 @@ _OP = r"(?P<op><=|>=|<|>|=)"
 # Conditions of format 2: "when <cond>" / "unless <cond>".
 CONDS = {
     "quest": r"(?P<what>log|done|complete|open)\s+(?P<all>all:)?(?P<qs>" + _IDS + r")",
-    "level": _OP + r"(?P<n>\d+)",
+    "level": _OP + r"(?P<n>\d+)(?:\+(?P<pts>\d+))?",
     "zone": r"(?P<id>\d+)",
     "area": r"(?P<id>\d+)",
     "item": r"(?P<id>\d+)\s+" + _OP + r"(?P<n>\d+)",
@@ -349,7 +349,7 @@ def _parse_condition(body):
     if not m:
         return None, "Bedingung '%s' passt nicht: '%s'" % (kind, rest.strip())
     args = {k: v for k, v in m.groupdict().items() if v is not None}
-    for k in ("id", "n", "m", "slot"):
+    for k in ("id", "n", "m", "slot", "pts"):
         if k in args:
             args[k] = int(args[k])
     if "value" in args:
