@@ -136,7 +136,7 @@ class Format2Errors(unittest.TestCase):
         ("@a1\n  jump zz\n", "jump zz nennt keinen Schritt"),
         ("@a1\n  accept 900001\n@a2\n  jump a1\n", "jump a1 führt zurück"),
         ("@a1\n  accept 900001\n@a2\n  unless picked a3 1\n  jump a1\n@a3\n  choose a-b c-d\n", "jump a1 führt zurück"),
-        ("@a1\n  choose a-b\n", "Argumente von 'choose' passen nicht"),
+        ("@a1\n  choose a b c d e f g h i j\n", "Argumente von 'choose' passen nicht"),
         ("@a1\n  choose a-b a-b\n", "choose nennt einen Text zweimal"),
         ("@a1\n  accept 900001\n  when picked a1 1\n", "picked a1 nennt keinen Schritt des Moduls mit choose"),
         ("@a1\n  choose a-b c-d\n@a2\n  when picked a1 3\n  jump a1\n", "die Frage hat nur 2 Antworten"),

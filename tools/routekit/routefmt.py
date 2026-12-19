@@ -80,8 +80,9 @@ VERBS2 = {
     "hint": [r"(?P<key>[a-z0-9]+(?:-[a-z0-9]+)*)"],
     "link": [r'"(?P<url>[^"\s]+)"'],
     "jump": [r"(?P<to>(?:[A-Za-z0-9-]+/)?[a-z0-9]+)"],
-    # a question in the step window: one text key per answer (2 to 9); the step is done with an answer
-    "choose": [r"(?P<keys>[a-z0-9]+(?:-[a-z0-9]+)*(?:\s+[a-z0-9]+(?:-[a-z0-9]+)*){1,8})"],
+    # answers in the step window, one text key each (1 to 9): the step is done with an answer, or when its other
+    # counted parts are done
+    "choose": [r"(?P<keys>[a-z0-9]+(?:-[a-z0-9]+)*(?:\s+[a-z0-9]+(?:-[a-z0-9]+)*){0,8})"],
 }
 INT_ARGS = ("q", "item", "n", "map", "level", "obj", "reward", "area", "node", "spell", "pts", "skill", "value",
             "faction", "slot", "npc", "option", "secs")

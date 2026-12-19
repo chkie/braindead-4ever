@@ -326,7 +326,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `play group` | the player follows the group version of a place where the route also has a solo version (a step with the option `solo`); steps with the option `group` and no solo version beside them carry no such condition |
 | `phase <n>` or `phase <n>-<m>` | the realm's content phase lies in the range |
 | `spell <spellID>` | the character knows the spell |
-| `picked <id> <n>` | the player gave answer `<n>` (1 to 9) at the `choose` of step `<id>` of the same module; without an answer neither `when` nor `unless` holds |
+| `picked <id> <n>` | the player gave answer `<n>` (1 to 9) at the `choose` of step `<id>` of the same module; `unless picked` holds with another answer or none |
 
 `<ids>` is a comma-separated list of quest IDs; `all:` before the list (`quest done all:549,1066`) needs all of them instead of one. `<op>` is one of `<`, `<=`, `=`, `>=`, `>` and is always written. Quest, item, spell, zone, area, faction, skill line and instance values are game IDs.
 
@@ -371,7 +371,7 @@ Format 2 extends some elements of format 1 and adds new ones. The column "counte
 | `hint <key>` | a hint text from the text table, in the player's language | no |
 | `link "<url>"` | a link the player can copy | no |
 | `jump <id>`, `jump <module>/<id>` | when the step becomes current and its conditions hold, the route goes on at step `<id>`, a later step; the steps between count as passed. Inside the module a step with `when picked` may jump back: the steps from `<id>` on are open again and answers given there are cleared | no |
-| `choose <key> <key> ...` | the step window asks a question with 2 to 9 answers, one text key of the text table each; the answer is remembered and the step is done | yes |
+| `choose <key> ...` | the step window offers 1 to 9 answers, one text key of the text table each; the answer is remembered and the step is done, also without an answer when its other counted parts are done | yes |
 
 NPC, item, spell, flight point and area values are game IDs; names come from the client at runtime.
 
