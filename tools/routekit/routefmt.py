@@ -105,7 +105,7 @@ CONDS = {
     "home": r"(?P<id>\d+)",
     "skill": r"(?P<id>\d+)\s+" + _OP + r"(?P<n>\d+)",
     "rep": r"(?P<id>\d+)\s+" + _OP + r"(?P<standing>" + "|".join(STANDINGS) + r")",
-    "dungeon": r"(?P<id>\d+)",
+    "dungeon": r"(?P<id>\d+)(?:\.(?P<part>[1-9]\d*))?",  # part: dungeons that share an area (wings)
     "rules": r"(?P<what>hardcore)",
     "realm": r"(?P<what>hardcore)",
     "play": r"(?P<what>auction|selffound)",
@@ -349,7 +349,7 @@ def _parse_condition(body):
     if not m:
         return None, "Bedingung '%s' passt nicht: '%s'" % (kind, rest.strip())
     args = {k: v for k, v in m.groupdict().items() if v is not None}
-    for k in ("id", "n", "m", "slot", "pts"):
+    for k in ("id", "n", "m", "slot", "pts", "part"):
         if k in args:
             args[k] = int(args[k])
     if "value" in args:

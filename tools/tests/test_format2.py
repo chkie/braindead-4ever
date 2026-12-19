@@ -301,5 +301,21 @@ class LevelPoints(unittest.TestCase):
         self.assertTrue(msgs(HEAD2 + "@a1\n  accept 900001\n  when level >+3960\n"))
 
 
+class DungeonPart(LevelPoints):
+    """"dungeon 2557.3": the third dungeon of area 2557 (dungeons that share an area, such as the wings of Dire Maul)."""
+
+    def test_parse_and_compile(self):
+        whole, part = self.cond("when dungeon 2557"), self.cond("when dungeon 2557.3")
+        self.assertEqual((2557, None), (whole.args["id"], whole.args.get("part")))
+        self.assertEqual((2557, 3), (part.args["id"], part.args["part"]))
+        self.assertEqual(compiler._cond2(whole).replace("2557", "2557, 3", 1), compiler._cond2(part))
+
+    def test_bad_part(self):
+        for bad in ("2557.", "2557.0", "2557.x"):
+            self.assertTrue(msgs(HEAD2 + "@a1\n  accept 900001\n  when dungeon %s\n" % bad), bad)
+
+    test_parse = test_compile_appends_points = test_points_need_a_level = None
+
+
 if __name__ == "__main__":
     unittest.main()

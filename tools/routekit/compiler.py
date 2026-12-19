@@ -216,6 +216,8 @@ def _cond2(c):
                 vals.append(a["pts"])
         elif k in ("zone", "area", "aura", "home", "dungeon", "spell"):
             vals.append(a["id"])
+            if k == "dungeon" and a.get("part"):  # "dungeon 1583.2": the second dungeon of area 1583
+                vals.append(a["part"])
         elif k in ("item", "skill"):
             vals += [a["id"], OP_CODE[a["op"]], a["n"]]
         elif k == "gear":
