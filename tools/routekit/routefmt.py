@@ -80,6 +80,8 @@ VERBS2 = {
     "hint": [r"(?P<key>[a-z0-9]+(?:-[a-z0-9]+)*)"],
     "link": [r'"(?P<url>[^"\s]+)"'],
     "jump": [r"(?P<to>(?:[A-Za-z0-9-]+/)?[a-z0-9]+)"],
+    # a question in the step window: one text key per answer (2 to 9); the step is done with an answer
+    "choose": [r"(?P<keys>[a-z0-9]+(?:-[a-z0-9]+)*(?:\s+[a-z0-9]+(?:-[a-z0-9]+)*){1,8})"],
 }
 INT_ARGS = ("q", "item", "n", "map", "level", "obj", "reward", "area", "node", "spell", "pts", "skill", "value",
             "faction", "slot", "npc", "option", "secs")
@@ -110,6 +112,7 @@ CONDS = {
     "realm": r"(?P<what>hardcore)",
     "play": r"(?P<what>auction|selffound|group)",
     "phase": r"(?P<n>\d+)(?:-(?P<m>\d+))?",
+    "picked": r"(?P<step>[a-z0-9]+)\s+(?P<n>[1-9])",  # the player gave answer n at the question of <step>
     "spell": r"(?P<id>\d+)",
 }
 # #optional <kind> <questIDs>: quests the route offers with a choice instead of requiring them (owner
@@ -514,6 +517,7 @@ def _finish_format(mod, v2_lines):
             default = {"src": [s for s in parts[0].split(",") if s], "status": parts[1]}
     ids = {st.id for st in mod.steps}
     pos = {st.id: i for i, st in enumerate(mod.steps)}
+    by_id = {st.id: st for st in mod.steps}
     for i, st in enumerate(mod.steps):
         for key in ("until", "after"):
             target = st.opts.get(key)
@@ -529,13 +533,27 @@ def _finish_format(mod, v2_lines):
                 mod.errors.append((st.line, "%s=%s nennt keinen Schritt des Moduls" % (key, target)))
             elif target == st.id:
                 mod.errors.append((st.line, "%s=%s nennt den Schritt selbst" % (key, target)))
+        answered = any(c.kind == "picked" and not c.neg for c in st.conds)
         for el in st.elements:
             to = el.args.get("to") if el.verb == "jump" else None
             if to is not None and "/" not in to:
                 if to not in ids:
                     mod.errors.append((el.line, "jump %s nennt keinen Schritt des Moduls" % to))
-                elif pos[to] <= i:
-                    mod.errors.append((el.line, "jump %s führt zurück; ein Sprung geht nur nach vorn" % to))
+                elif pos[to] <= i and not answered:
+                    mod.errors.append((el.line, "jump %s führt zurück; ein Sprung geht nur nach vorn, zurück nur nach "
+                                                "einer Antwort (when picked)" % to))
+            if el.verb == "choose" and len(set(el.args["keys"].split())) != len(el.args["keys"].split()):
+                mod.errors.append((el.line, "choose nennt einen Text zweimal"))
+        for c in st.conds:
+            if c.kind != "picked":
+                continue
+            tgt = c.args["step"]
+            asks = [el for el in by_id[tgt].elements if el.verb == "choose"] if tgt in by_id else []
+            if not asks:
+                mod.errors.append((c.line, "picked %s nennt keinen Schritt des Moduls mit choose" % tgt))
+            elif c.args["n"] > len(asks[0].args["keys"].split()):
+                mod.errors.append((c.line, "picked %s %d: die Frage hat nur %d Antworten"
+                                   % (tgt, c.args["n"], len(asks[0].args["keys"].split()))))
         if not st.elements:
             mod.errors.append((st.line, "Schritt ohne Element"))
         for x in st.elements + st.conds:

@@ -326,6 +326,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `play group` | the player follows the group version of a place where the route also has a solo version (a step with the option `solo`); steps with the option `group` and no solo version beside them carry no such condition |
 | `phase <n>` or `phase <n>-<m>` | the realm's content phase lies in the range |
 | `spell <spellID>` | the character knows the spell |
+| `picked <id> <n>` | the player gave answer `<n>` (1 to 9) at the `choose` of step `<id>` of the same module; without an answer neither `when` nor `unless` holds |
 
 `<ids>` is a comma-separated list of quest IDs; `all:` before the list (`quest done all:549,1066`) needs all of them instead of one. `<op>` is one of `<`, `<=`, `=`, `>=`, `>` and is always written. Quest, item, spell, zone, area, faction, skill line and instance values are game IDs.
 
@@ -369,7 +370,8 @@ Format 2 extends some elements of format 1 and adds new ones. The column "counte
 | `timer <seconds>` | a countdown (an event the player waits for) | no |
 | `hint <key>` | a hint text from the text table, in the player's language | no |
 | `link "<url>"` | a link the player can copy | no |
-| `jump <id>`, `jump <module>/<id>` | when the step becomes current and its conditions hold, the route goes on at step `<id>`, a later step; the steps between count as passed | no |
+| `jump <id>`, `jump <module>/<id>` | when the step becomes current and its conditions hold, the route goes on at step `<id>`, a later step; the steps between count as passed. Inside the module a step with `when picked` may jump back: the steps from `<id>` on are open again and answers given there are cleared | no |
+| `choose <key> <key> ...` | the step window asks a question with 2 to 9 answers, one text key of the text table each; the answer is remembered and the step is done | yes |
 
 NPC, item, spell, flight point and area values are game IDs; names come from the client at runtime.
 
@@ -414,7 +416,7 @@ Run per file and per combination (56 combinations, both modes). Each error has a
 
 | Code | Rule |
 | --- | --- |
-| `text` | every `hint` key has a `deDE` and an `enUS` line in the text table; the table itself parses |
+| `text` | every `hint` and `choose` key has a `deDE` and an `enUS` line in the text table; the table itself parses |
 | `verweis` | per combination: a step with `after=` and every `jump` name a step this combination sees; `until=`, `after=` and `jump` into another module name a module of the combination's route; a `jump` into another module goes forward |
 
 A step with `until=` whose target the combination does not see stays a companion until its own counted parts are done.
@@ -524,6 +526,7 @@ Conditions are arrays `{ kind, arguments... }`, `neg = true` for `unless`, `all 
 | play | 19 | `{ 19, what }`; what 1 auction, 2 selffound, 3 group |
 | phase | 20 | `{ 20, from, to }` |
 | spell | 21 | `{ 21, spellID }` |
+| picked | 22 | `{ 22, "id", n }` |
 
 New elements continue the codes of format 1; extended elements keep their code and get named fields:
 
@@ -558,6 +561,7 @@ New elements continue the codes of format 1; extended elements keep their code a
 | skill | 34 | `{ 34, skillLineID, value, sources, status }` |
 | rep | 35 | `{ 35, factionID, standing, sources, status }` |
 | jump | 36 | `{ 36, "id", sources, status }`; `"<module>/<id>"` for a step of another module |
+| choose | 37 | `{ 37, { "key", ... }, sources, status }` |
 
 `sources` gets the bit 32 for `route`.
 

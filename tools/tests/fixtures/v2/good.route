@@ -99,3 +99,8 @@
   when spell 3567
   unless spell 783 << class=DRUID
   hs
+@s8 lv=24
+  choose s8-ja s8-nein
+@s9 lv=24 hidden
+  when picked s8 2
+  jump s5

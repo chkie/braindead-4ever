@@ -402,11 +402,11 @@ def lint_module2(mod, facts, texts=None):
                 hits = blocked(a.get("text", ""))
                 if hits:
                     E("sperrliste", el.line, "Sperrliste: %s" % ", ".join(hits))
-            if el.verb == "hint":
-                entry = texts.get(a["key"], {})
+            for key in ([a["key"]] if el.verb == "hint" else a["keys"].split() if el.verb == "choose" else []):
+                entry = texts.get(key, {})
                 missing = [loc for loc in TEXT_LOCALES if loc not in entry]
                 if missing:
-                    E("text", el.line, "Text '%s' fehlt in der Texttabelle (%s)" % (a["key"], ", ".join(missing)))
+                    E("text", el.line, "Text '%s' fehlt in der Texttabelle (%s)" % (key, ", ".join(missing)))
             if el.verb in ("goto", "pin") and frames is not None:
                 m = a["map"]
                 if m not in frames.by_map:

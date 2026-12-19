@@ -87,10 +87,10 @@ def _element(el):
 # Compiled form 2 (docs/ROUTE-FORMAT.md §Compiled form 2): new elements continue the codes of format 1.
 VERB_CODE2 = dict(VERB_CODE, learn=13, use=14, cast=15, vendor=16, destroy=17, abandon=18, bank=19, equip=20,
                   stable=21, deathskip=22, dialog=23, target=24, kill=25, scan=26, line=27, pin=28, timer=29,
-                  hint=30, link=31, area=32, fly=33, skill=34, rep=35, jump=36)
+                  hint=30, link=31, area=32, fly=33, skill=34, rep=35, jump=36, choose=37)
 COND_CODE = {"level": 5, "zone": 6, "area": 7, "item": 8, "gear": 9, "money": 10, "cooldown": 11, "aura": 12,
              "home": 13, "skill": 14, "rep": 15, "dungeon": 16, "rules": 17, "realm": 18, "play": 19, "phase": 20,
-             "spell": 21}
+             "spell": 21, "picked": 22}
 QUEST_COND = {"log": 1, "done": 2, "complete": 3, "open": 4}
 OP_CODE = {"<": 1, "<=": 2, "=": 3, ">=": 4, ">": 5}
 STAT_CODE = {"dps": 1, "armor": 2, "quality": 3}
@@ -168,6 +168,8 @@ def _element2(el):
         vals += [a["faction"], STANDING_CODE[a["standing"]]]
     elif v == "jump":
         vals.append(_lua_str(a["to"]))
+    elif v == "choose":
+        vals.append("{ %s }" % ", ".join(_lua_str(k) for k in a["keys"].split()))
     vals += [_src_mask(el.src), STATUS_CODE[el.status]]
     if v == "goto":
         vals.append(int(el.prov.get("roots", 1)))
@@ -230,6 +232,8 @@ def _cond2(c):
             vals.append(PLAY_CODE[a["what"]])
         elif k == "phase":
             vals += [a["n"], a.get("m", a["n"])]
+        elif k == "picked":
+            vals += [_lua_str(a["step"]), a["n"]]
     out = [_num(x) if not isinstance(x, str) else x for x in vals]
     if c.neg:
         out.append("neg = true")
@@ -559,6 +563,8 @@ def compile_faction(faction, mods, comp, facts=None, extra=None):
     extra = extra or {}
     if fmt == 2:
         keys = {el.args["key"] for m in fmods for st in m.steps for el in st.elements if el.verb == "hint"}
+        keys |= {k for m in fmods for st in m.steps for el in st.elements if el.verb == "choose"
+                 for k in el.args["keys"].split()}
         table = (extra.get("texts") or {})
         missing = sorted(k for k in keys if k not in table)
         if missing:

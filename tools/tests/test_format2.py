@@ -135,6 +135,11 @@ class Format2Errors(unittest.TestCase):
         ("@a1\n  hint Groß\n", "Argumente von 'hint' passen nicht"),
         ("@a1\n  jump zz\n", "jump zz nennt keinen Schritt"),
         ("@a1\n  accept 900001\n@a2\n  jump a1\n", "jump a1 führt zurück"),
+        ("@a1\n  accept 900001\n@a2\n  unless picked a3 1\n  jump a1\n@a3\n  choose a-b c-d\n", "jump a1 führt zurück"),
+        ("@a1\n  choose a-b\n", "Argumente von 'choose' passen nicht"),
+        ("@a1\n  choose a-b a-b\n", "choose nennt einen Text zweimal"),
+        ("@a1\n  accept 900001\n  when picked a1 1\n", "picked a1 nennt keinen Schritt des Moduls mit choose"),
+        ("@a1\n  choose a-b c-d\n@a2\n  when picked a1 3\n  jump a1\n", "die Frage hat nur 2 Antworten"),
     ]
 
     def test_each_case_is_reported(self):
@@ -155,7 +160,8 @@ class Format2Errors(unittest.TestCase):
 
 
 SECOND = HEAD2.replace("t-x", "t2-speed-core-02-1424") + "@s1 lv=24\n  accept 900020\n"
-TEXTS = {"s4-trainer": {"deDE": "Beim Lehrer lernen", "enUS": "Learn at the trainer"}}
+TEXTS = {"s4-trainer": {"deDE": "Beim Lehrer lernen", "enUS": "Learn at the trainer"},
+         "s8-ja": {"deDE": "Ja", "enUS": "Yes"}, "s8-nein": {"deDE": "Nein", "enUS": "No"}}
 HORDE_COMBOS = [(r, c) for r, c in game.all_combos() if game.faction_of(r) == game.HORDE]
 
 
@@ -195,6 +201,7 @@ class LintFormat2(unittest.TestCase):
         ("@a1\n  accept 900001 | src=route status=bestätigt\n", "status"),
         ("@a1\n  goto 1420 9999.0,9999.0\n", "karte"),
         ("@a1\n  hint fehlt-noch\n", "text"),
+        ("@a1\n  choose s8-ja fehlt-noch\n", "text"),
         ("@a1\n  accept 5\n", "fraktion"),
         ("@a1\n  accept 900001\n@a1\n  accept 900002\n", "schritt"),
     ]
@@ -256,6 +263,9 @@ class CompileFormat2(unittest.TestCase):
         self.assertIn('id = "s4", lv = 24, hide = true, nocheck = true, till = "t2-speed-core-02-1424/s1", group = 3', lua)
         self.assertIn('id = "s7", lv = 24, till = "*", group = 0, when = { { 21, 3567 }, { 21, 783, neg = true, c = { 11 } } }', lua)
         self.assertIn('{ 36, "s5", 32, 0 }', lua)
+        self.assertIn('{ 37, { "s8-ja", "s8-nein" }, 32, 0 }', lua)
+        self.assertIn('when = { { 22, "s8", 2 } }', lua)
+        self.assertIn('["s8-nein"] = "Nein",', lua)
         self.assertIn('["s4-trainer"] = "Beim Lehrer lernen",', lua)
 
     def test_every_verb_has_a_code(self):
