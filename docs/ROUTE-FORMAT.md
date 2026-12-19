@@ -323,6 +323,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `realm hardcore` | the realm is a hardcore realm |
 | `play auction` | the player uses the auction house |
 | `play selffound` | the player plays without trade |
+| `play group` | the player follows the group version of a place where the route also has a solo version (a step with the option `solo`); steps with the option `group` and no solo version beside them carry no such condition |
 | `phase <n>` or `phase <n>-<m>` | the realm's content phase lies in the range |
 | `spell <spellID>` | the character knows the spell |
 
@@ -520,7 +521,7 @@ Conditions are arrays `{ kind, arguments... }`, `neg = true` for `unless`, `all 
 | rep | 15 | `{ 15, factionID, op, standing }`; standing 1 hated to 8 exalted |
 | dungeon | 16 | `{ 16, areaID }`, with a part `{ 16, areaID, part }` |
 | rules, realm | 17, 18 | `{ code }` (hardcore) |
-| play | 19 | `{ 19, what }`; what 1 auction, 2 selffound |
+| play | 19 | `{ 19, what }`; what 1 auction, 2 selffound, 3 group |
 | phase | 20 | `{ 20, from, to }` |
 | spell | 21 | `{ 21, spellID }` |
 

@@ -108,7 +108,7 @@ CONDS = {
     "dungeon": r"(?P<id>\d+)(?:\.(?P<part>[1-9]\d*))?",  # part: dungeons that share an area (wings)
     "rules": r"(?P<what>hardcore)",
     "realm": r"(?P<what>hardcore)",
-    "play": r"(?P<what>auction|selffound)",
+    "play": r"(?P<what>auction|selffound|group)",
     "phase": r"(?P<n>\d+)(?:-(?P<m>\d+))?",
     "spell": r"(?P<id>\d+)",
 }

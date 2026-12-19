@@ -68,6 +68,7 @@ class GoodFixture(unittest.TestCase):
         self.assertEqual({"slot": 16, "stat": "dps", "op": "<", "value": 21.0}, s3.conds[3].args)
         self.assertEqual({"id": 576, "op": "<", "standing": "neutral"}, s3.conds[12].args)
         self.assertEqual({"n": 4, "m": 6}, s3.conds[19].args)
+        self.assertEqual(("play", {"what": "group"}), (s3.conds[-1].kind, s3.conds[-1].args))
         self.assertEqual("t2-speed-core-02-1424/s1", s4.opts["until"])
         self.assertEqual(3, s4.opts["group"])
         dialog = [e.args for e in s4.elements if e.verb == "dialog"]

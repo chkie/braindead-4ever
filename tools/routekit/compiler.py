@@ -95,7 +95,7 @@ QUEST_COND = {"log": 1, "done": 2, "complete": 3, "open": 4}
 OP_CODE = {"<": 1, "<=": 2, "=": 3, ">=": 4, ">": 5}
 STAT_CODE = {"dps": 1, "armor": 2, "quality": 3}
 STANDING_CODE = {s: i + 1 for i, s in enumerate(routefmt.STANDINGS)}
-PLAY_CODE = {"auction": 1, "selffound": 2}
+PLAY_CODE = {"auction": 1, "selffound": 2, "group": 3}
 
 
 def _filter_ids(f):
