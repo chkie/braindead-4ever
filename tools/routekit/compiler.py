@@ -358,15 +358,20 @@ def _quest_ids(fmods):
     return ids
 
 
-def _quests(fmods, facts):
+def _quests(fmods, facts, chains=None):
     """Quest facts the addon needs at runtime (docs/ROUTE-FORMAT.md §Compiled form, quests):
-    level, XP and prerequisite groups of every quest the faction's modules name."""
+    level, XP and prerequisite groups of every quest the faction's modules name. chains: prerequisite
+    groups from the game's follow-up chains (data/facts/chains.jsonl) {quest: [[id, ...], ...]}, added
+    after the groups of the quest's facts."""
     lines = ["\tquests = {"]
     for q in sorted(_quest_ids(fmods)):
         rec = facts.get(q, {})
         level = (rec.get("level") or {}).get("v") or 0
         xp = (rec.get("xp") or {}).get("v") or 0
         groups = [sorted(g) for g in (rec.get("pre") or {}).get("v") or [] if g]
+        for g in (chains or {}).get(q, ()):
+            if g and sorted(g) not in groups:
+                groups.append(sorted(g))
         vals = [str(level), str(xp)]
         if groups:
             vals.append("{ %s }" % ", ".join("{ %s }" % ", ".join(str(x) for x in g) for g in groups))
@@ -534,7 +539,7 @@ def _maps(fmods, dquest_maps, frames):
 
 
 def compile_faction(faction, mods, comp, facts=None, extra=None):
-    """extra: dungeons, finds, times, frames and (format 2) texts {key: {locale: text}} of the faction."""
+    """extra: dungeons, finds, times, chains, frames and (format 2) texts {key: {locale: text}} of the faction."""
     fmods = sorted((m for m in mods.values() if m.faction == faction), key=lambda m: m.key)
     fmt = 2 if any(m.format == 2 for m in fmods) else FORMAT
     sources = sorted({m.header.get("sources", "") for m in fmods})
@@ -559,7 +564,8 @@ def compile_faction(faction, mods, comp, facts=None, extra=None):
         out += _module(m, facts)
     out.append("\t},")
     out += _compose(comp)
-    out += _quests(fmods, facts or {})
+    chains = {r["q"]: r["pre"] for r in (extra or {}).get("chains") or []}
+    out += _quests(fmods, facts or {}, chains)
     extra = extra or {}
     if fmt == 2:
         keys = {el.args["key"] for m in fmods for st in m.steps for el in st.elements if el.verb == "hint"}
@@ -672,7 +678,7 @@ def _write(target_dir):
     mods, comps = lint.load_routes()
     facts = {r["q"]: r for r in read_jsonl(repo_path("data", "facts", "quests.jsonl"))}
     extra = {}
-    for name in ("dungeons", "finds", "times"):
+    for name in ("dungeons", "finds", "times", "chains"):
         path = repo_path("data", "facts", name + ".jsonl")
         extra[name] = read_jsonl(path) if os.path.exists(path) else []
     frames = repo_path("data", "sources", "polestar", "ui_map.jsonl")

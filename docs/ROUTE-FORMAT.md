@@ -66,6 +66,12 @@ Rules applied by `merge` (decided 2026-11-01, revisable):
 5. **Band.** Quests with a minimum level up to 30 and a quest level up to 34.
 6. **XP.** `xp` is the full quest XP as Polestar states it (no other source has it); the addon applies the level reduction itself and prefers the client's value while the quest is in the log (`docs/ROUTE-RUNTIME.md`).
 
+## Prerequisites from follow-up chains (`data/facts/chains.jsonl`)
+
+For quests of the route that have no record in `quests.jsonl`, prerequisites come from the game's follow-up chains: the quest cache names quest q as the follow-up of quest p (`nextQuestId`, EG Link). One JSON object per quest: `{"q": q, "pre": [[p, ...]], "src": ["eglink"], "field": "nextQuestId", "build": newest build read}`. The group holds every quest whose follow-up is q; one of them is enough.
+
+Breadcrumbs are left out, and so are chains the route itself does not follow (it gives q without a predecessor before it). A quest gets its group when the route hands one of its predecessors in before the accept. The compiler adds these groups after the facts' groups (§Compiled form, `quests`).
+
 ## Service NPCs and flights (`data/facts/npcs.jsonl`, `flightnodes.jsonl`, `flightedges.jsonl`)
 
 Facts for the plan elements `train`, `sethome` and `fp` and for planning flights (added 2026-11-03, Welle 10). The routes use them since 0.9.1 for their `train`, `sethome`, `hs`, `fp` and `travel fly` steps; the facts themselves are not in the compiled data. `merge` writes them (`tools/routekit/services.py`); every value has `src`, every record `"status": "unbestätigt"`.
@@ -449,7 +455,7 @@ Acceptance (Plan, work package 5): ten prepared errors in `tools/tests/fixtures/
                         inserts = { { after = "start", key = "...", r = { 1 }, c = { 5 } } } },
               explorer = { ... } },
   quests = {                                 -- every quest the faction's modules name
-    [6] = { 5, 340, { { 18 } } },            -- quest level, full XP, prerequisite groups
+    [6] = { 5, 340, { { 18 } } },            -- quest level, full XP, prerequisite groups (facts, then chains)
     [783] = { 1, 40 },                       -- no prerequisites: no third value
   },
 }
