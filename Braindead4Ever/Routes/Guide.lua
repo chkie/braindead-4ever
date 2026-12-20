@@ -21,15 +21,16 @@ of the Ace3 libraries used as well as that of the covered work.
 ]]
 -- SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Braindead4Ever-Ace3-Exception
 
--- Routes/Guide.lua: module "route". Connects the route runtime (Runtime.lua) with the game: picks
--- the route for faction, race and class, feeds quest, level, zone and XP events in, saves progress
--- per character and offers the interface the step window (AP 6) will use. No frame, no text: the
--- window waits for the owner's design approval. Interface: docs/ROUTE-RUNTIME.md.
+-- Routes/Guide.lua: module "route". Connects the route runtime with the game: Runtime.lua for data in
+-- format 1, Runtime2.lua for data in format 2 (version 1). Picks the route for faction, race and class,
+-- feeds quest, level, zone, position and XP events in, saves progress per character and offers the
+-- interface of the step window. Interface: docs/ROUTE-RUNTIME.md.
 -- Quest events: abandon vs. turn-in after QUEST_REMOVED via the completion flag 1 s later, because
 -- Forever sends QUEST_TURNED_IN late or not at all (brain chapter 06 §3, §4).
 local _, ns = ...
 local U, M, Guard = ns.Util, ns.Modules, ns.Guard
 local R, RT, P, Fc = ns.Routes, ns.Runtime, ns.Prereq, ns.Forecast
+local RT2 = ns.Runtime2
 local Num, Str = U.Num, U.Str
 
 local Route = {
@@ -51,6 +52,11 @@ local Route = {
 	-- TrainerConstantsDocumentation); a `train` step is the class trainer, so 2 and 3 do not count
 	OTHER_TRAINER = { [2] = true, [3] = true },
 	SAVE_FORMAT = 1,
+	SAVE_FORMAT2 = 2, -- progress of a route in format 2; a saved state of format 1 starts at the entry
+	ARRIVAL_TICK = 1, -- seconds between position checks while a step waits for arrival (outside a fight)
+	-- zone texts an area condition is compared with (C_Map.GetAreaInfo gives the area's name)
+	ZONE_TEXTS = { "GetSubZoneText", "GetMinimapZoneText", "GetRealZoneText", "GetZoneText" },
+	CONTINENT = 2, -- Enum.UIMapType.Continent (Forever UI source, MapConstantsDocumentation)
 }
 ns.Route = Route
 
@@ -68,6 +74,16 @@ local driver -- frame whose OnUpdate runs the replanning job one slice per frame
 local lastXP, lastMax
 local lastActive -- GetTime() of the last game event; gaps up to Forecast.IDLE_CAP count as play
 local onTaxi = false -- on a flight since PLAYER_CONTROL_LOST (landing marks a `travel fly` step)
+local discovered -- flight points of the player's continent { [node] = known }, false: none, nil: ask again
+
+-- Name of an area (AreaTable ID) from the client, nil when it cannot tell.
+local function AreaName(area)
+	local name = api.GetAreaInfo and Str(api.GetAreaInfo(area))
+	if name == "" then
+		return nil
+	end
+	return name
+end
 
 -- Callbacks -------------------------------------------------------------------------------------
 
@@ -163,6 +179,174 @@ local world = {
 	end,
 	InCombat = function()
 		return api.InCombatLockdown ~= nil and api.InCombatLockdown() == true
+	end,
+	-- Format 2 (Routes/Runtime2.lua). nil means the client cannot tell: the runtime lets such a condition
+	-- hold. Every function is in Blizzard's UI source of Forever (branch forever, 1.60.1.71542,
+	-- Blizzard_APIDocumentationGenerated or Blizzard's own use).
+	Objective = function(q, n)
+		local list = api.GetQuestObjectives and api.GetQuestObjectives(q)
+		local o = type(list) == "table" and list[n] or nil
+		if type(o) ~= "table" then
+			return nil
+		end
+		return o.finished == true
+	end,
+	SpellKnown = function(spell)
+		local fn = api.IsSpellKnown or api.IsPlayerSpell
+		if not fn then
+			return nil
+		end
+		return fn(spell) == true
+	end,
+	-- The character is in the area: its name is the subzone, minimap, real or zone text.
+	InArea = function(area)
+		local name = AreaName(area)
+		if not name then
+			return nil
+		end
+		local asked = false
+		for _, fn in ipairs(Route.ZONE_TEXTS) do
+			local f = api[fn]
+			if f then
+				asked = true
+				if Str(f()) == name then
+					return true
+				end
+			end
+		end
+		if not asked then
+			return nil
+		end
+		return false
+	end,
+	-- The hearthstone is bound to the area (GetBindLocation gives the area's name).
+	Home = function(area)
+		local name = AreaName(area)
+		local bind = api.GetBindLocation and Str(api.GetBindLocation())
+		if not (name and bind) then
+			return nil
+		end
+		return bind == name
+	end,
+	BagCount = function(item)
+		return api.GetItemCount and Num(api.GetItemCount(item)) or nil
+	end,
+	-- Item ID in an inventory slot, 0 when it is empty.
+	Equipped = function(slot)
+		if not api.GetInventoryItemID then
+			return nil
+		end
+		return Num(api.GetInventoryItemID("player", slot)) or 0
+	end,
+	-- Value of the item in an inventory slot: stat 1 dps, 2 armor, 3 quality; an empty slot counts as 0.
+	-- Dps and armor stay unknown: the keys of C_Item.GetItemStats are not in Blizzard's UI source.
+	Gear = function(slot, stat)
+		if api.GetInventoryItemID and not Num(api.GetInventoryItemID("player", slot)) then
+			return 0
+		end
+		if stat == 3 and api.GetInventoryItemQuality then
+			return Num(api.GetInventoryItemQuality("player", slot)) or 0
+		end
+		return nil
+	end,
+	Money = function()
+		return api.GetMoney and Num(api.GetMoney()) or nil
+	end,
+	-- Remaining cooldown in seconds: what 1 item, 2 spell (the global cooldown does not count).
+	Cooldown = function(what, id)
+		local start, duration
+		if what == 1 then
+			if not api.GetItemCooldown then
+				return nil
+			end
+			start, duration = api.GetItemCooldown(id)
+		else
+			local info = api.GetSpellCooldown and api.GetSpellCooldown(id)
+			if type(info) ~= "table" then
+				return nil
+			end
+			if info.isOnGCD == true then
+				return 0
+			end
+			start, duration = info.startTime, info.duration
+		end
+		start, duration = Num(start), Num(duration)
+		if not (start and duration) then
+			return nil
+		end
+		if start <= 0 or duration <= 0 then
+			return 0
+		end
+		return math.max(0, start + duration - GetTime())
+	end,
+	Aura = function(spell)
+		if not api.GetPlayerAuraBySpellID then
+			return nil
+		end
+		local ok, aura = pcall(api.GetPlayerAuraBySpellID, spell)
+		if not ok then
+			return nil
+		end
+		return aura ~= nil
+	end,
+	-- Rank in a skill line, 0 when the character does not have it.
+	Skill = function(line)
+		if not api.GetSkillLineInfoByID then
+			return nil
+		end
+		local info = api.GetSkillLineInfoByID(line)
+		return type(info) == "table" and Num(info.rank) or 0
+	end,
+	-- Standing with a faction, 1 hated to 8 exalted.
+	Rep = function(faction)
+		local data = api.GetFactionDataByID and api.GetFactionDataByID(faction)
+		return type(data) == "table" and Num(data.reaction) or nil
+	end,
+	-- Whether the character discovered the flight point; nil for a point of another continent.
+	FlightKnown = function(node)
+		if discovered == nil then
+			discovered = false
+			local map = Num(C_Map.GetBestMapForUnit("player"))
+			for _ = 1, 8 do
+				local info = map and api.GetMapInfo and api.GetMapInfo(map)
+				if type(info) ~= "table" or Num(info.mapType) == Route.CONTINENT then
+					break
+				end
+				map = Num(info.parentMapID)
+			end
+			local list = map and api.GetTaxiNodesForMap and api.GetTaxiNodesForMap(map)
+			if type(list) == "table" then
+				discovered = {}
+				for _, n in ipairs(list) do
+					local id = Num(n.nodeID)
+					if id then
+						discovered[id] = n.isUndiscovered ~= true
+					end
+				end
+			end
+		end
+		if not discovered then
+			return nil
+		end
+		return discovered[node]
+	end,
+	-- World position (west, north, instance) of a map position in percent, as UnitPosition gives it.
+	ToWorld = function(map, x, y)
+		if not (api.GetWorldPosFromMapPos and CreateVector2D) then
+			return nil
+		end
+		local cont, pos = api.GetWorldPosFromMapPos(map, CreateVector2D(x / 100, y / 100))
+		if not (cont and pos) then
+			return nil
+		end
+		local north, west = pos:GetXY()
+		return Num(west), Num(north), Num(cont)
+	end,
+	Trivial = function(q)
+		if not api.IsQuestTrivial then
+			return nil
+		end
+		return api.IsQuestTrivial(q) == true
 	end,
 }
 Route.world = world
@@ -343,7 +527,7 @@ local function Tick()
 end
 
 local function Drive()
-	if driver and rt and rt:Busy() then
+	if driver and rt and rt.Busy and rt:Busy() then
 		driver:Show()
 	end
 end
@@ -386,7 +570,7 @@ end
 -- recalculation or a level-up, not per frame; OfferChanged when it changes.
 local function UpdateOffer()
 	offerQueued = false
-	local o = rt and rt:Offer() or nil
+	local o = rt and rt.Offer and rt:Offer() or nil
 	if (o and o.id) ~= (offer and offer.id) then
 		offer = o
 		Fire("OfferChanged", o)
@@ -435,13 +619,17 @@ local function Build()
 	local _, _, raceID = UnitRace("player")
 	local _, _, classID = UnitClass("player")
 	raceID, classID = Num(raceID), Num(classID)
+	local data = faction and R.Load(faction)
+	local v2 = data and data.format == 2 and RT2 ~= nil
+	if v2 then
+		mode = "speed" -- version 1 has one route
+		root.mode = mode
+	end
+	local version = v2 and Route.SAVE_FORMAT2 or Route.SAVE_FORMAT
 	local saved = root[mode]
-	local fresh = type(saved) ~= "table"
-		or saved.v ~= Route.SAVE_FORMAT
-		or saved.race ~= raceID
-		or saved.class ~= classID
+	local fresh = type(saved) ~= "table" or saved.v ~= version or saved.race ~= raceID or saved.class ~= classID
 	-- alternative modules the player chose at switch points (Routes/Replan.lua, stage 2)
-	local swap = not fresh and type(saved.alts) == "table" and saved.alts or nil
+	local swap = not v2 and not fresh and type(saved.alts) == "table" and saved.alts or nil
 	local steps = faction and raceID and classID and R.Steps(faction, mode, raceID, classID, swap)
 	if not steps then
 		-- New race/class pairs are announced (brain chapter 14 §1): report, do not fail.
@@ -449,23 +637,37 @@ local function Build()
 		Fire("RouteRecalculated", "missing")
 		return
 	end
-	local data = R.Load(faction)
 	R.Release()
 	modules = data.modules
 	if fresh then
-		saved = { v = Route.SAVE_FORMAT, race = raceID, class = classID }
+		saved = { v = version, race = raceID, class = classID }
 		root[mode] = saved
 	end
-	rt = RT.New(steps, data.quests, world, saved, {
-		race = raceID,
-		class = classID,
-		modules = data.modules,
-		unsure = data.unsure,
-		maps = data.maps,
-		alts = data.alts,
-	})
+	if v2 then
+		rt = RT2.New(steps, data.quests, world, saved, {
+			race = raceID,
+			class = classID,
+			modules = data.modules,
+			all = data.modules,
+			maps = data.maps,
+			nodes = ns.FlightFacts and ns.FlightFacts.nodes,
+		})
+		rt.format2 = true
+		if not fresh then
+			rt:Recheck() -- played without the addon meanwhile? The entry only moves forward.
+		end
+	else
+		rt = RT.New(steps, data.quests, world, saved, {
+			race = raceID,
+			class = classID,
+			modules = data.modules,
+			unsure = data.unsure,
+			maps = data.maps,
+			alts = data.alts,
+		})
+	end
 	rt.data, rt.race, rt.class = data, raceID, classID
-	if store then
+	if store and not v2 then
 		for q, r in pairs(store:Known()) do
 			rt:SetObserved(q, r.state, r.groups)
 		end
@@ -479,8 +681,10 @@ end
 
 -- Public interface (docs/ROUTE-RUNTIME.md) --------------------------------------------------------
 
+-- fn nil: the runtime has no such method (format 2 drops replanning, the "later" list and the lost-quest
+-- question); the call gives nil.
 local function Call(fn, ...)
-	if not rt or not M.IsActive("route") then
+	if not rt or not fn or not M.IsActive("route") then
 		return nil
 	end
 	return Guard.Call("route", fn, ...)
@@ -522,7 +726,7 @@ function Route.Undo()
 end
 
 function Route.Pending()
-	return rt and rt:Pending() or nil
+	return rt and rt.Pending and rt:Pending() or nil
 end
 
 function Route.ResolveAbandon(choice)
@@ -600,6 +804,22 @@ function Route.TopLevel()
 	return top
 end
 
+-- Format of the route data (1 or 2), nil without a route.
+function Route.Format()
+	return rt and (rt.format2 and 2 or 1) or nil
+end
+
+-- Answer to the dungeon question of format 2 (Current().question): yes = with the dungeon. key: the
+-- question's key, default the open one. True if answered.
+function Route.AnswerDungeon(yes, key)
+	return Call(rt and rt.AnswerDungeon, rt, yes == true, key) == true
+end
+
+-- Answer n at the menu (choose) of a step of format 2, default the current step. True if answered.
+function Route.Choose(n, key)
+	return Call(rt and rt.Choose, rt, n, key) == true
+end
+
 function Route.SetMode(mode)
 	if not Route.MODES[mode] or not M.IsActive("route") then
 		return false
@@ -614,6 +834,9 @@ end
 -- { state, seconds, level, runs, plan, minRuns, nextLevel }: state "ready" | "collecting" | "done";
 -- nextLevel = { state, seconds, perHour }. A part in state "collecting" has no numbers.
 function Route.Forecast()
+	if rt and rt.format2 then
+		return nil -- version 1 has no time forecast
+	end
 	return Call(function()
 		local out = Fc.Route(rt, rt.data.times, rt.saved.split)
 		local b = rt:Balance()
@@ -628,6 +851,9 @@ end
 -- Dungeons that fit now with givers on the way: list (Routes/Dungeon.lua), {} when none. In speed mode
 -- only those the XP balance justifies. Call on StepChanged and XPBalance.
 function Route.DungeonHint()
+	if rt and rt.format2 then
+		return {} -- format 2 asks at the dungeon instead (Current().question)
+	end
 	return Call(function()
 		return ns.Dungeon.Hints(rt, rt.data, {
 			mode = root.mode,
@@ -700,7 +926,7 @@ function Route.Observe(q, token, link, unlock, done, missing)
 		end
 		q = tonumber(q)
 		local state, groups = s:Result(q)
-		if rt and rt:SetObserved(q, state, groups) then
+		if rt and rt.SetObserved and rt:SetObserved(q, state, groups) then
 			rt:Changed("prereq")
 		end
 		return true
@@ -714,9 +940,7 @@ end
 
 -- "known" | "observed" | "none" | "incomplete"; nil without a route.
 function Route.ChainState(q)
-	return Call(function()
-		return rt:ChainState(q)
-	end)
+	return Call(rt and rt.ChainState, rt, q)
 end
 
 -- Quests that may be prerequisites of q: what observers reported and what the route data names.
@@ -727,7 +951,7 @@ function Route.Candidates(q)
 			set[c] = true
 		end
 	end
-	if rt then
+	if rt and rt.Groups then
 		for _, group in ipairs(rt:Groups(q)) do
 			for _, c in ipairs(group) do
 				set[c] = true
@@ -748,7 +972,7 @@ function Route.Wants(q)
 	if not M.IsActive("route") then
 		return false
 	end
-	if rt and rt.unsure[q] then
+	if rt and rt.unsure and rt.unsure[q] then
 		return true
 	end
 	return store ~= nil and #store:Candidates(q) > 0
@@ -758,6 +982,9 @@ end
 -- player skipped and their follow-up quests. For Blizzard's quest tracker (UI/QuestWatch.lua).
 function Route.Quests()
 	return Call(function()
+		if rt.format2 then
+			return rt:Quests()
+		end
 		local blocked, out = rt:Blocked(), {}
 		for q in pairs(rt.routeQuests) do
 			if not blocked[q] then
@@ -776,6 +1003,9 @@ end
 Route.DIALOG_AHEAD = 3
 function Route.DialogQuests()
 	return Call(function()
+		if rt.format2 then
+			return rt:DialogQuests(Route.DIALOG_AHEAD)
+		end
 		local out = { accept = {}, turnin = {} }
 		local ctx = rt:Context()
 		local i, n = rt.cur, 0
@@ -806,7 +1036,7 @@ end
 -- (Routes/Data_Npcs.lua): a quest box or a poster lists nothing.
 function Route.Offers(kind, id, set)
 	return Call(function()
-		if type(set) ~= "table" then
+		if type(set) ~= "table" or rt.format2 then
 			return false
 		end
 		local changed = false
@@ -869,9 +1099,7 @@ end
 -- Quests the route passed on entry although they were neither done nor in the log (anchor rule,
 -- docs/ROUTE-RUNTIME.md §Replanning): list of quest IDs in route order, {} when none.
 function Route.Earlier()
-	return Call(function()
-		return rt:Earlier()
-	end) or {}
+	return Call(rt and rt.Earlier, rt) or {}
 end
 
 -- Number of quests the route leaves out now (skipped by the player and their follow-ups), for the
@@ -879,6 +1107,14 @@ end
 function Route.Skipped()
 	return Call(function()
 		local n = 0
+		if rt.format2 then
+			for _, mark in pairs(rt.saved.marks) do
+				if mark == "s" then
+					n = n + 1
+				end
+			end
+			return n
+		end
 		for _ in pairs(rt:Blocked()) do
 			n = n + 1
 		end
@@ -921,9 +1157,41 @@ local function Init()
 		IsEliteQuest = "C_QuestLog.IsEliteQuest", -- Forever only (hardcore-safe mode)
 		UnitOnTaxi = "UnitOnTaxi",
 		GetTrainerType = "C_Trainer.GetTrainerType",
+		-- format 2
+		IsSpellKnown = "C_SpellBook.IsSpellKnown",
+		IsPlayerSpell = "IsPlayerSpell",
+		GetAreaInfo = "C_Map.GetAreaInfo",
+		GetSubZoneText = "GetSubZoneText",
+		GetMinimapZoneText = "GetMinimapZoneText",
+		GetRealZoneText = "GetRealZoneText",
+		GetZoneText = "GetZoneText",
+		GetBindLocation = "GetBindLocation",
+		GetInventoryItemID = "GetInventoryItemID",
+		GetInventoryItemQuality = "GetInventoryItemQuality",
+		GetMoney = "GetMoney",
+		GetItemCooldown = "C_Container.GetItemCooldown",
+		GetSpellCooldown = "C_Spell.GetSpellCooldown",
+		GetPlayerAuraBySpellID = "C_UnitAuras.GetPlayerAuraBySpellID",
+		GetSkillLineInfoByID = "C_SkillInfo.GetSkillLineInfoByID",
+		GetFactionDataByID = "C_Reputation.GetFactionDataByID",
+		GetTaxiNodesForMap = "C_TaxiMap.GetTaxiNodesForMap",
+		GetAllTaxiNodes = "C_TaxiMap.GetAllTaxiNodes",
+		GetTaxiMapID = "GetTaxiMapID",
+		GetWorldPosFromMapPos = "C_Map.GetWorldPosFromMapPos",
+		IsQuestTrivial = "C_QuestLog.IsQuestTrivial",
 	}) do
 		api[name] = M.Optional(path)
 	end
+	-- Arrival: a step of format 2 that ends at its goal (or a flight at its flight point) needs the
+	-- position, which has no event; checked on a timer outside a fight, only while such a step is open.
+	C_Timer.NewTicker(
+		Route.ARRIVAL_TICK,
+		Guard.Wrap("route", function()
+			if rt and rt.WantsPosition and M.IsActive("route") and not world.InCombat() and rt:WantsPosition() then
+				Evaluate()
+			end
+		end)
+	)
 	driver = CreateFrame("Frame")
 	driver:Hide() -- OnUpdate runs only while the frame is shown
 	driver:SetScript("OnUpdate", function()
@@ -968,7 +1236,7 @@ local events = {
 	end,
 	QUEST_ACCEPTED = function(_, _, questID)
 		local q = Num(questID)
-		if q and rt then
+		if q and rt and rt.OnAccepted then
 			rt:OnAccepted(q)
 		end
 		QueueEvaluate()
@@ -988,7 +1256,7 @@ local events = {
 		C_Timer.After(
 			Route.REMOVED_DELAY,
 			Guard.Wrap("route", function()
-				if rt and not world.IsFlagged(q) and not world.InLog(q) then
+				if rt and rt.OnAbandoned and not world.IsFlagged(q) and not world.InLog(q) then
 					rt:OnAbandoned(q)
 				end
 				QueueEvaluate()
@@ -1004,8 +1272,27 @@ local events = {
 			QueueEvaluate()
 		end
 	end,
-	ZONE_CHANGED_NEW_AREA = QueueEvaluate,
+	ZONE_CHANGED_NEW_AREA = function()
+		discovered = nil -- another continent maybe
+		QueueEvaluate()
+	end,
 	BAG_UPDATE_DELAYED = QueueEvaluate,
+	-- format 2: conditions and parts on areas, spells, money, gear, skills, reputation, auras, cooldowns
+	ZONE_CHANGED = QueueEvaluate,
+	ZONE_CHANGED_INDOORS = QueueEvaluate,
+	SPELLS_CHANGED = QueueEvaluate,
+	LEARNED_SPELL_IN_SKILL_LINE = QueueEvaluate,
+	PLAYER_MONEY = QueueEvaluate,
+	PLAYER_EQUIPMENT_CHANGED = QueueEvaluate,
+	SKILL_LINES_CHANGED = QueueEvaluate,
+	UPDATE_FACTION = QueueEvaluate,
+	BAG_UPDATE_COOLDOWN = QueueEvaluate,
+	SPELL_UPDATE_COOLDOWN = QueueEvaluate,
+	UNIT_AURA = function(_, _, unit)
+		if unit == "player" then
+			QueueEvaluate()
+		end
+	end,
 	PLAYER_LEVEL_UP = function(_, _, level)
 		levelSeen = Num(level)
 		Active() -- the seconds up to the level-up belong to the old level
@@ -1027,14 +1314,31 @@ local events = {
 	UPDATE_EXHAUSTION = QueueBalance,
 	UI_INFO_MESSAGE = function(_, _, _, message)
 		if rt and Str(message) and message == ERR_NEWTAXIPATH then
+			discovered = nil
 			rt:MarkEvent(R.VERB.FP)
 		end
 	end,
 	-- The flight map opens only at a flight master whose flight point the character knows (talking to
 	-- an unknown one teaches it first), so an `fp` step is done also when the point was known before.
 	TAXIMAP_OPENED = function()
-		if rt then
-			rt:MarkEvent(R.VERB.FP)
+		discovered = nil
+		if not rt then
+			return
+		end
+		rt:MarkEvent(R.VERB.FP)
+		-- format 2: the flight points the map shows as current or reachable are known (Unreachable can also
+		-- mean "known, not connected", chapter 15 §6)
+		if rt.SeeFlights and api.GetTaxiMapID and api.GetAllTaxiNodes then
+			local FP = Enum.FlightPathState
+			local map = Num(api.GetTaxiMapID())
+			local known = {}
+			for _, n in ipairs(map and api.GetAllTaxiNodes(map) or {}) do
+				local node, state = Num(n.nodeID), Num(n.state)
+				if node and FP and (state == FP.Current or state == FP.Reachable) then
+					known[node] = true
+				end
+			end
+			rt:SeeFlights(known)
 		end
 	end,
 	HEARTHSTONE_BOUND = function()
@@ -1072,7 +1376,9 @@ local events = {
 	PLAYER_CONTROL_GAINED = function()
 		if onTaxi then
 			onTaxi = false
-			if rt then
+			if rt and rt.format2 then
+				rt:MarkEvent(R.VERB.FLY) -- landed: the flight of the step is done
+			elseif rt then
 				rt:MarkEvent(R.VERB.TRAVEL, 2) -- 2: travel fly
 			end
 		end
@@ -1108,6 +1414,27 @@ M.Define("route", {
 			"C_QuestLog.IsEliteQuest",
 			"UnitOnTaxi",
 			"C_Trainer.GetTrainerType",
+			"C_SpellBook.IsSpellKnown",
+			"IsPlayerSpell",
+			"C_Map.GetAreaInfo",
+			"GetSubZoneText",
+			"GetMinimapZoneText",
+			"GetRealZoneText",
+			"GetZoneText",
+			"GetBindLocation",
+			"GetInventoryItemID",
+			"GetInventoryItemQuality",
+			"GetMoney",
+			"C_Container.GetItemCooldown",
+			"C_Spell.GetSpellCooldown",
+			"C_UnitAuras.GetPlayerAuraBySpellID",
+			"C_SkillInfo.GetSkillLineInfoByID",
+			"C_Reputation.GetFactionDataByID",
+			"C_TaxiMap.GetTaxiNodesForMap",
+			"C_TaxiMap.GetAllTaxiNodes",
+			"GetTaxiMapID",
+			"C_Map.GetWorldPosFromMapPos",
+			"C_QuestLog.IsQuestTrivial",
 		},
 		events = {
 			"PLAYER_LOGOUT",
@@ -1127,6 +1454,17 @@ M.Define("route", {
 			"TRAINER_SHOW",
 			"PLAYER_CONTROL_LOST",
 			"PLAYER_CONTROL_GAINED",
+			"ZONE_CHANGED",
+			"ZONE_CHANGED_INDOORS",
+			"SPELLS_CHANGED",
+			"LEARNED_SPELL_IN_SKILL_LINE",
+			"PLAYER_MONEY",
+			"PLAYER_EQUIPMENT_CHANGED",
+			"SKILL_LINES_CHANGED",
+			"UPDATE_FACTION",
+			"BAG_UPDATE_COOLDOWN",
+			"SPELL_UPDATE_COOLDOWN",
+			"UNIT_AURA",
 		},
 	},
 	init = Init,

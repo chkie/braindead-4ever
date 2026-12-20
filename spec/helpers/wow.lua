@@ -90,6 +90,18 @@ local BASE_EVENTS = {
 	"SUPER_TRACKING_CHANGED",
 	"USER_WAYPOINT_UPDATED",
 	"TIME_PLAYED_MSG",
+	-- Routes/Guide.lua for format 2 (Forever UI source, branch forever, Blizzard_APIDocumentationGenerated)
+	"ZONE_CHANGED",
+	"ZONE_CHANGED_INDOORS",
+	"SPELLS_CHANGED",
+	"LEARNED_SPELL_IN_SKILL_LINE",
+	"PLAYER_MONEY",
+	"PLAYER_EQUIPMENT_CHANGED",
+	"SKILL_LINES_CHANGED",
+	"UPDATE_FACTION",
+	"BAG_UPDATE_COOLDOWN",
+	"SPELL_UPDATE_COOLDOWN",
+	"UNIT_AURA",
 	-- valid, but registering it is a blocked action in Forever: the addon must never register it
 	"COMBAT_LOG_EVENT_UNFILTERED",
 }
@@ -1026,6 +1038,7 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/Routes/Forecast.lua",
 		"Braindead4Ever/Routes/Stats.lua",
 		"Braindead4Ever/Routes/Runtime.lua",
+		"Braindead4Ever/Routes/Runtime2.lua",
 		"Braindead4Ever/Routes/Replan.lua",
 		"Braindead4Ever/Routes/Guide.lua",
 		"Braindead4Ever/Routes/Explore.lua",

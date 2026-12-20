@@ -175,15 +175,17 @@ end
 
 describe("Runtime2 conditions", function()
 	it("passes a step whose condition does not hold where the route reaches it", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
+		local rt, w = new({
 			{
-				step("s1", nil, acc(A)),
-				step("s2", { when = { log(B) } }, acc(C)), -- B not in the log: passed
-				step("s3", nil, acc(D)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(A)),
+					step("s2", { when = { log(B) } }, acc(C)), -- B not in the log: passed
+					step("s3", nil, acc(D)),
+				},
 			},
-		} })
+		})
 		assert.are.equal("s1", cur(rt))
 		w.log[A] = {}
 		rt:Evaluate()
@@ -191,11 +193,13 @@ describe("Runtime2 conditions", function()
 	end)
 
 	it("fault: the same step with its condition met is shown", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", nil, acc(A)), step("s2", { when = { log(B) } }, acc(C)), step("s3", nil, acc(D)) },
-		} }, {
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, acc(A)), step("s2", { when = { log(B) } }, acc(C)), step("s3", nil, acc(D)) },
+			},
+		}, {
 			world = function(w)
 				w.log[B] = {}
 			end,
@@ -206,15 +210,17 @@ describe("Runtime2 conditions", function()
 	end)
 
 	it("unless level and level with points into it", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
+		local rt, w = new({
 			{
-				step("s1", { when = { neg(level(5, 7)) } }, acc(A)),
-				step("s2", { when = { { 5, 5, 7, 3960 } } }, acc(B)),
-				step("s3", nil, acc(C)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { when = { neg(level(5, 7)) } }, acc(A)),
+					step("s2", { when = { { 5, 5, 7, 3960 } } }, acc(B)),
+					step("s3", nil, acc(C)),
+				},
 			},
-		} }, {
+		}, {
 			world = function(w)
 				w.level, w.xp = 8, 0
 			end,
@@ -225,53 +231,63 @@ describe("Runtime2 conditions", function()
 	end)
 
 	it("the fixed values of version 1: auction house on, self-found and group off, phase from 4", function()
-		local rt = new({ {
-			"m",
-			{ 1, 10 },
+		local rt = new({
 			{
-				step("s1", { when = { play(2) } }, acc(A)), -- self-found: passed
-				step("s2", { when = { play(3) } }, acc(B)), -- group version: passed
-				step("s3", { when = { phase(2, 3) } }, acc(C)), -- phases 2 to 3: passed
-				step("s4", { when = { play(1), phase(4, 6) } }, acc(D)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { when = { play(2) } }, acc(A)), -- self-found: passed
+					step("s2", { when = { play(3) } }, acc(B)), -- group version: passed
+					step("s3", { when = { phase(2, 3) } }, acc(C)), -- phases 2 to 3: passed
+					step("s4", { when = { play(1), phase(4, 6) } }, acc(D)),
+				},
 			},
-		} })
+		})
 		assert.are.equal("s4", cur(rt))
 	end)
 
 	it("a condition with its own filter holds for the characters it does not name", function()
-		local rt = new({ {
-			"m",
-			{ 1, 10 },
+		local rt = new({
 			{
-				step("s1", { when = { { 1, { B }, c = { 5 } } } }, acc(A)), -- only priests need B in the log
-				step("s2", nil, acc(C)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { when = { { 1, { B }, c = { 5 } } } }, acc(A)), -- only priests need B in the log
+					step("s2", nil, acc(C)),
+				},
 			},
-		} })
+		})
 		assert.are.equal("s1", cur(rt)) -- the warrior (class 1) sees it
 	end)
 
 	it("fault: the same filter naming the character applies", function()
-		local rt = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", { when = { { 1, { B }, c = { 1 } } } }, acc(A)), step("s2", nil, acc(C)) },
-		} })
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", { when = { { 1, { B }, c = { 1 } } } }, acc(A)), step("s2", nil, acc(C)) },
+			},
+		})
 		assert.are.equal("s2", cur(rt))
 	end)
 end)
 
 describe("Runtime2 quest parts", function()
 	it("a turn-in of a quest not in the log falls away, and with it the step", function()
-		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, tin(A)), step("s2", nil, acc(B)), step("s3", nil, acc(A)) } } })
+		local rt =
+			new({ { "m", { 1, 10 }, { step("s1", nil, tin(A)), step("s2", nil, acc(B)), step("s3", nil, acc(A)) } } })
 		assert.are.equal("s2", cur(rt))
 	end)
 
 	it("fault: the quest in the log keeps the turn-in", function()
-		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, tin(A)), step("s2", nil, acc(B)), step("s3", nil, acc(A)) } } }, {
-			world = function(w)
-				w.log[A] = {}
-			end,
-		})
+		local rt = new(
+			{ { "m", { 1, 10 }, { step("s1", nil, tin(A)), step("s2", nil, acc(B)), step("s3", nil, acc(A)) } } },
+			{
+				world = function(w)
+					w.log[A] = {}
+				end,
+			}
+		)
 		assert.are.equal("s1", cur(rt))
 	end)
 
@@ -283,7 +299,9 @@ describe("Runtime2 quest parts", function()
 	-- "turnin 2479, accept 2480" for a rogue without 2479; A is accepted later in the route, so
 	-- its turn-in at s1 falls away
 	local function b1()
-		return { { "m", { 1, 10 }, { step("s1", nil, tin(A), acc(B)), step("s2", nil, acc(C)), step("s3", nil, acc(A)) } } }
+		return {
+			{ "m", { 1, 10 }, { step("s1", nil, tin(A), acc(B)), step("s2", nil, acc(C)), step("s3", nil, acc(A)) } },
+		}
 	end
 
 	it("an accept falls away while a prerequisite the route hands in before is not handed in", function()
@@ -305,17 +323,26 @@ describe("Runtime2 quest parts", function()
 
 	it("a prerequisite the route hands in only later does not hold the accept back (501 before 499)", function()
 		local quests = { [B] = { 5, 100, { { A } } } }
-		local rt = new({ { "m", { 1, 10 }, {
-			step("s1", nil, acc(B)),
-			step("s2", nil, acc(A)),
-			step("s3", nil, tin(A)),
-		} } }, { quests = quests })
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(B)),
+					step("s2", nil, acc(A)),
+					step("s3", nil, tin(A)),
+				},
+			},
+		}, { quests = quests })
 		assert.are.equal("s1", cur(rt))
 	end)
 
 	it("a prerequisite the route never hands in does not hold the accept back (788 without 787)", function()
 		local quests = { [B] = { 5, 100, { { A } } } }
-		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, acc(B)), step("s2", nil, acc(C)) } } }, { quests = quests })
+		local rt = new(
+			{ { "m", { 1, 10 }, { step("s1", nil, acc(B)), step("s2", nil, acc(C)) } } },
+			{ quests = quests }
+		)
 		assert.are.equal("s1", cur(rt))
 	end)
 
@@ -328,11 +355,13 @@ describe("Runtime2 quest parts", function()
 	end)
 
 	it("fault: once the route accepts it somewhere, the turn-in without the quest falls away", function()
-		local rt = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", nil, tin(E)), step("s2", nil, acc(C)), step("s3", nil, acc(E)) },
-		} })
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, tin(E)), step("s2", nil, acc(C)), step("s3", nil, acc(E)) },
+			},
+		})
 		assert.are.equal("s2", cur(rt))
 	end)
 
@@ -360,11 +389,13 @@ describe("Runtime2 completion", function()
 	end)
 
 	it("a step without counted parts is done at its last goal that is not a waypoint", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", nil, go(100, 100, 10, true), go(200, 200, 10)), step("s2", nil, acc(B)) },
-		} })
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, go(100, 100, 10, true), go(200, 200, 10)), step("s2", nil, acc(B)) },
+			},
+		})
 		w.pos = { 100, 100 } -- at the waypoint only
 		rt:Evaluate()
 		assert.are.equal("s1", cur(rt))
@@ -374,11 +405,13 @@ describe("Runtime2 completion", function()
 	end)
 
 	it("a step with nothing to detect waits for the player's check; nocheck refuses it", function()
-		local rt = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", nil, hint("x")), step("s2", { nocheck = true }, hint("y")), step("s3", nil, acc(B)) },
-		} })
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, hint("x")), step("s2", { nocheck = true }, hint("y")), step("s3", nil, acc(B)) },
+			},
+		})
 		assert.are.equal("s1", cur(rt))
 		assert.is_true(rt:Check())
 		assert.are.equal("s2", cur(rt))
@@ -396,16 +429,18 @@ end)
 
 describe("Runtime2 companion steps", function()
 	it("until=<id> runs beside the steps up to its target and never holds them", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
+		local rt, w = new({
 			{
-				step("s1", { till = "s3" }, comp(A)),
-				step("s2", nil, acc(B)),
-				step("s3", nil, acc(C)),
-				step("s4", nil, acc(D)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s3" }, comp(A)),
+					step("s2", nil, acc(B)),
+					step("s3", nil, acc(C)),
+					step("s4", nil, acc(D)),
+				},
 			},
-		} }, {
+		}, {
 			world = function(w)
 				w.log[A] = {}
 			end,
@@ -423,11 +458,13 @@ describe("Runtime2 companion steps", function()
 	end)
 
 	it("a companion ends with its own parts", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", { till = "s3" }, comp(A)), step("s2", nil, acc(B)), step("s3", nil, acc(C)) },
-		} }, {
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", { till = "s3" }, comp(A)), step("s2", nil, acc(B)), step("s3", nil, acc(C)) },
+			},
+		}, {
 			world = function(w)
 				w.log[A] = {}
 			end,
@@ -438,11 +475,13 @@ describe("Runtime2 companion steps", function()
 	end)
 
 	it("fault: without until the step holds the route", function()
-		local rt = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", nil, comp(A)), step("s2", nil, acc(B)), step("s3", nil, acc(C)) },
-		} }, {
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, comp(A)), step("s2", nil, acc(B)), step("s3", nil, acc(C)) },
+			},
+		}, {
 			world = function(w)
 				w.log[A] = {}
 			end,
@@ -482,16 +521,18 @@ describe("Runtime2 companion steps", function()
 
 	it("two companions that name each other end by their parts; after= waits for the first", function()
 		-- s80 opt until=s84 (accept), s84 until=s80 (buy), s85 after=s80
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
+		local rt, w = new({
 			{
-				step("s80", { opt = true, till = "s84" }, acc(A)),
-				step("s84", { till = "s80" }, { 4, 77, 20, SRC, 0 }),
-				step("s85", { after = "s80" }, go(0, 0, 10)),
-				step("s86", nil, acc(B)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s80", { opt = true, till = "s84" }, acc(A)),
+					step("s84", { till = "s80" }, { 4, 77, 20, SRC, 0 }),
+					step("s85", { after = "s80" }, go(0, 0, 10)),
+					step("s86", nil, acc(B)),
+				},
 			},
-		} })
+		})
 		assert.are.equal("s85", cur(rt))
 		assert.are.equal("wait", rt:State(3))
 		assert.are.equal("s80,s84", companions(rt))
@@ -503,16 +544,18 @@ describe("Runtime2 companion steps", function()
 	end)
 
 	it("pin stays on top; hidden is not shown", function()
-		local rt = new({ {
-			"m",
-			{ 1, 10 },
+		local rt = new({
 			{
-				step("s1", { till = "s4" }, comp(A)),
-				step("s2", { pin = true }, comp(B)),
-				step("s3", { till = "s4", hide = true }, comp(C)),
-				step("s4", nil, acc(D)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s4" }, comp(A)),
+					step("s2", { pin = true }, comp(B)),
+					step("s3", { till = "s4", hide = true }, comp(C)),
+					step("s4", nil, acc(D)),
+				},
 			},
-		} }, {
+		}, {
 			world = function(w)
 				w.log[A], w.log[B], w.log[C] = {}, {}, {}
 			end,
@@ -523,11 +566,13 @@ describe("Runtime2 companion steps", function()
 	end)
 
 	it("an optional step without counted parts runs beside the next step", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", { opt = true }, hint("x")), step("s2", nil, acc(B)), step("s3", nil, acc(C)) },
-		} })
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", { opt = true }, hint("x")), step("s2", nil, acc(B)), step("s3", nil, acc(C)) },
+			},
+		})
 		assert.are.equal("s2", cur(rt))
 		assert.are.equal("s1", companions(rt))
 		w.log[B] = {}
@@ -538,16 +583,18 @@ end)
 
 describe("Runtime2 dungeon question", function()
 	local function dmods()
-		return { {
-			"m",
-			{ 1, 10 },
+		return {
 			{
-				step("s1", nil, acc(A)),
-				step("s2", { when = { dungeon(209) } }, acc(B)),
-				step("s3", { when = { neg(dungeon(209)) } }, acc(C)),
-				step("s4", nil, acc(D)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(A)),
+					step("s2", { when = { dungeon(209) } }, acc(B)),
+					step("s3", { when = { neg(dungeon(209)) } }, acc(C)),
+					step("s4", nil, acc(D)),
+				},
 			},
-		} }
+		}
 	end
 
 	it("asks at the first step with a dungeon condition and follows the answer", function()
@@ -580,16 +627,18 @@ end)
 
 describe("Runtime2 jumps and the menu", function()
 	it("a jump with a level condition skips a section", function()
-		local rt = new({ {
-			"m",
-			{ 20, 30 },
+		local rt = new({
 			{
-				step("s1", { opt = true, when = { level(5, 27) } }, jump("s4")),
-				step("s2", nil, acc(A)),
-				step("s3", nil, acc(B)),
-				step("s4", nil, acc(C)),
+				"m",
+				{ 20, 30 },
+				{
+					step("s1", { opt = true, when = { level(5, 27) } }, jump("s4")),
+					step("s2", nil, acc(A)),
+					step("s3", nil, acc(B)),
+					step("s4", nil, acc(C)),
+				},
 			},
-		} }, {
+		}, {
 			world = function(w)
 				w.level = 28
 			end,
@@ -598,16 +647,18 @@ describe("Runtime2 jumps and the menu", function()
 	end)
 
 	it("fault: below the level the section is played", function()
-		local rt = new({ {
-			"m",
-			{ 20, 30 },
+		local rt = new({
 			{
-				step("s1", { opt = true, when = { level(5, 27) } }, jump("s4")),
-				step("s2", nil, acc(A)),
-				step("s3", nil, acc(B)),
-				step("s4", nil, acc(C)),
+				"m",
+				{ 20, 30 },
+				{
+					step("s1", { opt = true, when = { level(5, 27) } }, jump("s4")),
+					step("s2", nil, acc(A)),
+					step("s3", nil, acc(B)),
+					step("s4", nil, acc(C)),
+				},
 			},
-		} }, {
+		}, {
 			world = function(w)
 				w.level = 25
 			end,
@@ -616,18 +667,20 @@ describe("Runtime2 jumps and the menu", function()
 	end)
 
 	it("choose remembers the answer, jumps by it and a jump back clears the answers after its target", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
+		local rt, w = new({
 			{
-				step("s6", nil, choose("a", "b", "c")),
-				step("s6j1", { hide = true, when = { picked("s6", 1) } }, jump("s9")),
-				step("s7", nil, acc(A)),
-				step("s8", nil, choose("again", "end")),
-				step("s8j1", { hide = true, when = { picked("s8", 1) } }, jump("s6")),
-				step("s9", nil, acc(B)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s6", nil, choose("a", "b", "c")),
+					step("s6j1", { hide = true, when = { picked("s6", 1) } }, jump("s9")),
+					step("s7", nil, acc(A)),
+					step("s8", nil, choose("again", "end")),
+					step("s8j1", { hide = true, when = { picked("s8", 1) } }, jump("s6")),
+					step("s9", nil, acc(B)),
+				},
 			},
-		} })
+		})
 		local c = rt:Current()
 		assert.are.equal("s6", c.id)
 		assert.are.same({ keys = { "a", "b", "c" } }, c.choose)
@@ -692,7 +745,8 @@ end)
 
 describe("Runtime2 player actions", function()
 	it("skip, back and undo", function()
-		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, acc(B)), step("s3", nil, acc(C)) } } })
+		local rt =
+			new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, acc(B)), step("s3", nil, acc(C)) } } })
 		assert.is_true(rt:Skip())
 		assert.are.equal("s2", cur(rt))
 		assert.is_true(rt:Back())
@@ -703,16 +757,18 @@ describe("Runtime2 player actions", function()
 	end)
 
 	it("an abandon hint can be skipped; the kept quest is handed in only when complete (case 11)", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
+		local rt, w = new({
 			{
-				step("s1", { opt = true }, abandon(A)),
-				step("s2", nil, acc(B)),
-				step("s3", nil, tin(A)),
-				step("s4", nil, acc(C)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { opt = true }, abandon(A)),
+					step("s2", nil, acc(B)),
+					step("s3", nil, tin(A)),
+					step("s4", nil, acc(C)),
+				},
 			},
-		} }, {
+		}, {
 			world = function(w)
 				w.log[A] = {}
 			end,
@@ -739,9 +795,8 @@ describe("Runtime2 player actions", function()
 	end)
 
 	it("events mark the current step or one of the next open ones", function()
-		local ns
-		local rt
-		rt, _, _, ns = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, fp(10)), step("s3", nil, acc(C)) } } })
+		local rt, _, _, ns =
+			new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, fp(10)), step("s3", nil, acc(C)) } } })
 		assert.is_true(rt:MarkEvent(ns.Routes.VERB.FP, 10))
 		assert.are.equal("done", rt:State(2))
 		assert.is_false(rt:MarkEvent(ns.Routes.VERB.FP, 11))
@@ -758,18 +813,20 @@ end)
 
 describe("Runtime2 dialog quests and group quests", function()
 	it("the current part of the route without parts that fall away", function()
-		local rt = new({ {
-			"m",
-			{ 1, 10 },
+		local rt = new({
 			{
-				step("s1", nil, acc(A), tin(F)), -- F not in the log
-				step("s2", nil, acc(B)),
-				step("s3", nil, tin(A)),
-				step("s4", nil, acc(D)),
-				step("s5", nil, acc(E)),
-				step("s6", nil, acc(F)),
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(A), tin(F)), -- F not in the log
+					step("s2", nil, acc(B)),
+					step("s3", nil, tin(A)),
+					step("s4", nil, acc(D)),
+					step("s5", nil, acc(E)),
+					step("s6", nil, acc(F)),
+				},
 			},
-		} })
+		})
 		local dq = rt:DialogQuests(2)
 		assert.is_true(dq.accept[A])
 		assert.is_true(dq.accept[B])
@@ -778,11 +835,13 @@ describe("Runtime2 dialog quests and group quests", function()
 	end)
 
 	it("a case 2 quest in the log that turned grey is offered to abandon", function()
-		local rt, w = new({ {
-			"m",
-			{ 1, 10 },
-			{ step("s1", nil, acc(A), hint("gruppe-spaeter")), step("s2", nil, acc(B)) },
-		} })
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, acc(A), hint("gruppe-spaeter")), step("s2", nil, acc(B)) },
+			},
+		})
 		w.log[A] = {}
 		rt:Evaluate()
 		assert.is_nil(rt:Current().trivial)
@@ -807,10 +866,16 @@ describe("Runtime2 window over the real route", function()
 	end
 
 	it("an item that starts the quest the step accepts counts once the quest is taken", function()
-		local rt = new({ { "m", { 1, 10 }, {
-			step("s1", nil, collect(800001, 1, A), acc(A)),
-			step("s2", nil, acc(B)),
-		} } }, {
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, collect(800001, 1, A), acc(A)),
+					step("s2", nil, acc(B)),
+				},
+			},
+		}, {
 			world = function(w)
 				w.log[A] = {}
 			end,
@@ -819,24 +884,33 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("counterpart: an item for a quest the step does not accept still counts", function()
-		local rt = new({ { "m", { 1, 10 }, {
-			step("s1", nil, collect(800001, 1, A)),
-			step("s2", nil, acc(B)),
-		} } }, {
-			world = function(w)
-				w.log[A] = {}
-			end,
-		})
+		local rt = new(
+			{ { "m", { 1, 10 }, {
+				step("s1", nil, collect(800001, 1, A)),
+				step("s2", nil, acc(B)),
+			} } },
+			{
+				world = function(w)
+					w.log[A] = {}
+				end,
+			}
+		)
 		assert.are.equal("s1", cur(rt))
 	end)
 
 	it("an until= target that fell away hands its end to the next step the character does", function()
-		local rt, w = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s2" }, comp(A)),
-			step("s2", { when = { done(F) } }, acc(C)),
-			step("s3", nil, acc(B)),
-			step("s4", nil, acc(D)),
-		} } }, {
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s2" }, comp(A)),
+					step("s2", { when = { done(F) } }, acc(C)),
+					step("s3", nil, acc(B)),
+					step("s4", nil, acc(D)),
+				},
+			},
+		}, {
 			saved = { open = { ["m/s1"] = true } }, -- shown before: not held as fresh
 			world = function(w)
 				w.log[A] = {}
@@ -850,11 +924,17 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("counterpart: an until= target the player did ends the companion", function()
-		local rt = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s2" }, comp(A)),
-			step("s2", nil, acc(C)),
-			step("s3", nil, acc(B)),
-		} } }, {
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s2" }, comp(A)),
+					step("s2", nil, acc(C)),
+					step("s3", nil, acc(B)),
+				},
+			},
+		}, {
 			world = function(w)
 				w.log[A] = {}
 				w.log[C] = {}
@@ -868,21 +948,33 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("after= is met when its target fell away", function()
-		local rt = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s3", when = { done(F) } }, comp(A)),
-			step("s2", { after = "s1" }, acc(B)),
-			step("s3", nil, acc(C)),
-		} } })
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s3", when = { done(F) } }, comp(A)),
+					step("s2", { after = "s1" }, acc(B)),
+					step("s3", nil, acc(C)),
+				},
+			},
+		})
 		assert.are.equal("s2", cur(rt))
 		assert.are.equal("open", rt:State(2))
 	end)
 
 	it("counterpart: after= waits for an open companion", function()
-		local rt = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s3" }, comp(A)),
-			step("s2", { after = "s1" }, acc(B)),
-			step("s3", nil, acc(C)),
-		} } }, {
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s3" }, comp(A)),
+					step("s2", { after = "s1" }, acc(B)),
+					step("s3", nil, acc(C)),
+				},
+			},
+		}, {
 			world = function(w)
 				w.log[A] = {}
 			end,
@@ -896,21 +988,33 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("counterpart: a hidden jump still jumps", function()
-		local rt = new({ { "m", { 1, 10 }, {
-			step("s1", { hide = true }, jump("s3")),
-			step("s2", nil, acc(B)),
-			step("s3", nil, acc(C)),
-		} } })
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { hide = true }, jump("s3")),
+					step("s2", nil, acc(B)),
+					step("s3", nil, acc(C)),
+				},
+			},
+		})
 		assert.are.equal("s3", cur(rt))
 	end)
 
 	it("a companion whose span is over when the walk opens it is shown once with the step it stops at", function()
-		local rt, w = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "" }, hint("x")),
-			step("s2", nil, acc(B)),
-			step("s3", nil, acc(C)),
-			step("s4", nil, acc(D)),
-		} } }, {
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "" }, hint("x")),
+					step("s2", nil, acc(B)),
+					step("s3", nil, acc(C)),
+					step("s4", nil, acc(D)),
+				},
+			},
+		}, {
 			world = function(w)
 				w.log[B] = {}
 			end,
@@ -924,11 +1028,17 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("counterpart: a companion the window showed ends with its span", function()
-		local rt, w = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "" }, hint("x")),
-			step("s2", nil, acc(B)),
-			step("s3", nil, acc(C)),
-		} } })
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "" }, hint("x")),
+					step("s2", nil, acc(B)),
+					step("s3", nil, acc(C)),
+				},
+			},
+		})
 		assert.are.equal("s2", cur(rt))
 		assert.are.equal("s1", companions(rt))
 		w.log[B] = {}
@@ -937,11 +1047,17 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("a companion without counted parts ends at its point and does not come back", function()
-		local rt, w = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s3" }, go(100, 100, 20)),
-			step("s2", { after = "s1" }, acc(B)),
-			step("s3", nil, acc(C)),
-		} } })
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s3" }, go(100, 100, 20)),
+					step("s2", { after = "s1" }, acc(B)),
+					step("s3", nil, acc(C)),
+				},
+			},
+		})
 		assert.are.equal("wait", rt:State(2)) -- counterpart: before arrival s2 waits
 		w.pos = { 100, 100 }
 		rt:Evaluate()
@@ -953,12 +1069,18 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("a companion that ended does not come back when the walk looks back for passed companions", function()
-		local rt, w = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s4" }, acc(A), acc(D)),
-			step("s2", { till = "s4", when = { log(A) } }, go(100, 100, 20)),
-			step("s3", nil, acc(B)),
-			step("s4", nil, acc(C)),
-		} } })
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s4" }, acc(A), acc(D)),
+					step("s2", { till = "s4", when = { log(A) } }, go(100, 100, 20)),
+					step("s3", nil, acc(B)),
+					step("s4", nil, acc(C)),
+				},
+			},
+		})
 		assert.are.equal("s3", cur(rt))
 		w.log[A] = {}
 		rt:Evaluate()
@@ -973,12 +1095,18 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("an until= span ends when the route passes its end, not when the end's parts are done early", function()
-		local rt, w = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s3" }, comp(A)),
-			step("s2", nil, acc(B)),
-			step("s3", nil, comp(C)),
-			step("s4", nil, acc(D)),
-		} } }, {
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s3" }, comp(A)),
+					step("s2", nil, acc(B)),
+					step("s3", nil, comp(C)),
+					step("s4", nil, acc(D)),
+				},
+			},
+		}, {
 			saved = { open = { ["m/s1"] = true } }, -- shown before: not held as fresh
 			world = function(w)
 				w.log[A] = {}
@@ -994,22 +1122,34 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("an event marks every step on screen that names it", function()
-		local rt, _, _, ns = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s3", hide = true }, fp(5)),
-			step("s2", { after = "s1" }, fp(5)),
-			step("s3", nil, acc(C)),
-		} } })
+		local rt, _, _, ns = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s3", hide = true }, fp(5)),
+					step("s2", { after = "s1" }, fp(5)),
+					step("s3", nil, acc(C)),
+				},
+			},
+		})
 		assert.are.equal("s2", cur(rt))
 		assert.is_true(rt:MarkEvent(ns.Routes.VERB.FP, 5))
 		assert.are.equal("s3", cur(rt))
 	end)
 
 	it("counterpart: an event on screen does not mark a later step", function()
-		local rt, w, _, ns = new({ { "m", { 1, 10 }, {
-			step("s1", nil, fp(5)),
-			step("s2", nil, acc(B)),
-			step("s3", nil, fp(5)),
-		} } })
+		local rt, w, _, ns = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, fp(5)),
+					step("s2", nil, acc(B)),
+					step("s3", nil, fp(5)),
+				},
+			},
+		})
 		assert.is_true(rt:MarkEvent(ns.Routes.VERB.FP, 5))
 		assert.are.equal("s2", cur(rt))
 		w.log[B] = {}
@@ -1018,12 +1158,18 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("a passed companion comes when an earlier companion beside it did its quest part (s47, s49)", function()
-		local rt, w = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s4" }, acc(A)),
-			step("s2", { till = "s4", when = { log(A) } }, comp(A)),
-			step("s3", nil, acc(B)),
-			step("s4", nil, acc(C)),
-		} } })
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s4" }, acc(A)),
+					step("s2", { till = "s4", when = { log(A) } }, comp(A)),
+					step("s3", nil, acc(B)),
+					step("s4", nil, acc(C)),
+				},
+			},
+		})
 		assert.are.equal("s3", cur(rt))
 		assert.are.equal("s1", companions(rt))
 		w.log[A] = {}
@@ -1032,16 +1178,41 @@ describe("Runtime2 window over the real route", function()
 	end)
 
 	it("counterpart: a passed companion stays passed when the main step did the part (s228, s231)", function()
-		local rt, w = new({ { "m", { 1, 10 }, {
-			step("s1", { till = "s4" }, acc(A)),
-			step("s2", { till = "s4", when = { log(D) } }, hint("x")),
-			step("s3", nil, acc(D)),
-			step("s4", nil, acc(C)),
-		} } })
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s4" }, acc(A)),
+					step("s2", { till = "s4", when = { log(D) } }, hint("x")),
+					step("s3", nil, acc(D)),
+					step("s4", nil, acc(C)),
+				},
+			},
+		})
 		assert.are.equal("s3", cur(rt))
 		w.log[D] = {}
 		rt:Evaluate()
 		assert.are.equal("s4", cur(rt))
 		assert.are.equal("s1", ids(rt:Companions(true), rt))
+	end)
+end)
+
+describe("Runtime2 condition quest complete", function()
+	it("holds when the quest in the log is complete (counterpart: in the log, not complete)", function()
+		local rt, w = new(
+			{ { "m", { 1, 10 }, {
+				step("s1", { when = { cpl(A) } }, tin(A)),
+				step("s2", nil, acc(B)),
+			} } },
+			{
+				world = function(w)
+					w.log[A] = {}
+				end,
+			}
+		)
+		assert.are.equal("away", rt:State(1))
+		w.log[A] = { complete = true }
+		assert.are.equal("open", rt:State(1))
 	end)
 end)

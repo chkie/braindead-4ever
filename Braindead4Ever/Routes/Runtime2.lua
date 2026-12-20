@@ -426,7 +426,7 @@ end
 -- Value of a world function for a condition, or UNKNOWN when the client cannot tell (function missing or
 -- no value): such a condition holds, whether it is "when" or "unless".
 local UNKNOWN = {}
-local function ask(w, name, ...)
+local function query(w, name, ...)
 	local fn = w[name]
 	if not fn then
 		return UNKNOWN
@@ -460,13 +460,13 @@ function RT:Cond(s, c)
 		end
 		val = c.all and all or (not c.all and any)
 	elseif kind == C.LEVEL then
-		local level = ask(w, "Level")
+		local level = query(w, "Level")
 		if level == UNKNOWN then
 			return true
 		end
 		local diff = level - c[3]
 		if diff == 0 and c[4] then
-			local xp = ask(w, "XP")
+			local xp = query(w, "XP")
 			diff = (xp == UNKNOWN and 0 or xp) - c[4]
 		end
 		val = compare(c[2], diff, 0)
@@ -496,49 +496,49 @@ function RT:Cond(s, c)
 		if self.saved.flights[c[2]] == false then
 			val = false
 		else
-			local v = ask(w, "FlightKnown", c[2])
+			local v = query(w, "FlightKnown", c[2])
 			val = v == UNKNOWN or v == true
 		end
 	else
 		local v
 		if kind == C.AREA then
-			v = ask(w, "InArea", c[2])
+			v = query(w, "InArea", c[2])
 		elseif kind == C.ITEM then
-			v = ask(w, "ItemCount", c[2])
+			v = query(w, "ItemCount", c[2])
 			if v ~= UNKNOWN then
 				v = compare(c[3], v, c[4])
 			end
 		elseif kind == C.GEAR then
-			v = ask(w, "Gear", c[2], c[3])
+			v = query(w, "Gear", c[2], c[3])
 			if v ~= UNKNOWN then
 				v = compare(c[4], v, c[5])
 			end
 		elseif kind == C.MONEY then
-			v = ask(w, "Money")
+			v = query(w, "Money")
 			if v ~= UNKNOWN then
 				v = compare(c[2], v, c[3])
 			end
 		elseif kind == C.COOLDOWN then
-			v = ask(w, "Cooldown", c[2], c[3])
+			v = query(w, "Cooldown", c[2], c[3])
 			if v ~= UNKNOWN then
 				v = compare(c[4], v, c[5])
 			end
 		elseif kind == C.AURA then
-			v = ask(w, "Aura", c[2])
+			v = query(w, "Aura", c[2])
 		elseif kind == C.HOME then
-			v = ask(w, "Home", c[2])
+			v = query(w, "Home", c[2])
 		elseif kind == C.SKILL then
-			v = ask(w, "Skill", c[2])
+			v = query(w, "Skill", c[2])
 			if v ~= UNKNOWN then
 				v = compare(c[3], v, c[4])
 			end
 		elseif kind == C.REP then
-			v = ask(w, "Rep", c[2])
+			v = query(w, "Rep", c[2])
 			if v ~= UNKNOWN then
 				v = compare(c[3], v, c[4])
 			end
 		elseif kind == C.SPELL then
-			v = ask(w, "SpellKnown", c[2])
+			v = query(w, "SpellKnown", c[2])
 		else
 			v = UNKNOWN -- a condition of a newer format
 		end
@@ -1005,7 +1005,7 @@ function RT:Evaluate()
 		if self.trace then
 			self.trace(i, st) -- every step the walk reaches, with its state (tests and the workshop comparison)
 		end
-		if st == "ask" then
+		if st == "ask" and ask then
 			self.question = { kind = "dungeon", key = dungeonKey(ask), area = ask[2], part = ask[3], step = s.key }
 			break
 		end
@@ -1045,9 +1045,15 @@ function RT:Evaluate()
 	if here then
 		for k = i - 1, here.first, -1 do
 			local t = self.steps[k]
-			if t.companion and saved.open[t.key] == nil and saved.marks[t.key] == nil
-				and ((t.till and t.till >= i) or t.tillEnd) and self:FedBy(t) and not self:SpanOver(t)
-				and self:State(k) == "open" then
+			if
+				t.companion
+				and saved.open[t.key] == nil
+				and saved.marks[t.key] == nil
+				and ((t.till and t.till >= i) or t.tillEnd)
+				and self:FedBy(t)
+				and not self:SpanOver(t)
+				and self:State(k) == "open"
+			then
 				saved.open[t.key] = true
 				self.fresh[t.key] = true
 			end
@@ -1410,6 +1416,39 @@ function RT:MarkEvent(verb, node)
 	return true
 end
 
+-- Whether the current step or an open companion waits for the character's position: a step without
+-- counted parts that ends at its goal, or a flight that ends near its flight point. The client then checks
+-- the position on a timer (Routes/Guide.lua, outside a fight).
+function RT:WantsPosition()
+	local function wants(k)
+		local s = k and self.steps[k]
+		if not s then
+			return false
+		end
+		if s.goal and not s.counted then
+			return true
+		end
+		for _, el in ipairs(s.els) do
+			if el[1] == V.FLY then
+				return true
+			end
+		end
+		return false
+	end
+	if self.question then
+		return false
+	end
+	if wants(self.cur) then
+		return true
+	end
+	for _, k in ipairs(self:Companions(true)) do
+		if wants(k) then
+			return true
+		end
+	end
+	return false
+end
+
 -- The flight map showed which flight points the character knows: { [node] = true | false }.
 function RT:SeeFlights(known)
 	local changed = false
@@ -1445,7 +1484,11 @@ function RT:DialogQuests(ahead)
 	for _, k in ipairs(list) do
 		for _, el in ipairs(self.steps[k].els) do
 			local v = el[1]
-			if (v == V.ACCEPT or v == V.TURNIN) and not self:Away(el) and not (v == V.TURNIN and el.nowait) then
+			if
+				(v == V.ACCEPT or v == V.TURNIN)
+				and not self:Away(el, self.steps[k])
+				and not (v == V.TURNIN and el.nowait)
+			then
 				for _, q in ipairs(questsOf(el)) do
 					out[v == V.ACCEPT and "accept" or "turnin"][q] = true
 				end

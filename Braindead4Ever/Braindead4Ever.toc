@@ -46,6 +46,7 @@ Routes\Hardcore.lua
 Routes\Forecast.lua
 Routes\Stats.lua
 Routes\Runtime.lua
+Routes\Runtime2.lua
 Routes\Replan.lua
 Routes\Guide.lua
 Routes\Explore.lua

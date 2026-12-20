@@ -20,7 +20,10 @@ local function data()
 	return {
 		format = 2,
 		modules = {
-			m = { kind = "core", steps = { { id = "s1", alt = ALT, { 1, 900001, 32, 0 } }, { id = "s2", { 1, 900002, 32, 0 } } } },
+			m = {
+				kind = "core",
+				steps = { { id = "s1", alt = ALT, { 1, 900001, 32, 0 } }, { id = "s2", { 1, 900002, 32, 0 } } },
+			},
 		},
 		compose = { speed = { starts = { { key = "m" } }, core = {}, inserts = {} } },
 	}
