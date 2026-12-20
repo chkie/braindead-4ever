@@ -142,6 +142,12 @@ local function Build()
 	Header(layout, L.SEC_SETUP)
 	Button(layout, L.BTN_POSITION_LABEL, L.BTN_POSITION, UI.EditModeHint, L.TIP_BTN_POSITION)
 
+	-- Automation: one switch per part, off by default (the quest automation stays on the main page)
+	if M.IsActive("auto") then
+		local auto = Settings.RegisterVerticalLayoutSubcategory(cat, L.PAGE_AUTO)
+		Check(auto, "autoFly", L.OPT_AUTOFLY, L.TIP_AUTOFLY)
+	end
+
 	-- Display
 	local disp, dispLayout = Settings.RegisterVerticalLayoutSubcategory(cat, L.PAGE_DISPLAY)
 	Slider(disp, "ahead", L.OPT_AHEAD, L.TIP_AHEAD, 0, ns.StepFrame and ns.StepFrame.MAX_AHEAD or 10, 1, function(v)

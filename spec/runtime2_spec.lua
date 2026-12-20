@@ -1447,3 +1447,51 @@ describe("Runtime2 level notice", function()
 		assert.is_nil(at(27, nil, nil, "m/s1", steps):Current().question.gap)
 	end)
 end)
+
+describe("Runtime2 flights for the automation", function()
+	local function fly(node)
+		return { 33, node, SRC, 0 }
+	end
+
+	it("names the flight of the current step", function()
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, fly(56)), step("s2", nil, acc(A)) } } })
+		assert.are.equal("s1", cur(rt))
+		assert.are.same({ 56 }, rt:Flights())
+	end)
+
+	it("names it also with an open companion before it (h-v1-27-1448 s6 and s8)", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s6", { opt = true, till = "s9" }, acc(A)), step("s8", nil, fly(56)), step("s9", nil, acc(B)) },
+			},
+		})
+		assert.are.equal("s8", cur(rt))
+		assert.are.equal("s6", companions(rt))
+		assert.are.same({ 56 }, rt:Flights())
+	end)
+
+	it("names the flight of a companion beside the current step (s32 beside s35)", function()
+		local rt = new({
+			{ "m", { 1, 10 }, { step("s32", { till = "s35" }, fly(79)), step("s35", nil, acc(A)) } },
+		})
+		assert.are.equal("s35", cur(rt))
+		assert.are.same({ 79 }, rt:Flights())
+	end)
+
+	it("counter case: a flight further ahead, a flight that landed and a waiting question name none", function()
+		local rt, w = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, fly(56)) } } })
+		assert.are.same({}, rt:Flights()) -- s1 is still open
+		w.log[A] = {}
+		rt:Evaluate()
+		assert.are.same({ 56 }, rt:Flights())
+		assert.is_true(rt:MarkEvent(33, 56)) -- landed
+		rt:Evaluate()
+		assert.are.same({}, rt:Flights())
+		local rq =
+			new({ { "m", { 1, 10 }, { step("s1", { when = { dungeon(209) } }, fly(56)), step("s2", nil, acc(B)) } } })
+		assert.is_not_nil(rq:Current().question)
+		assert.are.same({}, rq:Flights())
+	end)
+end)

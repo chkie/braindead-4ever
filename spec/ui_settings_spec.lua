@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Design v2, view 5 "Einstellungen" and the rules of brain chapter 18 §7.3 (E1 to E7): Blizzard's
--- settings panel with vertical lists, main page with five options and one button, sub pages Display,
--- Arrow and Map, Accessibility and Credits; one-sentence tooltips, positive labels,
+-- settings panel with vertical lists, main page with five options and one button, sub pages Automation,
+-- Display, Arrow and Map, Accessibility and Credits; one-sentence tooltips, positive labels,
 -- greyed-out dependent options, immediate effect. Also view 6 (fonts: Blizzard's Friz Quadrata through
 -- font object copies, no font of our own) and task 5 (size 75 to 200 %, Blizzard's text size).
 local wow = require("spec.helpers.wow")
@@ -51,7 +51,7 @@ local function sentences(text)
 end
 
 describe("Settings", function()
-	it("register one category with four sub pages as vertical lists, Credits as canvas", function()
+	it("register one category with five sub pages as vertical lists, Credits as canvas", function()
 		S.login()
 		local main = byName("Braindead 4ever")
 		assert.is_true(main.registered)
@@ -61,7 +61,7 @@ describe("Settings", function()
 				subs[#subs + 1] = c.name .. (c.canvas and " (canvas)" or "")
 			end
 		end
-		assert.are.same({ "Display", "Arrow and Map", "Accessibility", "Credits (canvas)" }, subs)
+		assert.are.same({ "Automation", "Display", "Arrow and Map", "Accessibility", "Credits (canvas)" }, subs)
 	end)
 
 	-- Rule E1 (brain chapter 18 §7.3): at most five options and two buttons on the main page. The fifth
@@ -111,6 +111,7 @@ describe("Settings", function()
 			tracker = "hide", -- owner reading 16
 			lock = false,
 			auto = false, -- optional automation (A74): off until the player turns it on
+			autoFly = false, -- the flight of the route: off until the player turns it on
 		}
 		for key, value in pairs(expect) do
 			assert.are.equal(value, ns.UI.Get(key), key)

@@ -22,8 +22,10 @@ of the Ace3 libraries used as well as that of the covered work.
 -- SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Braindead4Ever-Ace3-Exception
 
 -- UI/Auto.lua: module "auto", the optional automation (requirement A74, plan "Optionale Automatik").
--- Off by default; one switch on the main settings page (UI.DEFAULTS.auto). It acts only in dialogs the
--- player opened himself and only on the quests the current part of the route takes or hands in
+-- Each part has its own switch, off by default (UI.DEFAULTS): quests on the main settings page, the flight on
+-- the page "Automation".
+-- Quests (`auto`): it acts only in dialogs the player opened himself and only on the quests the current part
+-- of the route takes or hands in
 -- (Route.DialogQuests: the current step and the next three open ones, without skipped quests):
 --   * accept a route quest (AcceptQuest; AcknowledgeAutoAcceptQuest for a quest the server already put
 --     into the log), never a quest of an item or an area (Blizzard turns those into a pop-up itself) and
@@ -33,6 +35,10 @@ of the Ace3 libraries used as well as that of the covered work.
 --     when the quest costs money (Blizzard asks first),
 --   * in gossip and greeting lists choose only the line of such a quest, never another gossip option.
 -- Never in a fight, never during a loading screen; Shift held at any step pauses the rest of the dialog.
+-- Flight (`autoFly`): when the player opens the flight map and the current step or one of
+-- its companions is a flight (Route.Flights), it takes the flight to that step's flight point if the map shows
+-- it as reachable; otherwise the map stays open. TakeTaxiNode with the slot of C_TaxiMap.GetAllTaxiNodes, as
+-- Blizzard's flight point pins do (Blizzard_FlightMap/FM_FlightPathDataProvider.lua, Forever 1.60.1).
 -- None of these calls needs a key press or is protected (brain chapter 11 §3.3, chapter 06 §5 and §6).
 -- The addon never closes, declines or hides a dialog: when the server ignores a call, the dialog stays as
 -- it was and the player goes on with mouse or gamepad (requirement A40). Each call runs at most once per
@@ -45,6 +51,7 @@ local M, U = ns.Modules, ns.Util
 local A = {
 	RETRY = 10, -- seconds before the same call for the same quest may run again (chosen value)
 	QUIET = 10, -- seconds without a dialog event that end a dialog (chosen value)
+	FLY_DELAY = 0.2, -- seconds after TAXIMAP_OPENED (chosen value): the route has taken the map's events by then
 }
 ns.Auto = A
 
@@ -54,6 +61,8 @@ local paused = false -- Shift was held in this dialog
 local last -- GetTime() of the last dialog event
 local loading = false -- between LOADING_SCREEN_ENABLED and LOADING_SCREEN_DISABLED
 local lastCall = -math.huge
+local taxiOpen = false -- between TAXIMAP_OPENED and TAXIMAP_CLOSED
+local taxiSeq = 0 -- counts map openings, so a delayed check of an earlier opening does nothing
 
 local function EndDialog()
 	open.gossip, open.quest, paused, last = false, false, false, nil
@@ -207,6 +216,50 @@ function A.Reward()
 	end
 end
 
+-- Flight: the slot of the first flight point of Route.Flights that the open map shows as reachable.
+local function FlightSlot()
+	local FP = Enum and Enum.FlightPathState
+	local mapID = U.Num(GetTaxiMapID())
+	if not (FP and mapID) then
+		return nil
+	end
+	local nodes = C_TaxiMap.GetAllTaxiNodes(mapID) or {}
+	for _, node in ipairs(ns.Route and ns.Route.Flights() or {}) do
+		for _, n in ipairs(nodes) do
+			if U.Num(n.nodeID) == node and U.Num(n.state) == FP.Reachable and U.Num(n.slotIndex) then
+				return n.slotIndex, node
+			end
+		end
+	end
+end
+
+function A.Fly()
+	if not taxiOpen or UI.Get("autoFly") ~= true or loading or IsShiftKeyDown() or InCombatLockdown() then
+		return
+	end
+	local slot, node = FlightSlot()
+	if slot and Try("fly", node) then
+		TakeTaxiNode(slot)
+	end
+end
+
+function A.TaxiOpened()
+	taxiOpen = true
+	taxiSeq = taxiSeq + 1
+	local seq = taxiSeq
+	if UI.Get("autoFly") ~= true or IsShiftKeyDown() then
+		return
+	end
+	C_Timer.After(
+		A.FLY_DELAY,
+		ns.Guard.Wrap("auto", function()
+			if seq == taxiSeq then
+				A.Fly()
+			end
+		end)
+	)
+end
+
 local function Blocked(_, _, addon, func)
 	if addon == ADDON and GetTime() - lastCall < 1 then
 		M.Disable("auto", L.WHY_BLOCKED:format(tostring(func)))
@@ -253,7 +306,10 @@ M.Define("auto", {
 			"LOADING_SCREEN_DISABLED",
 		},
 	},
-	optional = { events = { "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" } },
+	optional = {
+		funcs = { "GetTaxiMapID", "C_TaxiMap.GetAllTaxiNodes", "TakeTaxiNode" },
+		events = { "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "TAXIMAP_OPENED", "TAXIMAP_CLOSED" },
+	},
 	events = {
 		GOSSIP_SHOW = function()
 			A.Gossip()
@@ -288,6 +344,18 @@ M.Define("auto", {
 		end,
 		LOADING_SCREEN_DISABLED = function()
 			loading = false
+		end,
+		TAXIMAP_OPENED = function()
+			if
+				M.Optional("TakeTaxiNode")
+				and M.Optional("GetTaxiMapID")
+				and M.Optional("C_TaxiMap.GetAllTaxiNodes")
+			then
+				A.TaxiOpened()
+			end
+		end,
+		TAXIMAP_CLOSED = function()
+			taxiOpen = false
 		end,
 		ADDON_ACTION_BLOCKED = Blocked,
 		ADDON_ACTION_FORBIDDEN = Blocked,

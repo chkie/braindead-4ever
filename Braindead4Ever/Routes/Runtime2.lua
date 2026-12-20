@@ -1616,6 +1616,34 @@ function RT:DialogQuests(ahead)
 	return out
 end
 
+-- Flight points the automation may fly to now (docs/ROUTE-RUNTIME.md §Format 2): the open `fly` element of the
+-- current step, then of its companions (hidden ones too), in that order; none while a question waits. Every step
+-- before the current one is done, fell away or was skipped, and companions open only where the route reaches
+-- them, so a flight further ahead never counts. { node, ... }
+function RT:Flights()
+	local out = {}
+	local cur = self.cur
+	if not cur or cur > #self.steps or self.question then
+		return out
+	end
+	local list = { cur }
+	for _, k in ipairs(self:Companions(true)) do
+		list[#list + 1] = k
+	end
+	local seen = {}
+	for _, k in ipairs(list) do
+		local s = self.steps[k]
+		for _, el in ipairs(s.els) do
+			local node = el[1] == V.FLY and el[2]
+			if node and not seen[node] and not self:Done(s, el) then
+				seen[node] = true
+				out[#out + 1] = node
+			end
+		end
+	end
+	return out
+end
+
 -- Quests of the route: { [q] = true } (Blizzard's quest tracker).
 function RT:Quests()
 	local out = {}

@@ -731,6 +731,14 @@ function Route.Wants(q)
 	return store ~= nil and #store:Candidates(q) > 0
 end
 
+-- Flight points the automation may fly to now: { nodeID, ... } of the current step and its companions
+-- (format 2, docs/ROUTE-RUNTIME.md §Format 2); format 1 names no flight point and gives none.
+function Route.Flights()
+	return Call(function()
+		return rt.format2 and rt:Flights() or {}
+	end) or {}
+end
+
 -- Quests the route still follows: set { [questID] = true } of the route's quests without the ones the
 -- player skipped and their follow-up quests. For Blizzard's quest tracker (UI/QuestWatch.lua).
 function Route.Quests()

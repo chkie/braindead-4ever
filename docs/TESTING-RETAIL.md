@@ -103,6 +103,7 @@ The route uses Forever quest IDs; the old Elwynn quests have the same IDs in Ret
 5. A gossip NPC with a route quest and other options (vendor, flight master): only the quest line is chosen, never another option.
 6. Forever client: the same with the gamepad interface. When the log is full, the dialog stays open and the gamepad buttons still work; no repeated pop-ups.
 7. Afterwards `/bd4 status` shows `auto` on; the taint log names no blocked call of Braindead 4ever.
+8. Flight (Forever, route in format 2): settings, Automation, "Take the route's flight" on. When the current step is a flight, talk to the flight master and open the flight map: the flight starts without a click. With another step current, with Shift held or in a fight the map stays open. Note whether the flight master opens the map at once or only after its gossip line.
 
 ## 5. Situations per screenshot
 
