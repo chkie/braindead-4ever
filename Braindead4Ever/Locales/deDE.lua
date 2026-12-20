@@ -162,6 +162,12 @@ L.SKILL_FALLBACK = "Fertigkeit %d"
 L.FACTION_FALLBACK = "Fraktion %d"
 L.NPC_FALLBACK = "dem NPC"
 L.DUNGEON_ASK = "%s: den Dungeon machen?"
+L.DUNGEON_ASK_AHEAD = "%s: den Dungeon machen? Du liegst %d Stufen vor der Route."
+L.DUNGEON_ASK_BEHIND = "%s: den Dungeon machen? Du liegst %d Stufen hinter der Route."
+L.LEVEL_BEHIND =
+	"Du bist Stufe %d, die Route plant hier Stufe %d. Nimm einen Dungeon deiner Stufe mit seinen Quests mit und nutze XP-Buffs."
+L.LEVEL_AHEAD =
+	"Du bist Stufe %d, die Route plant hier Stufe %d. Lass Dungeons aus oder nimm nur die nötigen Dungeonquests mit und verzichte auf XP-Buffs, sonst werden die Quests der Route grau."
 L.DUNGEON_WITH = "Mit Dungeon"
 L.DUNGEON_WITHOUT = "Ohne"
 L.TRIVIAL_1 = "%s ist grau geworden: im Questlog abbrechen."

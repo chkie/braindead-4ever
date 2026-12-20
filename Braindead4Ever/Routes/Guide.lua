@@ -826,6 +826,11 @@ function Route.AnswerDungeon(yes, key)
 	return Call(rt and rt.AnswerDungeon, rt, yes == true, key) == true
 end
 
+-- The level notice of format 2 (Current().levelGap) was shown for this module and direction.
+function Route.LevelGapSeen(module, kind)
+	return Call(rt and rt.LevelGapSeen, rt, module, kind) == true
+end
+
 -- Answer n at the menu (choose) of a step of format 2, default the current step. True if answered.
 function Route.Choose(n, key)
 	return Call(rt and rt.Choose, rt, n, key) == true

@@ -177,6 +177,12 @@ L.SKILL_FALLBACK = "Skill %d"
 L.FACTION_FALLBACK = "Faction %d"
 L.NPC_FALLBACK = "the NPC"
 L.DUNGEON_ASK = "%s: do the dungeon?"
+L.DUNGEON_ASK_AHEAD = "%s: do the dungeon? You are %d levels ahead of the route."
+L.DUNGEON_ASK_BEHIND = "%s: do the dungeon? You are %d levels behind the route."
+L.LEVEL_BEHIND =
+	"You are level %d, the route plans level %d here. Take a dungeon of your level and its quests, and use XP buffs."
+L.LEVEL_AHEAD =
+	"You are level %d, the route plans level %d here. Skip dungeons or take only the dungeon quests you need, and leave XP buffs aside, or the route's quests turn grey."
 L.DUNGEON_WITH = "With dungeon"
 L.DUNGEON_WITHOUT = "Without"
 L.TRIVIAL_1 = "%s is grey now: abandon it in your quest log."

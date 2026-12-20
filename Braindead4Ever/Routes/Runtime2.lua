@@ -47,6 +47,14 @@ RT.UNDO_MAX = 20
 RT.LOOKAHEAD = 3 -- an event (flight path, hearthstone, trainer, landing) counts for the next 3 open steps too
 RT.FLY_RADIUS = 60 -- yards around the flight point that count as landed after a /reload in the air
 RT.ENTRY_MARGIN = 1 -- turn-ins in modules planned up to this many levels above the character move the entry
+-- Level notice (owner 20.12.2026): a character this many levels under the level the route plans at the current
+-- step falls behind it, this many over it runs ahead. The planned level runs evenly through the module's level
+-- band (lo + (hi - lo) * position / steps, as the walk of the workshop). No notice where the route plans less than
+-- GAP_FROM (start areas without a dungeon) and none at the level cap.
+RT.GAP_BEHIND = 3
+RT.GAP_AHEAD = 3
+RT.GAP_FROM = 10
+RT.MAX_LEVEL = 60
 
 -- Condition codes (docs/ROUTE-FORMAT.md §Compiled form 2).
 local C = {
@@ -154,7 +162,7 @@ RT.DungeonKey = dungeonKey
 -- maps ({ [uiMap] = instance } of the goto points).
 function RT.New(steps, quests, world, saved, opts)
 	opts = opts or {}
-	for _, f in ipairs({ "marks", "open", "dungeon", "picked", "kept", "flights", "undo" }) do
+	for _, f in ipairs({ "marks", "open", "dungeon", "picked", "kept", "flights", "undo", "gap" }) do
 		saved[f] = type(saved[f]) == "table" and saved[f] or {}
 	end
 	local self = setmetatable({
@@ -172,7 +180,17 @@ function RT.New(steps, quests, world, saved, opts)
 		firstTurnin = {}, -- questID -> index of its first turn-in in this route
 		accepts = {}, -- questID -> list of indices that accept it
 		groupHint = {}, -- questID -> true: accepted in a step with the hint "gruppe-spaeter" (case 2)
+		modPos = {}, -- module -> { [step id] = position from 0, n = steps of the module }
 	}, RT)
+	for key, m in pairs(self.modules) do
+		local pos = { n = type(m.steps) == "table" and #m.steps or 0 }
+		for j, st in ipairs(type(m.steps) == "table" and m.steps or {}) do
+			if st.id ~= nil then
+				pos[st.id] = j - 1
+			end
+		end
+		self.modPos[key] = pos
+	end
 	local race, class = opts.race, opts.class
 	local function fits(t)
 		if not (t.r or t.c or t.alt) or not race then
@@ -1197,13 +1215,78 @@ function RT:Current()
 	end
 	local info = self:Info(i)
 	info.question = self.question
+	if self.question then
+		local kind, level, planned = self:LevelOff(self.steps[i])
+		if kind then
+			local q = copy(self.question)
+			q.gap = { kind = kind, levels = math.abs(level - math.floor(planned + 0.5)) }
+			info.question = q
+		end
+	end
 	local list = {}
 	for _, k in ipairs(self:Companions()) do
 		list[#list + 1] = self:Info(k)
 	end
 	info.companions = list
 	info.trivial = self:TrivialGroupQuests()
+	info.levelGap = self:LevelGap()
 	return info
+end
+
+-- Level the route plans at step s (fraction), or nil for a module without a level band.
+function RT:PlannedLevel(s)
+	local m = s and self.modules[s.module]
+	local band = m and m.levels
+	if type(band) ~= "table" or not band[1] or not band[2] then
+		return nil
+	end
+	local pos = self.modPos[s.module] or {}
+	local n = math.max(1, pos.n or 1)
+	return band[1] + (band[2] - band[1]) * (pos[s.id] or 0) / n
+end
+
+-- How far the character's level lies from the planned level at step s: "behind" | "ahead" | nil, level, planned.
+function RT:LevelOff(s)
+	local planned = self:PlannedLevel(s)
+	local level = call(self.world, "Level")
+	if not planned or not level or planned < RT.GAP_FROM or level >= RT.MAX_LEVEL then
+		return nil
+	end
+	if level <= planned - RT.GAP_BEHIND then
+		return "behind", level, planned
+	elseif level >= planned + RT.GAP_AHEAD then
+		return "ahead", level, planned
+	end
+	return nil
+end
+
+-- Level notice: { kind = "behind" | "ahead", level, planned, module } at the current step, once per module and
+-- direction (LevelGapSeen); nil otherwise, in a module without a band and in a dungeon's steps (the player chose
+-- the dungeon at its question, which names the gap).
+function RT:LevelGap()
+	local s = self.steps[self.cur or 0]
+	if not s then
+		return nil
+	end
+	for _, c in ipairs(s.conds) do
+		if c[1] == C.DUNGEON then
+			return nil
+		end
+	end
+	local kind, level, planned = self:LevelOff(s)
+	if not kind or self.saved.gap[s.module .. ":" .. kind] then
+		return nil
+	end
+	return { kind = kind, level = level, planned = math.floor(planned + 0.5), module = s.module }
+end
+
+-- The level notice of this module and direction was shown: it does not come again.
+function RT:LevelGapSeen(module, kind)
+	if type(module) ~= "string" or (kind ~= "behind" and kind ~= "ahead") then
+		return false
+	end
+	self.saved.gap[module .. ":" .. kind] = true
+	return true
 end
 
 -- Quests of case 2 (hint "gruppe-spaeter") in the log that the game shows grey: the window offers to

@@ -470,6 +470,27 @@ function ST.XP(b)
 	return table.concat(parts, L.SEP)
 end
 
+-- Level notice of format 2: the character's level, the level the route plans here and the advice for behind or
+-- ahead.
+function ST.LevelGap(gap)
+	if not gap or not gap.level or not gap.planned then
+		return nil
+	end
+	local key = gap.kind == "ahead" and "LEVEL_AHEAD" or gap.kind == "behind" and "LEVEL_BEHIND" or nil
+	return key and L[key]:format(gap.level, gap.planned) or nil
+end
+
+-- Dungeon question of format 2, with the gap to the planned level when there is one.
+function ST.DungeonAsk(question, area)
+	local gap = question and question.gap
+	if gap and gap.kind == "ahead" then
+		return L.DUNGEON_ASK_AHEAD:format(area, gap.levels)
+	elseif gap and gap.kind == "behind" then
+		return L.DUNGEON_ASK_BEHIND:format(area, gap.levels)
+	end
+	return L.DUNGEON_ASK:format(area)
+end
+
 -- "1 h 25 min", "25 min", "under 1 min".
 function ST.Duration(seconds)
 	local m = math.floor((tonumber(seconds) or 0) / 60 + 0.5)

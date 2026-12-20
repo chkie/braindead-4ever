@@ -1054,7 +1054,7 @@ local function RenderBanner(info)
 	local question = info and info.question
 	view.question = question
 	if question and question.kind == "dungeon" then
-		SetLine(W.banner, L.DUNGEON_ASK:format(ST.Area(question.area) or LFG_TYPE_DUNGEON or "Dungeon"))
+		SetLine(W.banner, ST.DungeonAsk(question, ST.Area(question.area) or LFG_TYPE_DUNGEON or "Dungeon"))
 		W.btnYes:SetText(L.DUNGEON_WITH)
 		W.btnNo:SetText(L.DUNGEON_WITHOUT)
 		W.btnYes:Show()
@@ -1077,6 +1077,14 @@ local function RenderBanner(info)
 		return true
 	end
 	view.offerId = nil
+	-- Level notice (format 2): once per module and direction, none new in a fight; it goes after the next
+	-- completed step like the rumor.
+	local gap = view.gapShown or (info and not UI.Fighting() and info.levelGap) or nil
+	if gap and info then
+		view.gapShown = gap
+		SetLine(W.banner, ST.LevelGap(gap))
+		return true
+	end
 	local rumor = view.rumorShown or (not UI.Fighting() and C.Rumor())
 	if rumor and info then
 		view.rumorShown, view.rumor = rumor, rumor
@@ -1409,6 +1417,10 @@ function SF.OnStepChanged(_, cur, prev)
 			C.RiddleDone(view.riddleShown.id)
 		end
 		view.rumorShown, view.riddleShown = nil, nil
+		if view.gapShown then -- the level notice is seen; it comes again only in another module
+			C.LevelGapSeen(view.gapShown.module, view.gapShown.kind)
+			view.gapShown = nil
+		end
 		if view.versionShown then -- the version notice goes after the next completed step, once per session
 			C.NewerVersionDone()
 			view.versionShown = nil

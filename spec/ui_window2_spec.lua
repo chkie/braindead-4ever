@@ -24,13 +24,20 @@ local function use(item)
 	return { 14, item, SRC, 0 }
 end
 
-local function data(steps, texts)
+local function data(steps, texts, levels)
 	return {
 		format = 2,
 		faction = "Horde",
 		compose = { speed = { starts = { { key = "m1" } }, inserts = {}, core = {} } },
 		modules = {
-			m1 = { kind = "start", mode = "speed", levels = { 1, 60 }, label = "", version = 1, steps = steps },
+			m1 = {
+				kind = "start",
+				mode = "speed",
+				levels = levels or { 1, 60 },
+				label = "",
+				version = 1,
+				steps = steps,
+			},
 		},
 		quests = {},
 		maps = { [MAP] = 0 },
@@ -42,7 +49,7 @@ end
 -- trivial (quest -> true), texts, before(world).
 local function login(steps, opts)
 	opts = opts or {}
-	local d = data(steps, opts.texts)
+	local d = data(steps, opts.texts, opts.levels)
 	return S.login({
 		before = function(W)
 			W.player.faction = { "Horde", "" }
@@ -140,7 +147,7 @@ describe("Step window with a route in format 2", function()
 			{ id = "s2", when = { { 16, 1581 } }, acc(B) },
 			{ id = "s3", when = { { 16, 1581, neg = true } }, acc(C) },
 			{ id = "s4", acc(D) },
-		}, { log = { A } })
+		}, { log = { A }, levels = { 1, 9 } })
 		local W = ns.StepFrame.frame
 		assert.are.equal("s2", cur(ns))
 		assert.are.equal(ns.L.DUNGEON_ASK:format("The Deadmines"), W.banner.text)
@@ -159,6 +166,44 @@ describe("Step window with a route in format 2", function()
 		wow.advance(0.2)
 		assert.are.equal("s2", cur(ns)) -- with the dungeon: its step stays and asks no more
 		assert.is_false(shown(W.banner))
+	end)
+
+	it("shows the level notice in the banner until the next completed step, then never again in the module", function()
+		local ns = login({ { id = "s1", acc(A) }, { id = "s2", acc(B) }, { id = "s3", acc(C) } }, {
+			levels = { 26, 28 },
+			before = function(W)
+				W.player.level = 23
+			end,
+		})
+		local W = ns.StepFrame.frame
+		assert.are.equal("s1", cur(ns))
+		assert.are.equal(ns.L.LEVEL_BEHIND:format(23, 26), W.banner.text)
+		W.box.scripts.OnClick(W.box)
+		wow.advance(0.2)
+		assert.are.equal("s2", cur(ns))
+		assert.is_false(shown(W.banner))
+		assert.is_true(_G.BraindeadForeverCharDB.route.speed.gap["m1:behind"])
+		assert.are.same({}, wow.errors)
+	end)
+
+	it("names the gap to the planned level in the dungeon question", function()
+		local ns = login({ { id = "s1", when = { { 16, 1581 } }, acc(A) }, { id = "s2", acc(B) } }, {
+			levels = { 20, 20 },
+			before = function(W)
+				W.player.level = 16
+			end,
+		})
+		assert.are.equal(ns.L.DUNGEON_ASK_BEHIND:format("The Deadmines", 4), ns.StepFrame.frame.banner.text)
+	end)
+
+	it("counter case: inside the level band the banner stays empty", function()
+		local ns = login({ { id = "s1", acc(A) }, { id = "s2", acc(B) } }, {
+			levels = { 26, 28 },
+			before = function(W)
+				W.player.level = 24
+			end,
+		})
+		assert.is_false(shown(ns.StepFrame.frame.banner))
 	end)
 
 	it("offers the answers of a menu step as buttons; an answer is remembered and the route goes on", function()

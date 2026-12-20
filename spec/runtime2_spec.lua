@@ -1346,3 +1346,104 @@ describe("Runtime2 condition quest complete", function()
 		assert.are.equal("open", rt:State(1))
 	end)
 end)
+
+describe("Runtime2 level notice", function()
+	-- A character already on the route (saved anchor): the entry by level does not move it.
+	local function at(lv, band, saved, anchor, steps)
+		saved = saved or {}
+		saved.anchor = anchor or saved.anchor or "m/s1"
+		return new({
+			{ "m", band or { 26, 28 }, steps or { step("s1", nil, acc(A)), step("s2", nil, acc(B)) } },
+		}, {
+			world = function(w)
+				w.level = lv
+			end,
+			saved = saved,
+		})
+	end
+
+	it("behind: GAP_BEHIND levels under the planned level (counter case: one level less behind)", function()
+		local g = at(23):Current().levelGap
+		assert.are.same({ kind = "behind", level = 23, planned = 26, module = "m" }, g)
+		assert.is_nil(at(24):Current().levelGap)
+	end)
+
+	it("ahead: GAP_AHEAD levels over the planned level (counter case: one level less ahead)", function()
+		local g = at(29):Current().levelGap
+		assert.are.equal("ahead", g.kind)
+		assert.are.equal(26, g.planned)
+		assert.is_nil(at(28):Current().levelGap)
+		assert.is_nil(at(26):Current().levelGap)
+	end)
+
+	it("the planned level runs through the band by the step's place in the module", function()
+		local five = {}
+		for j = 1, 5 do
+			five[j] = step("s" .. j, nil, acc(900100 + j))
+		end
+		-- band 20 to 30 over 5 steps: s1 plans 20, s5 plans 28
+		assert.is_nil(at(22, { 20, 30 }, nil, "m/s1", five):Current().levelGap)
+		local g = at(22, { 20, 30 }, nil, "m/s5", five):Current().levelGap
+		assert.are.equal("behind", g.kind)
+		assert.are.equal(28, g.planned)
+	end)
+
+	it("comes once per module and direction, also after a new start with the same save", function()
+		local saved = {}
+		local rt = at(29, nil, saved)
+		assert.is_true(rt:LevelGapSeen("m", "ahead"))
+		assert.is_nil(rt:Current().levelGap)
+		assert.is_nil(at(29, nil, saved):Current().levelGap)
+		local back = at(23, nil, saved):Current().levelGap -- the other direction still comes
+		assert.are.equal("behind", back.kind)
+	end)
+
+	it("comes again in the next module (counter case: seen in the first module only)", function()
+		local rt, w = new({
+			{ "m1", { 20, 22 }, { step("s1", nil, acc(A)) } },
+			{ "m2", { 22, 24 }, { step("s2", nil, acc(B)) } },
+		}, {
+			world = function(w)
+				w.level = 27
+			end,
+			saved = { anchor = "m1/s1" },
+		})
+		assert.are.equal("m1", rt:Current().levelGap.module)
+		rt:LevelGapSeen("m1", "ahead")
+		assert.is_nil(rt:Current().levelGap)
+		w.log[A] = {}
+		rt:Evaluate()
+		assert.are.equal("s2", cur(rt))
+		assert.are.equal("m2", rt:Current().levelGap.module)
+	end)
+
+	it("says nothing in a start area, at the level cap and in a module without a band", function()
+		assert.is_nil(at(20, { 1, 9 }):Current().levelGap) -- plans level 1: start area
+		assert.are.equal("ahead", at(20, { 10, 12 }):Current().levelGap.kind) -- counter case: plans level 10
+		assert.is_nil(at(60, { 56, 57 }):Current().levelGap)
+		assert.are.equal("ahead", at(59, { 56, 57 }):Current().levelGap.kind) -- counter case: under the cap
+		local rt = new({ { "m", nil, { step("s1", nil, acc(A)) } } }, {
+			world = function(w)
+				w.level = 40
+			end,
+			saved = { anchor = "m/s1" },
+		})
+		assert.is_nil(rt:Current().levelGap)
+		assert.is_false(rt:LevelGapSeen("m", "sideways"))
+		assert.is_false(rt:LevelGapSeen(nil, "ahead"))
+	end)
+
+	it("a dungeon's steps give no notice; its question names the gap (counter case: inside the plan)", function()
+		local steps = { step("s1", { when = { dungeon(1581) } }, acc(A)), step("s2", nil, acc(B)) }
+		local rt = at(30, nil, nil, "m/s1", steps)
+		local c = rt:Current()
+		assert.are.equal("dungeon", c.question.kind)
+		assert.are.same({ kind = "ahead", levels = 4 }, c.question.gap)
+		assert.is_nil(c.levelGap)
+		rt:AnswerDungeon(true)
+		rt:Evaluate()
+		assert.are.equal("s1", cur(rt))
+		assert.is_nil(rt:Current().levelGap) -- the dungeon was chosen
+		assert.is_nil(at(27, nil, nil, "m/s1", steps):Current().question.gap)
+	end)
+end)

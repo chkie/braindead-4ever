@@ -136,6 +136,10 @@ function C.AnswerDungeon(yes, key)
 	return call("AnswerDungeon", yes, key) == true
 end
 
+function C.LevelGapSeen(module, kind)
+	return call("LevelGapSeen", module, kind) == true
+end
+
 function C.Choose(n, key)
 	return call("Choose", n, key) == true
 end
