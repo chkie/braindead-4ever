@@ -1,0 +1,1485 @@
+--[[
+Braindead 4ever
+Copyright (C) 2026 Braindead 4ever contributors (see Git history)
+
+This program is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Additional permission under GNU GPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining it with
+the Ace3 libraries (or a modified version of that library), containing parts
+covered by the terms of the Ace3 license, the licensors of this Program grant you
+additional permission to convey the resulting work. Corresponding Source for a
+non-source form of such a combination shall include the source code for the parts
+of the Ace3 libraries used as well as that of the covered work.
+]]
+-- SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Braindead4Ever-Ace3-Exception
+
+-- Routes/Runtime2.lua: the logic behind the step window for routes in format 2 (version 1, Horde 1 to 60).
+-- Pure Lua: the client state comes in through a world table, so the offline tests run the same code.
+-- Rules: docs/ROUTE-RUNTIME.md §Format 2.
+--
+-- * The route is one line. From the saved anchor it moves forward over every step that is done, skipped or
+--   that falls away; a step is decided at its place: when the route reaches it and one of its conditions
+--   does not hold, or every quest part falls away, it is passed and stays behind.
+-- * Quest parts fall away by themselves: an accept of a quest in the log, handed in or whose prerequisite
+--   is not handed in; a turn-in, objective, item or abandon of a quest that is not in the log (a quest the
+--   route never accepts begins at its turn-in and falls away only once handed in).
+-- * Companion steps (until=, pin, opt without counted parts) run beside the current step until their
+--   target is done or their own parts are; they never hold the route.
+-- * Dungeons: the first step with a dungeon condition without an answer asks "with or without".
+-- * Quest state is never saved: it comes from the server each time.
+local _, ns = ...
+local R = ns.Routes
+local V = R.VERB
+
+local RT = {}
+RT.__index = RT
+ns.Runtime2 = RT
+
+RT.UNDO_MAX = 20
+RT.LOOKAHEAD = 3 -- an event (flight path, hearthstone, trainer, landing) counts for the next 3 open steps too
+RT.FLY_RADIUS = 60 -- yards around the flight point that count as landed after a /reload in the air
+RT.ENTRY_MARGIN = 1 -- turn-ins in modules planned up to this many levels above the character move the entry
+
+-- Condition codes (docs/ROUTE-FORMAT.md §Compiled form 2).
+local C = {
+	LOG = 1,
+	DONE = 2,
+	COMPLETE = 3,
+	OPEN = 4,
+	LEVEL = 5,
+	ZONE = 6,
+	AREA = 7,
+	ITEM = 8,
+	GEAR = 9,
+	MONEY = 10,
+	COOLDOWN = 11,
+	AURA = 12,
+	HOME = 13,
+	SKILL = 14,
+	REP = 15,
+	DUNGEON = 16,
+	RULES = 17,
+	REALM = 18,
+	PLAY = 19,
+	PHASE = 20,
+	SPELL = 21,
+	PICKED = 22,
+	FLIGHT = 23,
+}
+RT.COND = C
+
+-- Fixed values of version 1 (decision sheet EB-1219): auction house on, self-found, group version, hardcore
+-- rules and realm off; a phase step applies when its range reaches PHASE.
+RT.PLAY = { [1] = true, [2] = false, [3] = false }
+RT.HARDCORE = false
+RT.PHASE = 4
+
+local QUEST = { [V.ACCEPT] = true, [V.COMPLETE] = true, [V.TURNIN] = true, [V.ABANDON] = true }
+-- Counted elements: the step waits for them (docs/ROUTE-FORMAT.md, column "counted").
+local COUNTED = {
+	[V.ACCEPT] = true,
+	[V.COMPLETE] = true,
+	[V.TURNIN] = true,
+	[V.COLLECT] = true,
+	[V.TRAVEL] = true,
+	[V.HS] = true,
+	[V.SETHOME] = true,
+	[V.FP] = true,
+	[V.TRAIN] = true,
+	[V.XP] = true,
+	[V.LEARN] = true,
+	[V.DESTROY] = true,
+	[V.ABANDON] = true,
+	[V.BANK] = true,
+	[V.EQUIP] = true,
+	[V.AREA] = true,
+	[V.FLY] = true,
+	[V.SKILL] = true,
+	[V.REP] = true,
+	[V.CHOOSE] = true,
+}
+-- Elements done by an event the runtime sees (RT:MarkEvent).
+local EVENT = { [V.HS] = true, [V.SETHOME] = true, [V.FP] = true, [V.TRAIN] = true, [V.FLY] = true }
+
+local function copy(t)
+	local c = {}
+	for k, v in pairs(t or {}) do
+		c[k] = v
+	end
+	return c
+end
+
+local function noop() end
+
+local function compare(op, a, b)
+	if op == 1 then
+		return a < b
+	elseif op == 2 then
+		return a <= b
+	elseif op == 3 then
+		return a == b
+	elseif op == 4 then
+		return a >= b
+	elseif op == 5 then
+		return a > b
+	end
+	return false
+end
+RT.Compare = compare
+
+-- Quest IDs of a quest element: the "any" list or the one quest.
+local function questsOf(el)
+	return el.any or { el[2] }
+end
+
+-- Key of a dungeon answer: the area ID, "<area>.<part>" for dungeons that share one area.
+local function dungeonKey(c)
+	return c[3] and (c[2] .. "." .. c[3]) or tostring(c[2])
+end
+RT.DungeonKey = dungeonKey
+
+-- steps: { { module = key, step = compiled step } } of one race and class (Routes.Steps, which already
+-- dropped modules and steps whose filter does not apply). quests: compiled quest facts { [q] = { level,
+-- xp, { groups } } }. world: client state (docs/ROUTE-RUNTIME.md). saved: per-character table, changed in
+-- place. opts: race, class, modules (compiled modules), all (every compiled module of the faction, for the
+-- quests the route never accepts), nodes (flight point positions { [node] = { instance, west, north } }),
+-- maps ({ [uiMap] = instance } of the goto points).
+function RT.New(steps, quests, world, saved, opts)
+	opts = opts or {}
+	for _, f in ipairs({ "marks", "open", "dungeon", "picked", "kept", "flights", "undo" }) do
+		saved[f] = type(saved[f]) == "table" and saved[f] or {}
+	end
+	local self = setmetatable({
+		world = world,
+		quests = quests or {},
+		saved = saved,
+		modules = opts.modules or {},
+		nodes = opts.nodes or {},
+		maps = opts.maps or {},
+		race = opts.race,
+		class = opts.class,
+		steps = {},
+		index = {},
+		notify = noop,
+		firstTurnin = {}, -- questID -> index of its first turn-in in this route
+		accepts = {}, -- questID -> list of indices that accept it
+		groupHint = {}, -- questID -> true: accepted in a step with the hint "gruppe-spaeter" (case 2)
+	}, RT)
+	local race, class = opts.race, opts.class
+	local function fits(t)
+		if not (t.r or t.c or t.alt) or not race then
+			return true
+		end
+		return R.Applies(t, race, class)
+	end
+	local byModule = {} -- module -> { id -> index }
+	local order = {} -- module -> list of indices in route order
+	for i, entry in ipairs(steps) do
+		local data = entry.step
+		local s = {
+			key = entry.module .. "/" .. data.id,
+			module = entry.module,
+			id = data.id,
+			i = i,
+			data = data,
+			els = {},
+			conds = {},
+			quests = {},
+			has = {},
+		}
+		s.condQuests = {}
+		for _, c in ipairs(data.when or {}) do
+			-- A condition with its own filter applies only to the characters it names; for the others it holds.
+			if fits(c) then
+				s.conds[#s.conds + 1] = c
+				if c[1] <= C.OPEN and type(c[2]) == "table" then
+					for _, q in ipairs(c[2]) do
+						s.condQuests[q] = true
+					end
+				end
+			end
+		end
+		local counted, hint = false, false
+		for _, el in ipairs(data) do
+			if fits(el) then
+				s.els[#s.els + 1] = el
+				local v = el[1]
+				if COUNTED[v] and not (v == V.TURNIN and el.nowait) then
+					counted = true
+				end
+				if QUEST[v] then
+					for _, q in ipairs(questsOf(el)) do
+						if not s.has[q] then
+							s.has[q] = true
+							s.quests[#s.quests + 1] = q
+						end
+						if v == V.ACCEPT then
+							local list = self.accepts[q] or {}
+							self.accepts[q] = list
+							list[#list + 1] = i
+						elseif v == V.TURNIN and not self.firstTurnin[q] then
+							self.firstTurnin[q] = i
+						end
+					end
+				elseif v == V.GOTO and not el.via then
+					s.goal = el -- the last goto that is not a waypoint
+				elseif v == V.JUMP then
+					s.jump = el[2]
+				elseif v == V.CHOOSE then
+					s.choose = el[2]
+				elseif v == V.HINT and el[2] == "gruppe-spaeter" then
+					hint = true
+				end
+			end
+		end
+		-- an item that starts a quest the same step accepts ("collect X for=Q" then "accept Q"): the game takes the
+		-- item at the accept, so the item counts as collected once the quest is taken
+		for _, el in ipairs(s.els) do
+			if el[1] == V.COLLECT and el.quest then
+				for _, other in ipairs(s.els) do
+					if other[1] == V.ACCEPT and other[2] == el.quest then
+						s.starts = s.starts or {}
+						s.starts[el] = other
+					end
+				end
+			end
+		end
+		if hint then
+			for _, el in ipairs(s.els) do
+				if el[1] == V.ACCEPT then
+					self.groupHint[el[2]] = true
+				end
+			end
+		end
+		s.counted = counted
+		-- The step as the character sees it: the compiled step without the elements filtered out above.
+		if #s.els == #data then
+			s.view = data
+		else
+			local view = {}
+			for k, v in pairs(data) do
+				if type(k) ~= "number" then
+					view[k] = v
+				end
+			end
+			for n, el in ipairs(s.els) do
+				view[n] = el
+			end
+			s.view = view
+		end
+		self.steps[i], self.index[s.key] = s, i
+		byModule[s.module] = byModule[s.module] or {}
+		byModule[s.module][s.id] = i
+		order[s.module] = order[s.module] or {}
+		local list = order[s.module]
+		list[#list + 1] = i
+	end
+	local function resolve(s, ref)
+		if not ref then
+			return nil
+		end
+		local mod, id = ref:match("^(.+)/([^/]+)$")
+		if mod then
+			return byModule[mod] and byModule[mod][id] or nil
+		end
+		return byModule[s.module] and byModule[s.module][ref] or nil
+	end
+	for _, s in ipairs(self.steps) do
+		local d = s.data
+		local list = order[s.module]
+		s.first, s.last = list[1], list[#list] -- first and last step of the module in this route
+		if d.till == "" then
+			-- until=next: the next step of the module this character sees, else the end of the module
+			for k = s.i + 1, #self.steps do
+				if self.steps[k].module == s.module then
+					s.till = k
+					break
+				end
+			end
+			s.tillEnd = s.till == nil
+		elseif d.till == "*" then
+			s.tillEnd = true
+		elseif d.till then
+			s.till = resolve(s, d.till)
+		end
+		s.after = resolve(s, d.after)
+		if s.jump then
+			s.jumpTo = resolve(s, s.jump)
+		end
+		-- Companion: runs beside the current step and never holds the route.
+		s.companion = d.till ~= nil or d.pin == true or (d.opt == true and not s.counted)
+		if d.opt and not s.counted and d.till == nil and not s.jump then
+			-- an optional step without counted parts (a hint) runs beside the next step of the module
+			for k = s.i + 1, #self.steps do
+				if self.steps[k].module == s.module then
+					s.till = k
+					break
+				end
+			end
+			s.tillEnd = s.till == nil
+		end
+		if s.jump then
+			s.companion = false
+		end
+	end
+	-- Quests the route never accepts (case 7): over every module of the faction, so a
+	-- quest another class accepts is not counted as one without accept.
+	local acc, tin = {}, {}
+	for _, m in pairs(opts.all or self.modules) do
+		for _, st in ipairs(m.steps or {}) do
+			for _, el in ipairs(st) do
+				if el[1] == V.ACCEPT then
+					for _, q in ipairs(questsOf(el)) do
+						acc[q] = true
+					end
+				elseif el[1] == V.TURNIN then
+					for _, q in ipairs(questsOf(el)) do
+						tin[q] = true
+					end
+				end
+			end
+		end
+	end
+	self.unaccepted = {}
+	for q in pairs(tin) do
+		if not acc[q] then
+			self.unaccepted[q] = true
+		end
+	end
+	-- Abandon steps (case 11): a work step when the route accepts the same quest again later, else a hint.
+	for _, s in ipairs(self.steps) do
+		for _, el in ipairs(s.els) do
+			if el[1] == V.ABANDON then
+				local again = false
+				for _, k in ipairs(self.accepts[el[2]] or {}) do
+					if k > s.i then
+						again = true
+						break
+					end
+				end
+				if not again then
+					s.hintAbandon = s.hintAbandon or {}
+					s.hintAbandon[el[2]] = true
+				end
+			end
+		end
+	end
+	return self
+end
+
+-- World ------------------------------------------------------------------------------------------------
+
+local function call(w, name, ...)
+	local fn = w[name]
+	if fn then
+		return fn(...)
+	end
+	return nil
+end
+
+function RT:InZone(target)
+	local w = self.world
+	local map = call(w, "Map")
+	for _ = 1, 8 do
+		if not map then
+			return false
+		end
+		if map == target then
+			return true
+		end
+		map = call(w, "MapParent", map)
+	end
+	return false
+end
+
+-- Whether the character is within the radius of a goto element; nil when the position is unknown.
+function RT:AtGoal(el)
+	local w = self.world
+	local west, north, inst = call(w, "Position")
+	if not west then
+		return nil
+	end
+	local gw, gn, gi = el[3], el[4], self.maps[el[2]]
+	if el.pct then
+		gw, gn, gi = call(w, "ToWorld", el[2], el[3], el[4])
+		if not gw then
+			return nil
+		end
+	end
+	if gi ~= nil and inst ~= nil and gi ~= inst then
+		return false
+	end
+	local dx, dy, r = west - gw, north - gn, el[5] or 10
+	return dx * dx + dy * dy <= r * r
+end
+
+-- Conditions -------------------------------------------------------------------------------------------
+
+-- Value of a world function for a condition, or UNKNOWN when the client cannot tell (function missing or
+-- no value): such a condition holds, whether it is "when" or "unless".
+local UNKNOWN = {}
+local function ask(w, name, ...)
+	local fn = w[name]
+	if not fn then
+		return UNKNOWN
+	end
+	local v = fn(...)
+	if v == nil then
+		return UNKNOWN
+	end
+	return v
+end
+
+-- true, false, or nil for a dungeon condition without an answer.
+function RT:Cond(s, c)
+	local w, kind = self.world, c[1]
+	local val
+	if kind <= C.OPEN then
+		local hits, any, all = c[2], false, true
+		for _, q in ipairs(hits) do
+			local hit
+			if kind == C.LOG then
+				hit = w.InLog(q)
+			elseif kind == C.DONE then
+				hit = w.IsFlagged(q)
+			elseif kind == C.COMPLETE then
+				hit = w.InLog(q) and w.IsComplete(q)
+			else
+				hit = not w.InLog(q) and not w.IsFlagged(q)
+			end
+			any = any or hit
+			all = all and hit
+		end
+		val = c.all and all or (not c.all and any)
+	elseif kind == C.LEVEL then
+		local level = ask(w, "Level")
+		if level == UNKNOWN then
+			return true
+		end
+		local diff = level - c[3]
+		if diff == 0 and c[4] then
+			local xp = ask(w, "XP")
+			diff = (xp == UNKNOWN and 0 or xp) - c[4]
+		end
+		val = compare(c[2], diff, 0)
+	elseif kind == C.ZONE then
+		if not w.Map then
+			return true
+		end
+		val = self:InZone(c[2])
+	elseif kind == C.DUNGEON then
+		local a = self.saved.dungeon[dungeonKey(c)]
+		if a == nil then
+			return nil
+		end
+		val = a == true
+	elseif kind == C.RULES or kind == C.REALM then
+		val = RT.HARDCORE
+	elseif kind == C.PLAY then
+		val = RT.PLAY[c[2]] == true
+	elseif kind == C.PHASE then
+		val = (c[3] or c[2]) >= RT.PHASE
+	elseif kind == C.PICKED then
+		local k = self.index[s.module .. "/" .. c[2]]
+		local got = k and self.saved.picked[self.steps[k].key]
+		val = got == c[3]
+	elseif kind == C.FLIGHT then
+		-- known until the flight map showed otherwise
+		if self.saved.flights[c[2]] == false then
+			val = false
+		else
+			local v = ask(w, "FlightKnown", c[2])
+			val = v == UNKNOWN or v == true
+		end
+	else
+		local v
+		if kind == C.AREA then
+			v = ask(w, "InArea", c[2])
+		elseif kind == C.ITEM then
+			v = ask(w, "ItemCount", c[2])
+			if v ~= UNKNOWN then
+				v = compare(c[3], v, c[4])
+			end
+		elseif kind == C.GEAR then
+			v = ask(w, "Gear", c[2], c[3])
+			if v ~= UNKNOWN then
+				v = compare(c[4], v, c[5])
+			end
+		elseif kind == C.MONEY then
+			v = ask(w, "Money")
+			if v ~= UNKNOWN then
+				v = compare(c[2], v, c[3])
+			end
+		elseif kind == C.COOLDOWN then
+			v = ask(w, "Cooldown", c[2], c[3])
+			if v ~= UNKNOWN then
+				v = compare(c[4], v, c[5])
+			end
+		elseif kind == C.AURA then
+			v = ask(w, "Aura", c[2])
+		elseif kind == C.HOME then
+			v = ask(w, "Home", c[2])
+		elseif kind == C.SKILL then
+			v = ask(w, "Skill", c[2])
+			if v ~= UNKNOWN then
+				v = compare(c[3], v, c[4])
+			end
+		elseif kind == C.REP then
+			v = ask(w, "Rep", c[2])
+			if v ~= UNKNOWN then
+				v = compare(c[3], v, c[4])
+			end
+		elseif kind == C.SPELL then
+			v = ask(w, "SpellKnown", c[2])
+		else
+			v = UNKNOWN -- a condition of a newer format
+		end
+		if v == UNKNOWN then
+			return true
+		end
+		val = v == true
+	end
+	if c.neg then
+		return not val
+	end
+	return val
+end
+
+-- "hold", "fail" or "ask" (with the dungeon condition that needs an answer).
+function RT:Conditions(s)
+	local ask
+	for _, c in ipairs(s.conds) do
+		local r = self:Cond(s, c)
+		if r == false then
+			return "fail"
+		elseif r == nil then
+			ask = ask or c
+		end
+	end
+	if ask then
+		return "ask", ask
+	end
+	return "hold"
+end
+
+-- Parts ------------------------------------------------------------------------------------------------
+
+-- An accept falls away while its prerequisite is not handed in and the route's turn-in of it fell away or was
+-- put back (the rogue without 2479 does not see 2480). A prerequisite group counts
+-- only when the route hands one of its quests in at or before the accept (at: index of the accepting step):
+-- the order of the file stands where the facts name a quest the route does later or not at all (501 before
+-- 499; 788 without 787).
+function RT:Locked(q, at)
+	local info = self.quests[q]
+	local groups = info and info[3]
+	if not groups then
+		return false
+	end
+	local w = self.world
+	at = at or self.cur or #self.steps
+	for _, group in ipairs(groups) do
+		local any, counts = #group == 0, false
+		for _, m in ipairs(group) do
+			if w.IsFlagged(m) then
+				any = true
+				break
+			end
+			local t = self.firstTurnin[m]
+			if t and t <= at then
+				counts = true
+			end
+		end
+		if not any and counts then
+			return true
+		end
+	end
+	return false
+end
+
+-- Whether a part falls away for the character now (nil for elements that are no quest part). s: the step,
+-- for an item that starts the quest the step accepts (it falls away with that accept).
+function RT:Away(el, s)
+	local v, w = el[1], self.world
+	local starter = s and s.starts and s.starts[el]
+	if starter then
+		el, v = starter, V.ACCEPT
+	end
+	if v == V.ACCEPT then
+		for _, q in ipairs(questsOf(el)) do
+			if not w.InLog(q) and not w.IsFlagged(q) and not self:Locked(q, s and s.i) then
+				return false
+			end
+		end
+		return true
+	elseif v == V.TURNIN or v == V.COMPLETE or v == V.ABANDON or (v == V.COLLECT and el.quest) then
+		local qs = v == V.COLLECT and { el.quest } or questsOf(el)
+		for _, q in ipairs(qs) do
+			if w.InLog(q) then
+				-- case 11: a quest the player kept at a hint abandon is handed in only when it is complete
+				if v == V.TURNIN and self.saved.kept[q] and not w.IsComplete(q) then
+					return true
+				end
+				return false
+			end
+			-- a quest the route never accepts begins at its turn-in, at an item or an object (case 7)
+			if v ~= V.ABANDON and self.unaccepted[q] and not w.IsFlagged(q) then
+				return false
+			end
+		end
+		return true
+	end
+	return nil
+end
+
+-- Whether a counted element is done.
+function RT:Done(s, el)
+	local v, w = el[1], self.world
+	if v == V.ACCEPT then
+		for _, q in ipairs(questsOf(el)) do
+			if w.InLog(q) or w.IsFlagged(q) then
+				return true
+			end
+		end
+		return false
+	elseif v == V.COMPLETE then
+		local q = el[2]
+		if w.IsFlagged(q) then
+			return true
+		end
+		if not w.InLog(q) then
+			return false
+		end
+		if w.IsComplete(q) then
+			return true
+		end
+		return el.obj ~= nil and call(w, "Objective", q, el.obj) == true
+	elseif v == V.TURNIN then
+		for _, q in ipairs(questsOf(el)) do
+			if w.IsFlagged(q) then
+				return true
+			end
+		end
+		return false
+	elseif v == V.ABANDON then
+		return not w.InLog(el[2])
+	elseif v == V.COLLECT then
+		local q = el.quest
+		if q and (w.IsFlagged(q) or (w.InLog(q) and w.IsComplete(q))) then
+			return true
+		end
+		if q and s.starts and s.starts[el] and w.InLog(q) then
+			return true
+		end
+		return (call(w, "ItemCount", el[2]) or 0) >= el[3]
+	elseif v == V.TRAVEL then
+		return self:InZone(el[3])
+	elseif v == V.AREA then
+		return call(w, "InArea", el[2]) == true
+	elseif v == V.XP then
+		local level = call(w, "Level") or 1
+		if level ~= el[2] then
+			return level > el[2]
+		end
+		return not el.pts or (call(w, "XP") or 0) >= el.pts
+	elseif v == V.LEARN then
+		return call(w, "SpellKnown", el[2]) == true
+	elseif v == V.SKILL then
+		return (call(w, "Skill", el[2]) or 0) >= el[3]
+	elseif v == V.REP then
+		return (call(w, "Rep", el[2]) or 0) >= el[3]
+	elseif v == V.DESTROY then
+		return (call(w, "BagCount", el[2]) or call(w, "ItemCount", el[2]) or 0) == 0
+	elseif v == V.EQUIP then
+		return call(w, "Equipped", el[3]) == el[2]
+	elseif v == V.BANK then
+		local items = el[3]
+		for _, item in ipairs(items) do
+			local n = call(w, "BagCount", item) or 0
+			if (el[2] == 1 and n == 0) or (el[2] == 2 and n > 0) then
+				return false
+			end
+		end
+		return true
+	elseif v == V.CHOOSE then
+		return self.saved.picked[s.key] ~= nil
+	elseif v == V.SETHOME then
+		if el.area and call(w, "Home", el.area) == true then
+			return true
+		end
+		return self.saved.marks[s.key] == "e"
+	elseif v == V.FP then
+		if el.node and call(w, "FlightKnown", el.node) == true then
+			return true
+		end
+		return self.saved.marks[s.key] == "e"
+	elseif v == V.FLY then
+		if self.saved.marks[s.key] == "e" then
+			return true
+		end
+		local p = self.nodes[el[2]]
+		if p and p[2] then
+			local west, north, inst = call(w, "Position")
+			if west and inst == p[1] then
+				local dx, dy = west - p[2], north - p[3]
+				return dx * dx + dy * dy <= RT.FLY_RADIUS * RT.FLY_RADIUS
+			end
+		end
+		return false
+	elseif EVENT[v] then
+		return self.saved.marks[s.key] == "e"
+	end
+	return true
+end
+
+-- Step state -------------------------------------------------------------------------------------------
+
+-- "done", "away", "open", "ask", "wait" (after= not met) and, for "ask", the dungeon condition.
+-- manual: ignore the player's marks (used by Back).
+function RT:State(i, manual)
+	local s = self.steps[i]
+	if not s then
+		return nil
+	end
+	local mark = not manual and self.saved.marks[s.key]
+	if mark == "c" then
+		return "done"
+	elseif mark == "s" then
+		return "away"
+	end
+	local cs, ask = self:Conditions(s)
+	if cs == "fail" then
+		return "away"
+	end
+	local parts, partsAway, open, counted = 0, 0, false, 0
+	for _, el in ipairs(s.els) do
+		local v = el[1]
+		local away = self:Away(el, s)
+		if away ~= nil and not (v == V.TURNIN and el.nowait) then
+			parts = parts + 1
+			if away then
+				partsAway = partsAway + 1
+			end
+		end
+		-- choose counts only without other counted parts: the step is done also without an answer when
+		-- its other counted parts are done
+		if COUNTED[v] and v ~= V.CHOOSE and not (v == V.TURNIN and el.nowait) and not away then
+			counted = counted + 1
+			if not self:Done(s, el) then
+				open = true
+			end
+		end
+	end
+	-- §5: a step with quest parts falls away when all of them do and nothing else is left to do
+	if parts > 0 and partsAway == parts and counted == 0 then
+		return "away"
+	end
+	if counted == 0 and s.choose then
+		counted = 1
+		open = self.saved.picked[s.key] == nil
+	end
+	if cs == "ask" then
+		return "ask", ask
+	end
+	if s.after and not self:Finished(s.after) then
+		return "wait"
+	end
+	if counted > 0 then
+		return open and "open" or "done"
+	end
+	if s.counted then
+		return "done" -- every counted part fell away, other parts are done
+	end
+	if s.goal then
+		return self:AtGoal(s.goal) == true and "done" or "open"
+	end
+	if s.data.hide and not s.jump then
+		return "done" -- hidden and nothing to detect: the player cannot see it to check it
+	end
+	return "open" -- nothing to detect: the player checks it
+end
+
+-- Whether a part of the step is done (a step "away" by §5 because its quest is taken or handed in already).
+function RT:AnyDone(s)
+	for _, el in ipairs(s.els) do
+		if COUNTED[el[1]] and el[1] ~= V.CHOOSE and self:Done(s, el) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Whether a step counts as finished for until= (span = true) and after=: a companion once it ended (or the
+-- route passed it without starting it), any other step once the route passed it or its parts are done.
+function RT:Finished(j, span)
+	local s = self.steps[j]
+	if not s then
+		return true
+	end
+	if s.companion and self.saved.open[s.key] then
+		if self.fresh and self.fresh[s.key] and not self:PartsDone(s) then
+			return false -- opened in this walk: it stays until the window showed it (see Evaluate)
+		end
+		return self:Ended(s)
+	end
+	if self.cur and j < self.cur then
+		-- a step that fell away hands its end to the next step the character does (s81 until=s85 while
+		-- s82 to s90 fall away: the companion stays until s91 is done); a skipped step counts as passed
+		if span and self.skipped and self.skipped[j] and self.saved.marks[s.key] ~= "s" then
+			for k = j + 1, self.cur - 1 do
+				local t = self.steps[k]
+				if not t.companion and not t.jump and not self.skipped[k] then
+					return true
+				end
+			end
+			return false
+		end
+		return true
+	end
+	if s.companion then
+		return false
+	end
+	if self.cur == j or span then
+		return false -- a span ends when the route passes its end, not when the end's parts are done early
+	end
+	return self:State(j) == "done"
+end
+
+-- Whether an open companion has ended. Companions that name each other (s80 until=s84, s84 until=s80)
+-- end by their own parts; the guard stops the cycle.
+function RT:Ended(s)
+	self.visiting = self.visiting or {}
+	if self.visiting[s.i] then
+		return false
+	end
+	self.visiting[s.i] = true
+	local ended = self:EndedNow(s)
+	self.visiting[s.i] = nil
+	return ended
+end
+
+function RT:EndedNow(s)
+	if self:PartsDone(s) then
+		return true
+	end
+	local held = self.saved.open[s.key]
+	if type(held) == "string" then
+		-- held for the step the window first showed it with: ends once the route is past that step
+		local h = self.index[held]
+		return not h or (self.cur ~= nil and h < self.cur)
+	end
+	return self:SpanOver(s)
+end
+
+-- Whether the span of a companion (until=, until=end) is over.
+function RT:SpanOver(s)
+	if s.till and s.till ~= s.i and self:Finished(s.till, true) then
+		return true
+	end
+	if s.tillEnd and self.cur and self.cur > s.last then
+		return true
+	end
+	return false
+end
+
+-- Whether an earlier companion of the module that the window shows or showed names a quest of t's
+-- conditions or parts.
+function RT:FedBy(t)
+	for k = t.i - 1, t.first, -1 do
+		local c = self.steps[k]
+		if c.companion and self.saved.open[c.key] ~= nil then
+			for _, q in ipairs(c.quests) do
+				if t.condQuests[q] or t.has[q] then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- Whether a companion ended by its own parts: counted parts done, every counted part fallen away, or, with no
+-- counted part, arrival at its goal (s84 until=s86 "goto … r=20" while s86 after=s84 waits for it).
+function RT:PartsDone(s)
+	local counted, open = 0, false
+	for _, el in ipairs(s.els) do
+		local v = el[1]
+		if COUNTED[v] and v ~= V.CHOOSE and not (v == V.TURNIN and el.nowait) and not self:Away(el, s) then
+			counted = counted + 1
+			if not self:Done(s, el) then
+				open = true
+			end
+		end
+	end
+	if counted == 0 and s.choose then
+		counted, open = 1, self.saved.picked[s.key] == nil
+	end
+	if counted > 0 and not open then
+		return true
+	end
+	if s.counted and counted == 0 then
+		return true -- every counted part fell away
+	end
+	if counted == 0 and not s.counted and s.goal then
+		return self:AtGoal(s.goal) == true
+	end
+	return false
+end
+
+-- Walk -------------------------------------------------------------------------------------------------
+
+-- Entry (first start with format 2, a new character, a save of another version): the later of the first
+-- step of the first module whose level band reaches the character's level and the first turn-in of the
+-- quest handed in furthest along the route (only in modules planned up to ENTRY_MARGIN levels above).
+function RT:EntryIndex(levelRule)
+	local level = call(self.world, "Level") or 1
+	local idx = 1
+	if levelRule then
+		for i, s in ipairs(self.steps) do
+			local m = self.modules[s.module]
+			local hi = m and m.levels and m.levels[2]
+			if not hi or hi >= level then
+				idx = i
+				break
+			end
+			idx = i + 1
+		end
+	end
+	local flagged = self.world.IsFlagged
+	for q, i in pairs(self.firstTurnin) do
+		if i > idx and flagged(q) then
+			local m = self.modules[self.steps[i].module]
+			local lo = m and m.levels and m.levels[1]
+			if not lo or lo <= level + RT.ENTRY_MARGIN then
+				idx = i
+			end
+		end
+	end
+	return math.min(idx, #self.steps + 1)
+end
+
+-- Reopens the steps from j to i (a jump back after an answer): marks, answers and companions there go.
+function RT:Reopen(j, i)
+	local s = self.saved
+	for k = j, i do
+		local key = self.steps[k].key
+		s.marks[key], s.picked[key], s.open[key] = nil, nil, nil
+	end
+end
+
+function RT:Evaluate()
+	local saved, prev, n = self.saved, self.cur, #self.steps
+	local i
+	if saved.anchor == "_end" then
+		i = n + 1
+	else
+		i = self.index[saved.anchor]
+	end
+	if not i then
+		i = self:EntryIndex(true)
+	elseif self.recheck then
+		i = math.max(i, self:EntryIndex(false))
+	end
+	self.recheck = nil
+	self.question = nil
+	local guard = 0
+	self.fresh = self.fresh or {} -- companions opened since the window last showed a step (not a question)
+	self.skipped = self.skipped or {}
+	while i <= n do
+		guard = guard + 1
+		if guard > 20 * n then
+			break -- jumps back without end: stop at the current step instead of hanging the client
+		end
+		local s = self.steps[i]
+		local st, ask = self:State(i)
+		-- steps the walk passed because they fell away (not because the player did them): their end as an
+		-- until= target goes to the next step the character does (Finished)
+		self.skipped[i] = (st == "away" and not self:AnyDone(s)) or nil
+		if self.trace then
+			self.trace(i, st) -- every step the walk reaches, with its state (tests and the workshop comparison)
+		end
+		if st == "ask" then
+			self.question = { kind = "dungeon", key = dungeonKey(ask), area = ask[2], part = ask[3], step = s.key }
+			break
+		end
+		if s.jump and st ~= "away" and st ~= "done" then
+			local to = s.jumpTo
+			if to == i then
+				to = nil
+			end
+			if to and to < i then
+				self:Reopen(to, i)
+			end
+			if to then
+				self.cur = to
+				i = to
+			else
+				i = i + 1
+			end
+		elseif s.companion then
+			if (st == "open" or st == "wait") and saved.open[s.key] == nil then
+				saved.open[s.key] = true
+				self.fresh[s.key] = true
+			end
+			i = i + 1
+		elseif st == "open" or st == "wait" then
+			break
+		else
+			i = i + 1
+		end
+		self.cur = i
+	end
+	self.cur = i
+	-- A companion the walk passed while it fell away because an earlier companion beside it had not done its
+	-- quest part yet comes once that part is done and its own span still runs (s47 "accept 6521" and s49
+	-- "when quest log 6521" until=next: the file does s47 before s49). Other passed companions stay passed
+	-- (s228 "when quest log 1718" until=s233: 1718 comes from the main step s231, s232 flies from there).
+	local here = self.steps[i]
+	if here then
+		for k = i - 1, here.first, -1 do
+			local t = self.steps[k]
+			if t.companion and saved.open[t.key] == nil and saved.marks[t.key] == nil
+				and ((t.till and t.till >= i) or t.tillEnd) and self:FedBy(t) and not self:SpanOver(t)
+				and self:State(k) == "open" then
+				saved.open[t.key] = true
+				self.fresh[t.key] = true
+			end
+		end
+	end
+	-- companions that ended, and those the route left behind a jump back. One the walk opened now whose span
+	-- is already over (the steps up to its end are done or fell away) stays with the step the walk stopped at,
+	-- so the window shows it once (an opt hint, an accept from an item: s87 until=next while s88 is done).
+	-- A companion that ended keeps the value false while the route is in its module: it does not come back
+	-- when its parts open again (s84 "goto … r=20" until=s86 ended on arrival, the player walks on).
+	for key, v in pairs(saved.open) do
+		local k = self.index[key]
+		if not k or k > i then
+			saved.open[key] = nil
+		elseif v == false then
+			if not here or k < here.first then
+				saved.open[key] = nil
+			end
+		elseif self:Ended(self.steps[k]) then
+			if self.fresh[key] and not self:PartsDone(self.steps[k]) then
+				if not self.question then
+					saved.open[key] = self.steps[i] and self.steps[i].key or false
+				end
+			else
+				saved.open[key] = false
+			end
+		end
+	end
+	if not self.question then
+		self.fresh = {}
+	end
+	saved.anchor = self.steps[i] and self.steps[i].key or "_end"
+	if prev ~= i then
+		self.notify("StepChanged", self:Info(i), prev and self:Info(prev) or nil)
+	end
+	return self:Current()
+end
+
+-- The next evaluation checks the entry rule again (login, level-up): the route only moves forward.
+function RT:Recheck()
+	self.recheck = true
+end
+
+-- Info -------------------------------------------------------------------------------------------------
+
+-- Open companions the character sees now (conditions hold, not every part fallen away), in route order;
+-- hidden ones only with hidden = true.
+function RT:Companions(hidden)
+	local out = {}
+	for key, v in pairs(self.saved.open) do
+		local k = v and self.index[key]
+		local s = k and self.steps[k]
+		if s and (hidden or not s.data.hide) and self:Conditions(s) == "hold" and self:State(k) ~= "away" then
+			out[#out + 1] = k
+		end
+	end
+	table.sort(out, function(a, b)
+		local pa, pb = self.steps[a].data.pin and 0 or 1, self.steps[b].data.pin and 0 or 1
+		if pa ~= pb then
+			return pa < pb
+		end
+		return a < b
+	end)
+	return out
+end
+
+function RT:Info(i)
+	local s = self.steps[i]
+	if not s then
+		return nil
+	end
+	local m = self.modules[s.module]
+	local d = s.data
+	local info = {
+		index = i,
+		total = #self.steps,
+		key = s.key,
+		module = s.module,
+		id = s.id,
+		ret = d.ret,
+		kind = #s.quests > 0 and "quest" or "other",
+		label = m and m.label,
+		quests = copy(s.quests),
+		step = s.view,
+		opt = d.opt,
+		loop = d.loop,
+		pin = d.pin,
+		nocheck = d.nocheck,
+		group = d.group,
+		solo = d.solo,
+		companion = s.companion,
+		hintAbandon = s.hintAbandon and copy(s.hintAbandon) or nil,
+	}
+	if s.choose then
+		info.choose = { keys = s.choose, picked = self.saved.picked[s.key] }
+	end
+	return info
+end
+
+-- Current step with its companions and an open question: info.companions = { info, ... },
+-- info.question = { kind = "dungeon", key, area, part } while the route waits for an answer.
+function RT:Current()
+	local i = self.cur
+	if not i or i > #self.steps then
+		return nil
+	end
+	local info = self:Info(i)
+	info.question = self.question
+	local list = {}
+	for _, k in ipairs(self:Companions()) do
+		list[#list + 1] = self:Info(k)
+	end
+	info.companions = list
+	info.trivial = self:TrivialGroupQuests()
+	return info
+end
+
+-- Quests of case 2 (hint "gruppe-spaeter") in the log that the game shows grey: the window offers to
+-- abandon them.
+function RT:TrivialGroupQuests()
+	local out, w = nil, self.world
+	if not w.Trivial then
+		return nil
+	end
+	for q in pairs(self.groupHint) do
+		if w.InLog(q) and not w.IsComplete(q) and w.Trivial(q) then
+			out = out or {}
+			out[#out + 1] = q
+		end
+	end
+	if out then
+		table.sort(out)
+	end
+	return out
+end
+
+-- The next n open steps after the current one (default 3), as the route would reach them now.
+function RT:Upcoming(n)
+	local out = {}
+	local i = (self.cur or 0) + 1
+	n = n or 3
+	while self.steps[i] and #out < n do
+		local s = self.steps[i]
+		local st = self:State(i)
+		if s.jump and st ~= "away" and st ~= "done" then
+			break -- the route jumps here; what comes after depends on it
+		end
+		if (st == "open" or st == "wait" or st == "ask") and not s.companion then
+			out[#out + 1] = self:Info(i)
+		end
+		i = i + 1
+	end
+	return out
+end
+
+function RT:StepState(i)
+	local st = self:State(i)
+	if st == nil then
+		return nil
+	end
+	if st == "done" then
+		return "done"
+	elseif st == "away" then
+		return "skipped"
+	end
+	return "open"
+end
+
+-- Undo -------------------------------------------------------------------------------------------------
+
+function RT:Push(kind, key, quest)
+	local s, u = self.saved, self.saved.undo
+	u[#u + 1] = {
+		marks = copy(s.marks),
+		open = copy(s.open),
+		dungeon = copy(s.dungeon),
+		picked = copy(s.picked),
+		kept = copy(s.kept),
+		anchor = s.anchor,
+		act = kind and { kind = kind, key = key, quest = quest } or nil,
+	}
+	while #u > RT.UNDO_MAX do
+		table.remove(u, 1)
+	end
+end
+
+function RT:Undo()
+	local snap = table.remove(self.saved.undo)
+	if not snap then
+		return false
+	end
+	local s = self.saved
+	s.marks, s.open, s.dungeon = copy(snap.marks), copy(snap.open), copy(snap.dungeon)
+	s.picked, s.kept, s.anchor = copy(snap.picked), copy(snap.kept), snap.anchor
+	self:Changed("undo")
+	return true
+end
+
+function RT:LastAction()
+	local snap = self.saved.undo[#self.saved.undo]
+	if not snap then
+		return nil
+	end
+	return snap.act and copy(snap.act) or { kind = "unknown" }
+end
+
+function RT:Changed(reason)
+	self:Evaluate()
+	self.notify("RouteRecalculated", reason)
+end
+
+-- Player actions ---------------------------------------------------------------------------------------
+
+local function Key(self, key)
+	if key == nil then
+		local s = self.cur and self.steps[self.cur]
+		return s and s.key
+	end
+	return self.index[key] and key or nil
+end
+
+function RT:Check(key)
+	key = Key(self, key)
+	if not key or self.steps[self.index[key]].data.nocheck then
+		return false
+	end
+	self:Push("check", key, self.steps[self.index[key]].quests[1])
+	self.saved.marks[key] = "c"
+	self.saved.open[key] = nil
+	self:Changed("check")
+	return true
+end
+
+-- Skip: the step only (its quests fall away or come back by the quest rules). At a hint abandon (case 11)
+-- the player keeps the quest: its later turn-ins come only when it is complete.
+function RT:Skip(key)
+	key = Key(self, key)
+	if not key then
+		return false
+	end
+	local s = self.steps[self.index[key]]
+	self:Push("skip", key, s.quests[1])
+	self.saved.marks[key] = "s"
+	self.saved.open[key] = nil
+	for q in pairs(s.hintAbandon or {}) do
+		if self.world.InLog(q) then
+			self.saved.kept[q] = true
+		end
+	end
+	self:Changed("skip")
+	return true
+end
+
+-- Back: reopens the nearest earlier step that is not done by the game state (a mark of the player or a step
+-- the route passed although it is open).
+function RT:Back()
+	for j = (self.cur or 1) - 1, 1, -1 do
+		local s = self.steps[j]
+		if not s.companion and not s.jump then
+			local st = self:State(j, true)
+			if st == "open" or st == "wait" then
+				self:Push("back", s.key, s.quests[1])
+				self.saved.marks[s.key] = nil
+				for key in pairs(self.saved.open) do
+					if (self.index[key] or 0) >= j then
+						self.saved.open[key] = nil
+					end
+				end
+				self.saved.anchor = s.key
+				self:Changed("back")
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Answer to the dungeon question: yes = with the dungeon. key: the question's key (default: the open one).
+-- A later change applies from the current step on.
+function RT:AnswerDungeon(yes, key)
+	key = key or (self.question and self.question.key)
+	if not key then
+		return false
+	end
+	self:Push("dungeon", self.question and self.question.step, nil)
+	self.saved.dungeon[key] = yes == true
+	self:Changed("dungeon")
+	return true
+end
+
+-- Answer n at the choose of a step (default: the current one).
+function RT:Choose(n, key)
+	key = Key(self, key)
+	local s = key and self.steps[self.index[key]]
+	if not s or not s.choose or type(n) ~= "number" or n < 1 or n > #s.choose then
+		return false
+	end
+	self:Push("choose", key, nil)
+	self.saved.picked[key] = n
+	self:Changed("choose")
+	return true
+end
+
+-- Event seen in the game: marks the first step among the current one, the open companions and the next
+-- LOOKAHEAD open steps that has this element and no mark yet. node: only elements of this flight point
+-- (or without one).
+function RT:MarkEvent(verb, node)
+	local cur = self.cur
+	if not cur then
+		return false
+	end
+	local function matches(k)
+		local s = self.steps[k]
+		if self.saved.marks[s.key] ~= nil then
+			return false
+		end
+		for _, el in ipairs(s.els) do
+			-- the flight point of the element: fly <node> holds it in el[2], fp <node> in el.node
+			local elNode = el[1] == V.FLY and el[2] or el.node
+			if el[1] == verb and (node == nil or elNode == nil or elNode == node) then
+				return true
+			end
+		end
+		return false
+	end
+	-- every step on screen that names the event (s204 hidden "fly 23" and s208 after=s204 "fly 23"), else
+	-- the first of the next open steps
+	local hit = {}
+	if matches(cur) then
+		hit[#hit + 1] = cur
+	end
+	for _, k in ipairs(self:Companions(true)) do
+		if matches(k) then
+			hit[#hit + 1] = k
+		end
+	end
+	if #hit == 0 then
+		local seen = 0
+		for k = cur + 1, #self.steps do
+			if seen >= RT.LOOKAHEAD then
+				break
+			end
+			local st = self:State(k)
+			if st == "open" or st == "wait" then
+				seen = seen + 1
+				if matches(k) then
+					hit[1] = k
+					break
+				end
+			end
+		end
+	end
+	if #hit == 0 then
+		return false
+	end
+	for _, k in ipairs(hit) do
+		self.saved.marks[self.steps[k].key] = "e"
+	end
+	self:Evaluate()
+	return true
+end
+
+-- The flight map showed which flight points the character knows: { [node] = true | false }.
+function RT:SeeFlights(known)
+	local changed = false
+	for node, k in pairs(known or {}) do
+		local v = k == true and nil or false
+		if self.saved.flights[node] ~= v then
+			self.saved.flights[node] = v
+			changed = true
+		end
+	end
+	if changed then
+		self:Evaluate()
+	end
+	return changed
+end
+
+-- Quests of the current part of the route for the automation (docs/ROUTE-RUNTIME.md §Format 2): the
+-- current step, its companions and the next `ahead` open steps; parts that fall away do not count.
+-- { accept = { [q] = true }, turnin = { [q] = true } }.
+function RT:DialogQuests(ahead)
+	local out = { accept = {}, turnin = {} }
+	local cur = self.cur
+	if not cur or cur > #self.steps or self.question then
+		return out
+	end
+	local list = { cur }
+	for _, k in ipairs(self:Companions(true)) do
+		list[#list + 1] = k
+	end
+	for _, info in ipairs(self:Upcoming(ahead or 3)) do
+		list[#list + 1] = info.index
+	end
+	for _, k in ipairs(list) do
+		for _, el in ipairs(self.steps[k].els) do
+			local v = el[1]
+			if (v == V.ACCEPT or v == V.TURNIN) and not self:Away(el) and not (v == V.TURNIN and el.nowait) then
+				for _, q in ipairs(questsOf(el)) do
+					out[v == V.ACCEPT and "accept" or "turnin"][q] = true
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Quests of the route: { [q] = true } (Blizzard's quest tracker).
+function RT:Quests()
+	local out = {}
+	for _, s in ipairs(self.steps) do
+		for _, q in ipairs(s.quests) do
+			out[q] = true
+		end
+	end
+	return out
+end
+
+-- XP balance of version 1: level and points only (the zone forecast of format 1 has no place in it).
+function RT:Balance()
+	local xp, xpMax, rested = call(self.world, "XP")
+	xp, xpMax = xp or 0, xpMax or 0
+	local b = {
+		level = call(self.world, "Level") or 1,
+		xp = xp,
+		xpMax = xpMax,
+		rested = rested or 0,
+		toLevel = math.max(0, xpMax - xp),
+		estimate = true,
+	}
+	if xpMax <= 0 then
+		b.stopped = true
+	end
+	return b
+end
