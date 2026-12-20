@@ -492,7 +492,8 @@ function RT:Cond(s, c)
 		local got = k and self.saved.picked[self.steps[k].key]
 		val = got == c[3]
 	elseif kind == C.FLIGHT then
-		-- known until the flight map showed otherwise
+		-- known when the client says so or cannot tell (another continent); SeeFlights can record a point as
+		-- unknown
 		if self.saved.flights[c[2]] == false then
 			val = false
 		else

@@ -261,7 +261,8 @@ class CompileFormat2(unittest.TestCase):
         self.assertIn('{ 9, 16, 1, 1, 21 }', lua)
         self.assertIn('{ 15, 576, 1, 4 }', lua)
         self.assertIn('id = "s4", lv = 24, hide = true, nocheck = true, till = "t2-speed-core-02-1424/s1", group = 3', lua)
-        self.assertIn('id = "s7", lv = 24, till = "*", group = 0, when = { { 21, 3567 }, { 21, 783, neg = true, c = { 11 } } }', lua)
+        self.assertIn('id = "s7", lv = 24, till = "*", group = 0, when = { { 21, 3567 }, { 21, 783, neg = true, c = { 11 } }, '
+            '{ 23, 10, neg = true } }', lua)
         self.assertIn('{ 36, "s5", 32, 0 }', lua)
         self.assertIn('{ 37, { "s8-ja", "s8-nein" }, 32, 0 }', lua)
         self.assertIn('when = { { 22, "s8", 2 } }', lua)
@@ -310,6 +311,22 @@ class LevelPoints(unittest.TestCase):
 
     def test_points_need_a_level(self):
         self.assertTrue(msgs(HEAD2 + "@a1\n  accept 900001\n  when level >+3960\n"))
+
+
+class FlightKnown(LevelPoints):
+    """"flight <node>": the character knows the flight point (the walk for flyers without it, Forever case 1)."""
+
+    def test_parse_and_compile(self):
+        c = self.cond("unless flight 10")
+        self.assertEqual(("flight", 10, True), (c.kind, c.args["id"], c.neg))
+        self.assertEqual("{ 23, 10, neg = true }", compiler._cond2(c))
+        self.assertEqual("{ 23, 10 }", compiler._cond2(self.cond("when flight 10")))
+
+    def test_bad_node(self):
+        for bad in ("", "x", "10.2"):
+            self.assertTrue(msgs(HEAD2 + "@a1\n  accept 900001\n  when flight %s\n" % bad), bad)
+
+    test_compile_appends_points = test_points_need_a_level = None
 
 
 class DungeonPart(LevelPoints):

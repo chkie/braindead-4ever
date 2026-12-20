@@ -270,6 +270,54 @@ describe("Runtime2 conditions", function()
 		})
 		assert.are.equal("s2", cur(rt))
 	end)
+
+	-- a flight, and the walk for characters without the flight point
+	local function flightRoute()
+		return {
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { when = { { 23, 10 } } }, acc(A)),
+					step("s2", { when = { neg({ 23, 10 }) } }, acc(B)),
+					step("s3", nil, acc(C)),
+				},
+			},
+		}
+	end
+
+	it("flight: a point the client reports undiscovered sends the character the walk", function()
+		local rt = new(flightRoute(), {
+			world = function(w)
+				w.api.FlightKnown = function()
+					return false
+				end
+			end,
+		})
+		assert.are.equal("s2", cur(rt))
+	end)
+
+	it("fault: flight known, or the client cannot tell, keeps the flight", function()
+		for _, v in ipairs({ true, "nil" }) do
+			local rt = new(flightRoute(), {
+				world = function(w)
+					w.api.FlightKnown = function()
+						if v == "nil" then
+							return nil
+						end
+						return v
+					end
+				end,
+			})
+			assert.are.equal("s1", cur(rt))
+		end
+		local rt, w = new(flightRoute()) -- no FlightKnown at all
+		assert.are.equal("s1", cur(rt))
+		-- the point recorded unknown (SeeFlights) counts over the client's answer
+		local rt2 = new(flightRoute(), { saved = { flights = { [10] = false } } })
+		assert.are.equal("s2", cur(rt2))
+		assert.is_not_nil(w)
+	end)
 end)
 
 describe("Runtime2 quest parts", function()

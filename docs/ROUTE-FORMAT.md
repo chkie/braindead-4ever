@@ -327,6 +327,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `phase <n>` or `phase <n>-<m>` | the realm's content phase lies in the range |
 | `spell <spellID>` | the character knows the spell |
 | `picked <id> <n>` | the player gave answer `<n>` (1 to 9) at the `choose` of step `<id>` of the same module; `unless picked` holds with another answer or none |
+| `flight <node>` | the character knows flight point `<node>` (`nodeID` of the client, asked with `C_TaxiMap.GetTaxiNodesForMap` on the player's continent); a point the client cannot tell about (another continent) counts as known |
 
 `<ids>` is a comma-separated list of quest IDs; `all:` before the list (`quest done all:549,1066`) needs all of them instead of one. `<op>` is one of `<`, `<=`, `=`, `>=`, `>` and is always written. Quest, item, spell, zone, area, faction, skill line and instance values are game IDs.
 
@@ -527,6 +528,7 @@ Conditions are arrays `{ kind, arguments... }`, `neg = true` for `unless`, `all 
 | phase | 20 | `{ 20, from, to }` |
 | spell | 21 | `{ 21, spellID }` |
 | picked | 22 | `{ 22, "id", n }` |
+| flight | 23 | `{ 23, node }` |
 
 New elements continue the codes of format 1; extended elements keep their code and get named fields:
 

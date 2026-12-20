@@ -115,6 +115,7 @@ CONDS = {
     "phase": r"(?P<n>\d+)(?:-(?P<m>\d+))?",
     "picked": r"(?P<step>[a-z0-9]+)\s+(?P<n>[1-9])",  # the player gave answer n at the question of <step>
     "spell": r"(?P<id>\d+)",
+    "flight": r"(?P<id>\d+)",  # the character knows the flight point (nodeID of the client)
 }
 # #optional <kind> <questIDs>: quests the route offers with a choice instead of requiring them (owner
 # 2026-11-10, Camping 101: "als Hinweis ... deutlich wegklickbar"); the only kind is "beruf".

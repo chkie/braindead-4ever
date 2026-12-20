@@ -90,7 +90,7 @@ VERB_CODE2 = dict(VERB_CODE, learn=13, use=14, cast=15, vendor=16, destroy=17, a
                   hint=30, link=31, area=32, fly=33, skill=34, rep=35, jump=36, choose=37)
 COND_CODE = {"level": 5, "zone": 6, "area": 7, "item": 8, "gear": 9, "money": 10, "cooldown": 11, "aura": 12,
              "home": 13, "skill": 14, "rep": 15, "dungeon": 16, "rules": 17, "realm": 18, "play": 19, "phase": 20,
-             "spell": 21, "picked": 22}
+             "spell": 21, "picked": 22, "flight": 23}
 QUEST_COND = {"log": 1, "done": 2, "complete": 3, "open": 4}
 OP_CODE = {"<": 1, "<=": 2, "=": 3, ">=": 4, ">": 5}
 STAT_CODE = {"dps": 1, "armor": 2, "quality": 3}
@@ -216,7 +216,7 @@ def _cond2(c):
             vals += [OP_CODE[a["op"]], a["n"]]
             if a.get("pts"):  # "level >7+3960": level 7 and 3960 points into it
                 vals.append(a["pts"])
-        elif k in ("zone", "area", "aura", "home", "dungeon", "spell"):
+        elif k in ("zone", "area", "aura", "home", "dungeon", "spell", "flight"):
             vals.append(a["id"])
             if k == "dungeon" and a.get("part"):  # "dungeon 1583.2": the second dungeon of area 1583
                 vals.append(a["part"])

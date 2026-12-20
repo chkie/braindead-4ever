@@ -98,6 +98,7 @@
 @s7 lv=24 group until=end
   when spell 3567
   unless spell 783 << class=DRUID
+  unless flight 10
   hs
 @s8 lv=24
   choose s8-ja s8-nein
