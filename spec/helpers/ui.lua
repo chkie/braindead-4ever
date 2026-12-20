@@ -20,7 +20,6 @@ U.AUDITED = {
 	"C_Map.ClearUserWaypoint",
 	"C_SuperTrack.SetSuperTrackedUserWaypoint",
 	"PlaySound",
-	"BraindeadForeverSetupFrame:Show",
 	-- Welle 5b: sizing the step window and Blizzard's quest tracker are kept out of fights by the
 	-- owner's decision (ENTWURF-LESUNG points 14 and 15)
 	"Frame:StartSizing",
@@ -29,9 +28,6 @@ U.AUDITED = {
 	"ObjectiveTrackerFrame:SetAlpha",
 	-- Welle 5c: windows move by drag outside Edit Mode, never in a fight (ENTWURF-LESUNG point 16)
 	"Frame:StartMoving",
-	-- Welle 8: the page "Your run" and the review card open only out of a fight
-	"BraindeadForeverStatsFrame:Show",
-	"BraindeadForeverRecapFrame:Show",
 }
 
 local function Color(r, g, b)
@@ -87,12 +83,6 @@ function U.install(M, W, opts)
 	end
 	-- Named frames and fonts of the last session (the client starts a new UI session empty).
 	for _, name in ipairs({
-		"BraindeadForeverSetupFrame",
-		"BraindeadForeverStatsFrame",
-		"BraindeadForeverStatsFrameTab1",
-		"BraindeadForeverStatsFrameTab2",
-		"BraindeadForeverStatsFrameTab3",
-		"BraindeadForeverRecapFrame",
 		"BraindeadForeverQuestItemButton",
 		"BraindeadForeverFontHeader",
 		"BraindeadForeverFontStep",
@@ -507,17 +497,6 @@ function U.install(M, W, opts)
 				if on and box then -- SetHideIfUnscrollable calls Update
 					bar:SetShown(rawget(box, "scrollable") == true)
 				end
-			end
-		end
-		if
-			name == "BraindeadForeverSetupFrame"
-			or name == "BraindeadForeverStatsFrame"
-			or name == "BraindeadForeverRecapFrame"
-		then
-			local show = f.Show
-			f.Show = function(self)
-				audit(name .. ":Show")
-				show(self)
 			end
 		end
 		return f

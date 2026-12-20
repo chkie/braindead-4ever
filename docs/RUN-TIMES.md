@@ -1,10 +1,10 @@
 # Run times in the exchange
 
+Version 1 sends nothing to other players; this exchange belonged to version 0.9. The format stays described here because exports of version 0.9 carry these records and the decoder and `tools/routekit` still read them.
+
 Every installation measures how long its character takes for each level and each route module and shares that in the game. Every installation also keeps the run times it hears and passes them on, so one export brings the runs of many players. After the start this measures how fast the route is in real play, apart for players who follow it and players who play freely (plan "Laufzeiten im Austausch", 2026-11-02). Sharing them on the hidden channel can be switched off (settings, page "Sharing"); group and guild still get them.
 
-The page "Your run" compares the player's own levels and sections with the vault's runs of the same class ([RUN-STATS.md](RUN-STATS.md)), so the shared times bring every player something back.
-
-Code: `Collector/Runs.lua` (vault, checks, relaying), `Collector/Proto.lua` (message), `Collector/Collect.lua` (`RecordRun`, export), `Collector/Exchange.lua` (receiving, relaying), `Collector/Budget.lua` (channel budget), `Routes/Guide.lua` (sections). Tests: `spec/runs_spec.lua`, `spec/channel_budget_spec.lua`, `tools/tests/test_runs.py`.
+Code that reads the records: `decoder/decode.mjs` (run table), `tools/routekit/runs.py` (medians). Tests: `tools/tests/test_runs.py`.
 
 ## Message `s`
 
@@ -63,7 +63,7 @@ Every message on the hidden channel reaches every player in it. Without a limit,
 - Receiving costs next to nothing; reading happens in slices outside fights and instances and not at a low frame rate.
 - Relays go out only outside fights and instances.
 
-The budget covers both kinds of channel messages, run sections and finds. The version notice (message `a`, Welle 9: major, minor, patch, pre-release flag; once per session on the channel) needs a credit of the finds pool like a find, so it adds nothing to the channel's traffic. Flight legs (message `h`, Welle 11, [ROUTE-FORMAT.md](ROUTE-FORMAT.md) §Flights in the exchange) need a credit of the finds pool too, relays only while no own find is waiting; the spread simulation with them is in `spec/flights_spec.lua`. Group and guild are not part of it.
+The budget covers both kinds of channel messages, run sections and finds. The version notice (message `a`, Welle 9: major, minor, patch, pre-release flag; once per session on the channel) needs a credit of the finds pool like a find, so it adds nothing to the channel's traffic. Flight legs (message `h`, Welle 11, [ROUTE-FORMAT.md](ROUTE-FORMAT.md) §Flights in the exchange) need a credit of the finds pool too, relays only while no own find is waiting. Group and guild are not part of it.
 
 **Estimate of the players** (`Collector/Budget.lua`). Each client estimates how many players send on the channel and takes only its share of a fixed total: `SHARE[pool] / estimate` messages per second for runs (0.6 in total) and finds (0.4 in total). The estimate is an upper bound, the smaller of two:
 
@@ -75,23 +75,6 @@ Credits come at random moments (a Poisson process of the client's rate); a pool 
 **Member count of the channel.** Forever has `GetChannelDisplayInfo` (with a count), `GetNumChannelMembers` and the event `CHANNEL_COUNT_UPDATE` (Ketho BlizzardInterfaceResources, branch forever, `Resources/GlobalAPI.lua` and `Events.lua`, read 2026-11-02). Blizzard's channel pane shows the count only for group channels and fills it after `SetSelectedDisplayChannel` asks the server for the roster (wow-ui-source forever ca8368f, `Blizzard_Channels/Mainline/ChannelFrame.lua`, `ChannelList.lua`); `GetNumChannelMembers` has no documentation. Asking for the roster of a channel with thousands of players would load the server and change the player's channel pane, so the estimate uses the messages only. Sender names stay in memory for the hour of the window and are never saved.
 
 **Receiving.** `CHAT_MSG_ADDON` checks the prefix and puts the raw text with its arrival time into one of two inboxes (channel; group and guild), 200 messages each, the oldest give way. The exchange's one-second ticker reads at most 10 messages and at most 1 ms per second, and only when the player is not fighting, not in an instance and the frame rate is at least 20 (ChatThrottleLib's floor). The estimate takes each message at its arrival time. While the channel inbox holds unread messages, nothing goes on the channel.
-
-**Spread simulation** (`spec/helpers/spread.lua`, run by `spec/channel_budget_spec.lua`): clients with the real `Proto.lua`, `Runs.lua` and `Budget.lua` in one channel; 10 rounds of 4 hours; in each round a client starts one session with probability 0.5, 1 to 3 hours long, at any moment (sessions run on into the next round); one own section per 30 minutes of play, due 30 to 90 s later; every client always has a find waiting. Received means channel messages while online, without the client's own. Reach: the share of other players' sections that reached one exporting client (heard on the channel while it was online) within n rounds after the end of the round they were made in, mean over 10 exporters. Seed 20261102:
-
-| Clients | Online on average | Received per client and s, mean | Busiest client | Most in 60 s | Own sections on the channel | Reach after 1 round | 2 | 5 | 9 | Sections one exporter collected in 10 rounds |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 100 | 22 | 0.453 | 0.583 | 69 | 98 % | 0.367 | 0.724 | 0.994 | 1.000 | 1,350 |
-| 1,000 | 230 | 0.593 | 0.752 | 74 | 95 % | 0.237 | 0.282 | 0.460 | 0.690 | 7,136 |
-| 5,000 | 1,136 | 0.792 | 0.861 | 81 | 56 % | 0.126 | 0.148 | 0.200 | 0.327 | 14,835 |
-| 20,000 | 4,552 | 0.951 | 0.996 | 89 | 20 % | 0.035 | 0.045 | 0.059 | 0.096 | 16,876 |
-
-Limits 1 and 120 hold at every size; with 2, 5 and 10 s between credit and chat line at most 94 in 60 s (plausibility check, round 6). Up to 1,000 clients the estimate was 1.4 to 1.6 times the players online (it also counts players who left within the hour). Small channels, the case after the launch: with 4, 10 and 30 players 99 %, 99 % and 92 % of the finds reach the channel (0.9.6: 55 %, 52 % and 34 %).
-
-Counter-check without budget (the clients send as before the budget, one round so it stays short): 1,000 clients receive 3.79 messages per second on average and up to 311 in 60 s, without counting the relays that start in later rounds.
-
-Simplifications, so that 20,000 clients run in about 25 s: clients older than an hour hear the same channel and share one estimate; younger ones share one per login minute. Above 100 clients only the exporters' vaults hear the channel; the others relay their own sections only. Checked against the exact model: one estimate per login second at 1,000 clients gave reach 0.379 instead of 0.370 after 9 rounds; every vault hearing gave 0.370 instead of 0.366 at 1,000 clients and 0.073 instead of 0.075 at 5,000. The model values are chosen; how many players share a channel in Forever, and whether channels are split by faction, is measured in the game from 2026-11-05.
-
-**Cost** (`spec/channel_budget_spec.lua`, Lua 5.1 on the development machine, not in the game): the event costs 0.5 µs per message, reading 13 µs (parsing, estimate, vault or find buffer). At the limit of 1 message per second that is 0.23 µs per frame at 60 frames per second, 0.23 % of the addon's 0.1 ms. Memory: two full inboxes 42 KB, a full estimate window (2,000 messages from different players) 226 KB, a full run vault of 5,000 sections 1,562 KB in the running game (the texts alone 215 KB), together 1.8 MB of the 10 MB budget; the vault is most of it.
 
 ## Export and analysis
 

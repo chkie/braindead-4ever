@@ -20,15 +20,9 @@ Quest IDs, coordinates and times come from open sources with a known licence or 
 
 Braindead 4ever records what you do while leveling, in your own game folder: quests accepted and turned in with their place, experience, objects you loot, rare enemies, flight masters, the flights you take and similar finds. Nothing in it names your character, your realm, your guild or other players, and there is no chat. Time is kept relative to the session, the date only as a day.
 
-What you discover, Braindead 4ever shares in the game with other players who use it: IDs and map positions only, to your group at once, to your guild and other players 30 to 90 seconds later. Group and guild get addon messages. Other players get short chat lines in a hidden channel that only Braindead 4ever joins and reads, because WoW Forever does not pass addon messages on in such a channel; a line goes out with one of your key presses or clicks, never in a fight or an instance, and no chat window shows it. You can switch sharing on the hidden channel off in the settings, page "Sharing"; the addon then leaves the channel and hears no other players there, and your group and guild still get addon messages. Addon messages and chat lines show the game's sender name to the receiving addon; Braindead 4ever never stores it. Like any chat line, a line in the hidden channel shows the character name to everyone in that channel; the channel has a password, which is part of this source code.
+Braindead 4ever sends nothing to other players in the game.
 
-Braindead 4ever also shares how long each level and each route part took you: active seconds, experience, race and class as numbers, whether you followed the route, the level and the day. These run times carry a random token that Braindead 4ever rolls once per character and derives from nothing else; it only serves to count each level of a character once. Other copies of Braindead 4ever keep them and pass them on, so the routes can be measured against real play ([format](docs/RUN-TIMES.md)). The page "Your run" (right-click menu, `/bd4 stats`) shows your own times per level and, once at least ten runs of your class have reached you, their median and where you stand ([details](docs/RUN-STATS.md)).
-
-The flight connections you see at a flight master and the seconds of flights without a stop go out the same way, as flight point IDs and seconds only, and other copies pass them on until enough players know them ([details](docs/ROUTE-FORMAT.md#flights-in-the-exchange)).
-
-Braindead 4ever tells other players which version of it you run (to your group, your guild and the hidden channel, once per session), so it can say when a newer version is out.
-
-`/bd4 export` shows your data as a text to copy. It holds what you recorded and what other players shared with you, without names; nothing leaves the game unless you copy it. `/bd4 report` builds a problem report without names.
+`/bd4 export` shows your data as a text to copy. It holds what you recorded, without names; nothing leaves the game unless you copy it. `/bd4 report` builds a problem report without names.
 
 ## Help and problem reports
 

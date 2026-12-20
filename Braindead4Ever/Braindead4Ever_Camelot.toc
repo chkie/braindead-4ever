@@ -24,13 +24,7 @@ Core\CopyWindow.lua
 Collector\Migrate.lua
 Collector\Store.lua
 Collector\Export.lua
-Collector\Proto.lua
-Collector\Runs.lua
-Collector\Flights.lua
-Collector\Budget.lua
-Collector\Version.lua
 Collector\Collect.lua
-Collector\Exchange.lua
 Core\Report.lua
 Routes\Routes.lua
 Routes\Data_Alliance.lua
@@ -39,17 +33,10 @@ Routes\Data_Flights.lua
 Routes\Data_Npcs.lua
 Routes\XP.lua
 Routes\Prereq.lua
-Routes\Discover.lua
-Routes\Dungeon.lua
-Routes\Hardcore.lua
-Routes\Forecast.lua
-Routes\Stats.lua
 Routes\Runtime.lua
 Routes\Runtime2.lua
 Routes\Replan.lua
 Routes\Guide.lua
-Routes\Explore.lua
-Routes\RunStats.lua
 UI\Core.lua
 UI\Theme.lua
 UI\Nav.lua
@@ -65,9 +52,7 @@ UI\MapPins.lua
 UI\QuestWatch.lua
 UI\Auto.lua
 UI\Minimap.lua
-UI\Setup.lua
 UI\Settings.lua
-UI\StatsPage.lua
 UI\Bindings.lua
 # Developer API probe and UI preview: the packager drops this block and .pkgmeta ignores the folder.
 #@do-not-package@

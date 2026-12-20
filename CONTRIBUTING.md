@@ -23,7 +23,7 @@ By opening a pull request you agree that your contribution is licensed under the
 - A new WoW API name goes into `read_globals` in `.luacheckrc` (namespaces with their field list). Check it against the Forever API documentation first (`Gethe/wow-ui-source`, branch `forever`).
 - Add a new addon file to both `Braindead4Ever.toc` and `Braindead4Ever_Camelot.toc`. The test suite checks that both list the same files.
 - Update `docs/STATUS.md` when a feature changes its status. A new client API a feature needs gets a probe check in `Braindead4Ever/Probe/Checks.lua` and its id in `docs/STATUS.md` (the tests compare both).
-- The data collector and the in-game exchange are part of the addon and cannot be switched off (`mandatory = true`). They never store character, realm, guild or chat names.
+- The data collector is part of the addon and cannot be switched off (`mandatory = true`). It never stores character, realm, guild or chat names.
 
 ## Rules for route data
 

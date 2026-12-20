@@ -1034,13 +1034,7 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/Collector/Migrate.lua",
 		"Braindead4Ever/Collector/Store.lua",
 		"Braindead4Ever/Collector/Export.lua",
-		"Braindead4Ever/Collector/Proto.lua",
-		"Braindead4Ever/Collector/Runs.lua",
-		"Braindead4Ever/Collector/Flights.lua",
-		"Braindead4Ever/Collector/Budget.lua",
-		"Braindead4Ever/Collector/Version.lua",
 		"Braindead4Ever/Collector/Collect.lua",
-		"Braindead4Ever/Collector/Exchange.lua",
 		"Braindead4Ever/Core/Report.lua",
 		"Braindead4Ever/Routes/Routes.lua",
 		"Braindead4Ever/Routes/Data_Alliance.lua",
@@ -1049,17 +1043,10 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/Routes/Data_Npcs.lua",
 		"Braindead4Ever/Routes/XP.lua",
 		"Braindead4Ever/Routes/Prereq.lua",
-		"Braindead4Ever/Routes/Discover.lua",
-		"Braindead4Ever/Routes/Dungeon.lua",
-		"Braindead4Ever/Routes/Hardcore.lua",
-		"Braindead4Ever/Routes/Forecast.lua",
-		"Braindead4Ever/Routes/Stats.lua",
 		"Braindead4Ever/Routes/Runtime.lua",
 		"Braindead4Ever/Routes/Runtime2.lua",
 		"Braindead4Ever/Routes/Replan.lua",
 		"Braindead4Ever/Routes/Guide.lua",
-		"Braindead4Ever/Routes/Explore.lua",
-		"Braindead4Ever/Routes/RunStats.lua",
 		"Braindead4Ever/UI/Core.lua",
 		"Braindead4Ever/UI/Theme.lua",
 		"Braindead4Ever/UI/Nav.lua",
@@ -1075,9 +1062,7 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/UI/QuestWatch.lua",
 		"Braindead4Ever/UI/Auto.lua",
 		"Braindead4Ever/UI/Minimap.lua",
-		"Braindead4Ever/UI/Setup.lua",
 		"Braindead4Ever/UI/Settings.lua",
-		"Braindead4Ever/UI/StatsPage.lua",
 		"Braindead4Ever/UI/Bindings.lua",
 	}
 	if withProbe then
@@ -1100,27 +1085,6 @@ function M.session(opts)
 	M.fire("PLAYER_ENTERING_WORLD", true, false)
 	M.ns = ns
 	return ns
-end
-
--- Received addon messages wait in the exchange's inbox (Collector/Exchange.lua) until its ticker reads
--- a slice; this reads all of them now, under the same rules (nothing in a fight or an instance).
-function M.readInbox(ns)
-	local X = (ns or M.ns).Exchange
-	while X.Drain() > 0 do
-	end
-end
-
--- Lets the exchange send on the hidden channel whenever the rest of its rules allow: the channel
--- budget (Collector/Budget.lua) grants every credit. For tests of delays, gaps and order.
-function M.freeChannel(ns)
-	local X = (ns or M.ns).Exchange
-	X.budget = {
-		Has = function()
-			return true
-		end,
-		Spend = function() end,
-		Heard = function() end,
-	}
 end
 
 -- Lines printed so far, as one string.

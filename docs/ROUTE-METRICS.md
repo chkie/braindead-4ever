@@ -5,7 +5,7 @@ How fast Braindead 4ever's routes are, measured the same way for all 56 race and
 ## What the numbers are
 
 - **Modellstunden.** Every time in this file is a Modellstunde (model hour): what a model of the game charges for a route, not a forecast of real play time. Rankings between routes carry; absolute hours do not.
-- **Real play time replaces them.** Braindead 4ever shares run times per level and route section between players ([RUN-TIMES.md](RUN-TIMES.md)). Once enough runs come in, the routes are measured against real play, published as summarised values (median and number of runs).
+- **Real play time replaces them.** Once enough measured play comes in, the routes are measured against real play, published as summarised values (median and number of runs).
 - **Scope.** Every combination is played to level 30 in both modes; all 56 get there in both.
 
 ## Results 2026-11-04: routes of 0.9.1

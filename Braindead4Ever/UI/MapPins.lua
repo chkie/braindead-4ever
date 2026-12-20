@@ -25,11 +25,7 @@ of the Ace3 libraries used as well as that of the covered work.
 -- World map: Blizzard's own symbols only (owner reading 7): Waypoint-MapPin-Tracked for the current
 -- goal, QuestNormal for quest givers and QuestTurnin for turn-ins of the current and the next steps,
 -- Class, Innkeeper and FlightMaster (the minimap tracking symbols) for trainer, hearthstone and flight
--- point steps;
--- discovery items of Welle 4 through ns.Connect (own finds with a check, revealed finds as a pin).
--- Hint level 2 (Welle 5b): the area of a find as a circle in Blizzard's atlases (gold ring of the
--- scouting map over a faint gold disc), sized in map units and scaling with the terrain, tooltip "Area"
--- with one sentence like design v2 view 4; hover only, clicks go through to the map.
+-- point steps; hover only, clicks go through to the map.
 -- Format 2: the arrow's next waypoint as the goal pin, the extra pins of the current step and its companions
 -- (pin) as Blizzard's untracked waypoint, their paths (line) as gold lines over the map.
 -- Minimap: Waypoint-MapPin-Minimap-Tracked for the goal, off by default ("Standard" scope).
@@ -44,10 +40,9 @@ local V = R.VERB
 
 local P = {
 	TEMPLATE = ADDON .. "PinTemplate",
-	SIZE = { pin = 30, mark = 22, giver = 28, turnin = 22, check = 19, trainer = 22, innkeeper = 22, flightmaster = 22 },
-	LINE = 0.003, -- thickness of a path in parts of the canvas width (scales with the terrain like an area)
+	SIZE = { pin = 30, mark = 22, giver = 28, turnin = 22, trainer = 22, innkeeper = 22, flightmaster = 22 },
+	LINE = 0.003, -- thickness of a path in parts of the canvas width (scales with the terrain)
 	LINE_ALPHA = 0.8,
-	AREA_ALPHA = 0.18, -- the gold disc under the ring (chosen value)
 	MINI_SIZE = 20,
 	MINI_EVERY = 0.1,
 }
@@ -96,7 +91,7 @@ local function Add(t, kind, title)
 	end
 end
 
--- Current goal, givers, turn-ins and service NPCs of the current and the next steps, a revealed find.
+-- Current goal, givers, turn-ins and service NPCs of the current and the next steps.
 function P.Collect()
 	for i = #points, 1, -1 do
 		points[i] = nil
@@ -136,9 +131,6 @@ function P.Collect()
 			end
 		end
 	end
-	if P.revealed then
-		Add(P.revealed, "pin", P.revealed.title)
-	end
 	return points
 end
 
@@ -155,32 +147,14 @@ end
 local function PinMixin()
 	local Pin = CreateFromMixins(MapCanvasPinMixin)
 	function Pin:OnLoad()
-		self.Fill = self:CreateTexture(nil, "BACKGROUND")
-		self.Fill:SetAllPoints()
 		self.Icon = self:CreateTexture(nil, "ARTWORK")
 		self.Icon:SetAllPoints()
 		self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
 	end
-	-- area = { rx, ry, text } for kind "area" (radii in map units 0..1)
-	function Pin:OnAcquired(x, y, kind, title, area)
-		self.kind, self.title, self.text = kind, title, area and area.text
-		local isArea = kind == "area" and area ~= nil
-		if self.SetIgnoreGlobalPinScale then -- an area scales with the terrain, a symbol keeps its size
-			self:SetIgnoreGlobalPinScale(isArea)
-		end
-		if isArea then
-			local canvas = self:GetMap():GetCanvas()
-			self:SetSize((canvas:GetWidth() or 0) * area.rx * 2, (canvas:GetHeight() or 0) * area.ry * 2)
-			self:SetScale(1)
-			T.SetAtlas(self.Fill, "areafill")
-			self.Fill:SetVertexColor(T.RGB(NORMAL_FONT_COLOR))
-			self.Fill:SetAlpha(P.AREA_ALPHA)
-			self.Fill:Show()
-		else
-			local size = P.SIZE[kind] or 24
-			self:SetSize(size, size)
-			self.Fill:Hide()
-		end
+	function Pin:OnAcquired(x, y, kind, title)
+		self.kind, self.title = kind, title
+		local size = P.SIZE[kind] or 24
+		self:SetSize(size, size)
 		T.SetAtlas(self.Icon, kind)
 		self:SetPosition(x, y)
 	end
@@ -188,12 +162,7 @@ local function PinMixin()
 	function Pin:OnMouseEnter()
 		if self.title and self.title ~= "" then
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			if self.text then
-				GameTooltip:SetText(self.title, T.RGB(NORMAL_FONT_COLOR))
-				GameTooltip:AddLine(self.text, 1, 1, 1, true)
-			else
-				GameTooltip:SetText(self.title, T.RGB(HIGHLIGHT_FONT_COLOR))
-			end
+			GameTooltip:SetText(self.title, T.RGB(HIGHLIGHT_FONT_COLOR))
 			GameTooltip:Show()
 		end
 	end
@@ -304,17 +273,6 @@ function P.Draw(map)
 			map:AcquirePin(P.TEMPLATE, x, y, p.kind, p.title)
 		end
 	end
-	local items = C.MapItems(shown)
-	for _, item in ipairs(items) do -- areas first, so the symbols lie on top
-		if item.kind == "area" and item.x and item.y then
-			map:AcquirePin(P.TEMPLATE, item.x, item.y, "area", item.title, item)
-		end
-	end
-	for _, item in ipairs(items) do
-		if item.kind ~= "area" and item.x and item.y then
-			map:AcquirePin(P.TEMPLATE, item.x, item.y, item.kind == "own" and "check" or "pin", item.title)
-		end
-	end
 end
 
 -- Minimap -----------------------------------------------------------------------------------------------
@@ -417,21 +375,12 @@ function P.Refresh()
 	end)
 end
 
--- "Show location" of a rumor: this one find as a pin (design v2, view 4).
-function P.Reveal(t)
-	P.revealed = t
-	P.Refresh()
-end
-
 local function Init()
 	SetupMap()
 	SetupMini()
-	for _, key in ipairs({ "pins", "minipins", "paused", "ahead", "blizzNav", "hint", "style" }) do
+	for _, key in ipairs({ "pins", "minipins", "paused", "ahead", "blizzNav" }) do
 		UI.OnChange(key, P, P.Refresh)
 	end
-	C.OnFinds(P, function()
-		P.Refresh()
-	end)
 end
 
 M.Define("mappins", {

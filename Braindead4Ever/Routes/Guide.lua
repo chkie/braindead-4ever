@@ -29,12 +29,12 @@ of the Ace3 libraries used as well as that of the covered work.
 -- Forever sends QUEST_TURNED_IN late or not at all (brain chapter 06 §3, §4).
 local _, ns = ...
 local U, M, Guard = ns.Util, ns.Modules, ns.Guard
-local R, RT, P, Fc = ns.Routes, ns.Runtime, ns.Prereq, ns.Forecast
+local R, RT, P = ns.Routes, ns.Runtime, ns.Prereq
 local RT2 = ns.Runtime2
 local Num, Str = U.Num, U.Str
 
 local Route = {
-	MODES = { speed = true, explorer = true },
+	MODES = { speed = true }, -- the explorer route of version 0.9 is gone (FU-1220)
 	EVENTS = {
 		StepChanged = true,
 		RouteRecalculated = true,
@@ -72,7 +72,6 @@ local evalQueued, balanceQueued, offerQueued = false, false, false
 local offer -- open question of the replanning (Routes/Replan.lua), or nil
 local driver -- frame whose OnUpdate runs the replanning job one slice per frame
 local lastXP, lastMax
-local lastActive -- GetTime() of the last game event; gaps up to Forecast.IDLE_CAP count as play
 local onTaxi = false -- on a flight since PLAYER_CONTROL_LOST (landing marks a `travel fly` step)
 local discovered -- flight points of the player's continent { [node] = known }, false: none, nil: ask again
 
@@ -351,170 +350,6 @@ local world = {
 }
 Route.world = world
 
--- Play time (time forecast, docs/ROUTE-RUNTIME.md §Time forecast) --------------------------------
-
-local MODE_LETTER = { speed = "s", explorer = "e" }
-
--- Whether the player follows the route right now: a route, the step window on, no guidance pause.
--- Run sections played mostly otherwise count as free play (mode "f", docs/RUN-TIMES.md).
-local function Following()
-	if not rt then
-		return false
-	end
-	local UI = ns.UI
-	if UI and UI.Paused and UI.Paused() then
-		return false
-	end
-	return M.IsActive("window")
-end
-
--- Mode letter of a section: the route mode when the guidance was on for at least half of its active
--- seconds (chosen share), else "f".
-local function ModeOf(part)
-	if root and MODE_LETTER[root.mode] and (part.guided or 0) * 2 >= (part.secs or 0) then
-		return MODE_LETTER[root.mode]
-	end
-	return "f"
-end
-
--- Active play since the last game event, added to the own XP rate (per character), to the run of
--- the current module and to the current level section. xp: XP gained with this event.
-local function Active(xp)
-	local now = GetTime()
-	local raw = lastActive and math.max(0, now - lastActive) or 0
-	local d = math.min(raw, Fc.IDLE_CAP)
-	lastActive = now
-	local guided = Following() and d or 0
-	if root then
-		root.rate = type(root.rate) == "table" and root.rate or {}
-		Fc.Add(root.rate, d, xp)
-		local lv = root.lvl
-		if type(lv) == "table" and lv.full then
-			lv.secs, lv.xp, lv.guided = (lv.secs or 0) + d, (lv.xp or 0) + (xp or 0), (lv.guided or 0) + guided
-		end
-	end
-	local sp = rt and rt.saved.split
-	if type(sp) == "table" then
-		sp.secs = (sp.secs or 0) + d
-		sp.xp, sp.guided = (sp.xp or 0) + (xp or 0), (sp.guided or 0) + guided
-	end
-	-- The player's own statistics (Routes/RunStats.lua, Welle 8) take the same gap.
-	local St = ns.RunStats
-	if St and M.IsActive("stats") then
-		Guard.Call("stats", St.Play, now, d, raw, xp)
-	end
-end
-
--- Level sections (Collector/Runs.lua): one section per level, from one level-up to the next, saved
--- per character so a /reload keeps its seconds. A section counts only when it started at a level-up
--- (or at level 1 without XP); the level the addon first sees is partial and never reported.
-local function StartLevel(level, full)
-	if root then
-		root.lvl = { l = level, full = full or nil, secs = 0, xp = 0, guided = 0, n = 0, d = 0 }
-	end
-end
-
-local function LevelUp(level)
-	if not (root and level) then
-		return
-	end
-	local lv = root.lvl
-	if type(lv) == "table" and lv.l == level then
-		return -- the same level-up twice
-	end
-	local sec
-	if type(lv) == "table" and lv.l == level - 1 then
-		local inOrder = (lv.n or 0) > 0 and 100 * (lv.d or 0) / lv.n or 0
-		sec = { secs = lv.secs, xp = lv.xp, mode = ModeOf(lv), inOrder = inOrder, full = lv.full == true }
-		local C = ns.Collector
-		if lv.full and C and C.RecordRun then
-			C.RecordRun("l", lv.l, 0, lv.secs, lv.xp, inOrder, level, sec.mode)
-		end
-	end
-	local St = ns.RunStats
-	if St and M.IsActive("stats") then
-		Guard.Call("stats", St.LevelUp, level, sec)
-	end
-	StartLevel(level, true)
-end
-
--- At login: continue the saved section of this level, else start a partial one (a new character at
--- level 1 without XP starts a full one).
-local function ResumeLevel()
-	local level = Num(UnitLevel("player"))
-	if not (root and level) then
-		return
-	end
-	local lv = root.lvl
-	if type(lv) == "table" and lv.l == level then
-		return
-	end
-	StartLevel(level, level == 1 and Num(UnitXP("player")) == 0)
-end
-
--- Module runs: a run is clean when it starts at the module's first step and every step up to its end
--- is done (not skipped, not passed by the route). A clean run goes to the collector as a "split"
--- record (tools/routekit/observe.py builds the module times from them).
-local function Split(cur, prev)
-	if not rt then
-		return
-	end
-	local s = rt.saved
-	local sp = type(s.split) == "table" and s.split or nil
-	rt.ranges = rt.ranges or Fc.Ranges(rt)
-	local ranges = rt.ranges
-	local from = prev and prev.index
-	local to = cur and cur.index or #rt.steps + 1
-	-- Steps the route passed in this level section, and how many of them were done (in route order).
-	local lv = root and root.lvl
-	if type(lv) == "table" and from and to > from then
-		for j = from, to - 1 do
-			lv.n = (lv.n or 0) + 1
-			if rt:StepState(j) == "done" then
-				lv.d = (lv.d or 0) + 1
-			end
-		end
-	end
-	if sp and from and to > from then
-		for j = from, to - 1 do
-			if rt.steps[j] and rt.steps[j].module == sp.m and rt:StepState(j) ~= "done" then
-				sp.clean = false
-			end
-		end
-	end
-	if sp and cur and sp.m == cur.module then
-		return
-	end
-	local r = sp and ranges[sp.m]
-	if sp and r and to > r.last then
-		local C = ns.Collector
-		if sp.clean and C and C.RecordSplit then
-			C.RecordSplit(sp.m, sp.secs or 0, root and root.mode)
-		end
-		-- Every run from the module's first step past its last goes to the exchange, with the share of
-		-- its steps done (a clean run: 100).
-		if sp.full and C and C.RecordRun then
-			local done = 0
-			for j = r.first, r.last do
-				if rt:StepState(j) == "done" then
-					done = done + 1
-				end
-			end
-			local m = modules and modules[sp.m]
-			local version = m and Num(m.version) or 0
-			local inOrder = 100 * done / (r.last - r.first + 1)
-			local number = ns.Proto.ModuleNumber(sp.m)
-			C.RecordRun("m", number, version, sp.secs, sp.xp, inOrder, world.Level(), ModeOf(sp))
-			local St = ns.RunStats
-			if St and M.IsActive("stats") then
-				Guard.Call("stats", St.Module, number, sp.m, version, sp.secs, inOrder, ModeOf(sp), world.Level())
-			end
-		end
-	end
-	local first = cur and ranges[cur.module].first == cur.index
-	s.split = cur and { m = cur.module, secs = 0, xp = 0, guided = 0, clean = first, full = first or nil } or nil
-end
-
 -- Replanning job (Routes/Replan.lua): one slice of at most JOB_BUDGET per frame, nothing in a fight.
 local function Clock()
 	return debugprofilestop() / 1000
@@ -558,7 +393,6 @@ local function Evaluate()
 end
 
 local function QueueEvaluate()
-	Active()
 	if evalQueued or not rt then
 		return
 	end
@@ -590,7 +424,6 @@ end
 local function OnRuntime(event, ...)
 	Drive()
 	if event == "StepChanged" then
-		Split(...)
 		QueueBalance()
 	end
 	if event == "StepChanged" or event == "RouteRecalculated" then
@@ -599,7 +432,9 @@ local function OnRuntime(event, ...)
 	Fire(event, ...)
 end
 
--- Saved state: BraindeadForeverCharDB.route = { mode = "speed", speed = {...}, explorer = {...} }.
+-- Saved state: BraindeadForeverCharDB.route = { mode = "speed", speed = {...} }. Version 0.9 also kept
+-- the explorer route, the XP rate and the level section of the time forecast and the run times; they
+-- are dropped.
 local function Root()
 	if type(BraindeadForeverCharDB) ~= "table" then
 		BraindeadForeverCharDB = {}
@@ -607,7 +442,9 @@ local function Root()
 	if type(BraindeadForeverCharDB.route) ~= "table" then
 		BraindeadForeverCharDB.route = {}
 	end
-	return BraindeadForeverCharDB.route
+	local r = BraindeadForeverCharDB.route
+	r.explorer, r.rate, r.lvl = nil, nil, nil
+	return r
 end
 
 local function Build()
@@ -643,6 +480,7 @@ local function Build()
 		saved = { v = version, race = raceID, class = classID }
 		root[mode] = saved
 	end
+	saved.split, saved.dungeons = nil, nil -- module run and hidden dungeon hints of version 0.9
 	if v2 then
 		rt = RT2.New(steps, data.quests, world, saved, {
 			race = raceID,
@@ -768,22 +606,6 @@ function Route.Module(key)
 	return modules[key] or modules[key:match("^(.-)/[^/]*$") or ""]
 end
 
--- Key of the module with this module number (Proto.ModuleNumber), for run sections that carry only the
--- number (Routes/RunStats.lua takes them over from the run vault). Nil when the faction has none.
-local numbers, numbered
-function Route.ModuleKey(num)
-	if not modules then
-		return nil
-	end
-	if numbered ~= modules then
-		numbers, numbered = {}, modules
-		for key in pairs(modules) do
-			numbers[ns.Proto.ModuleNumber(key)] = key
-		end
-	end
-	return numbers[num]
-end
-
 function Route.Mode()
 	return root and root.mode or nil
 end
@@ -836,86 +658,6 @@ function Route.Choose(n, key)
 	return Call(rt and rt.Choose, rt, n, key) == true
 end
 
-function Route.SetMode(mode)
-	if not Route.MODES[mode] or not M.IsActive("route") then
-		return false
-	end
-	Root().mode = mode
-	Guard.Call("route", Build)
-	return rt ~= nil
-end
-
--- Time forecast (docs/ROUTE-RUNTIME.md §Time forecast) -------------------------------------------
-
--- { state, seconds, level, runs, plan, minRuns, nextLevel }: state "ready" | "collecting" | "done";
--- nextLevel = { state, seconds, perHour }. A part in state "collecting" has no numbers.
-function Route.Forecast()
-	if rt and rt.format2 then
-		return nil -- version 1 has no time forecast
-	end
-	return Call(function()
-		local out = Fc.Route(rt, rt.data.times, rt.saved.split)
-		local b = rt:Balance()
-		out.minRuns = Fc.MIN_RUNS
-		out.nextLevel = Fc.Level(root.rate, not b.stopped and b.toLevel or nil)
-		return out
-	end)
-end
-
--- Dungeon hint (owner wish 11, docs/ROUTE-RUNTIME.md §Dungeon hint) -------------------------------
-
--- Dungeons that fit now with givers on the way: list (Routes/Dungeon.lua), {} when none. In speed mode
--- only those the XP balance justifies. Call on StepChanged and XPBalance.
-function Route.DungeonHint()
-	if rt and rt.format2 then
-		return {} -- format 2 asks at the dungeon instead (Current().question)
-	end
-	return Call(function()
-		return ns.Dungeon.Hints(rt, rt.data, {
-			mode = root.mode,
-			level = world.Level(),
-			race = rt.race,
-			class = rt.class,
-			balance = rt:Balance(),
-			skipped = rt.saved.dungeons,
-		})
-	end) or {}
-end
-
--- Hardcore-safe mode (Routes/Hardcore.lua): danger of a step for the character, or nil. Only the quests
--- the step sends the player to (accept, complete) count; the elite mark comes from the client.
-local function IsElite(q)
-	if not api.IsEliteQuest then
-		return nil
-	end
-	local ok, elite = pcall(api.IsEliteQuest, q)
-	return ok and elite == true
-end
-
-function Route.Danger(info)
-	return Call(function()
-		local s = info and rt.steps[info.index]
-		if not s or s.key ~= info.key then
-			return nil
-		end
-		return ns.Hardcore.Check(ns.Hardcore.Quests(s.els, R.VERB), rt.quests, world.Level(), IsElite)
-	end)
-end
-
--- Hides a dungeon hint (or shows it again with show = true). The route does not change.
-function Route.SkipDungeon(id, show)
-	return Call(function()
-		id = tonumber(id)
-		if not (id and rt.data.dungeons and rt.data.dungeons[id]) then
-			return false
-		end
-		local s = rt.saved
-		s.dungeons = type(s.dungeons) == "table" and s.dungeons or {}
-		s.dungeons[id] = (not show) or nil
-		return true
-	end) == true
-end
-
 -- Prerequisites from player data (Welle 4, docs/ROUTE-RUNTIME.md) -------------------------------
 
 local function Store()
@@ -947,11 +689,6 @@ function Route.Observe(q, token, link, unlock, done, missing)
 		end
 		return true
 	end) == true
-end
-
--- A prerequisite message from another player (Collector/Exchange.lua, kind "p").
-function Route.ObserveFind(find)
-	return Route.Observe(find[2], find[1], find[3], tonumber(find[4]) == 1, P.Ids(find[5]), P.Ids(find[6]))
 end
 
 -- "known" | "observed" | "none" | "incomplete"; nil without a route.
@@ -1075,14 +812,6 @@ function Route.Offers(kind, id, set)
 	end)
 end
 
--- Danger of one quest for the character by the hardcore-safe rule (Routes/Hardcore.lua): elite mark of
--- the client or a quest level too far above; nil when none or without a route.
-function Route.QuestDanger(q)
-	return Call(function()
-		return ns.Hardcore.Check({ q }, rt.quests, world.Level(), IsElite)
-	end)
-end
-
 -- Open question of the replanning (docs/ROUTE-RUNTIME.md §Replanning), or nil:
 -- { kind = "over", id, gap, plan, level, drop } or { kind = "switch", id, plan, level, map, choice, options }.
 function Route.Offer()
@@ -1118,31 +847,6 @@ function Route.Earlier()
 	return Call(rt and rt.Earlier, rt) or {}
 end
 
--- Number of quests the route leaves out now (skipped by the player and their follow-ups), for the
--- player's statistics (Routes/RunStats.lua); nil without a route.
-function Route.Skipped()
-	return Call(function()
-		local n = 0
-		if rt.format2 then
-			for _, mark in pairs(rt.saved.marks) do
-				if mark == "s" then
-					n = n + 1
-				end
-			end
-			return n
-		end
-		for _ in pairs(rt:Blocked()) do
-			n = n + 1
-		end
-		return n
-	end)
-end
-
--- The current level section (read only): { l, full, secs, xp, guided, n, d }, nil before the login.
-function Route.LevelSection()
-	return root and root.lvl or nil
-end
-
 -- Last XP gain seen (for the probe check xp.kill).
 function Route.LastGain()
 	return Route.lastGain
@@ -1170,7 +874,6 @@ local function Init()
 		GetQuestObjectives = "C_QuestLog.GetQuestObjectives",
 		UnitPosition = "UnitPosition",
 		InCombatLockdown = "InCombatLockdown",
-		IsEliteQuest = "C_QuestLog.IsEliteQuest", -- Forever only (hardcore-safe mode)
 		UnitOnTaxi = "UnitOnTaxi",
 		GetTrainerType = "C_Trainer.GetTrainerType",
 		-- format 2
@@ -1228,7 +931,6 @@ local function TrackXP()
 		if gain > 0 then
 			Route.lastGain = { xp = gain, level = Num(UnitLevel("player")), at = GetTime() }
 		end
-		Active(math.max(0, gain))
 	end
 	lastXP, lastMax = xp, max
 end
@@ -1236,9 +938,7 @@ end
 local events = {
 	PLAYER_LOGIN = function()
 		lastXP, lastMax = Num(UnitXP("player")), Num(UnitXPMax("player"))
-		lastActive = GetTime() -- time offline is no play
 		Build()
-		ResumeLevel()
 	end,
 	PLAYER_LOGOUT = function()
 		-- Write the live table back into whatever BraindeadForeverCharDB holds now (Polestar trap, chapter 15).
@@ -1311,8 +1011,6 @@ local events = {
 	end,
 	PLAYER_LEVEL_UP = function(_, _, level)
 		levelSeen = Num(level)
-		Active() -- the seconds up to the level-up belong to the old level
-		LevelUp(levelSeen)
 		if rt then
 			rt:Recheck() -- played without the route meanwhile? (brain chapter 21 §6.1)
 		end
@@ -1427,7 +1125,6 @@ M.Define("route", {
 			"C_QuestLog.GetQuestObjectives",
 			"UnitPosition",
 			"InCombatLockdown",
-			"C_QuestLog.IsEliteQuest",
 			"UnitOnTaxi",
 			"C_Trainer.GetTrainerType",
 			"C_SpellBook.IsSpellKnown",

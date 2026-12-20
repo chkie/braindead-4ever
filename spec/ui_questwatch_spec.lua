@@ -167,14 +167,7 @@ describe("Blizzard's quest tracker", function()
 		assert.is_nil(_G.BraindeadForeverCharDB.watch.saved)
 	end)
 
-	it("changes nothing before the first start, without a route, or with unchanged", function()
-		local first = login({ setup = false })
-		assert.are.same({ 33, OTHER[1] }, wow.world.watches)
-		wow.advance(3) -- the first start opens
-		first.Setup.Closed() -- closed without a card: "With hints", then the option applies
-		wow.advance(1)
-		assert.is_nil(first.Route.Quests()[OTHER[1]])
-		assert.are.same({ 33, 783 }, sorted(wow.world.watches))
+	it("changes nothing without a route or with unchanged", function()
 		login({ saved = { ui = { tracker = "keep" } } })
 		assert.are.same({ 33, OTHER[1] }, wow.world.watches)
 		local ns = login({ race = 99 })

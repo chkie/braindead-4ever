@@ -152,7 +152,7 @@ local function play(step, opts)
 end
 
 describe("Route module", function()
-	it("gives all 56 combinations a route from their start module, in both modes", function()
+	it("gives all 56 combinations a route from their start module", function()
 		local n = 0
 		eachCombo(function(faction, race, class)
 			local ns = login({ faction = faction, race = race, class = class })
@@ -163,8 +163,7 @@ describe("Route module", function()
 			assert.is_table(cur, label)
 			assert.are.equal(1, cur.index, label)
 			assert.matches("%-speed%-start%-", cur.module, label)
-			assert.is_true(R.SetMode("explorer"), label)
-			assert.matches("%-explorer%-start%-", R.Current().module, label)
+			assert.is_nil(R.SetMode, "no explorer route since version 1")
 			n = n + 1
 		end)
 		assert.are.equal(56, n)
@@ -184,7 +183,7 @@ describe("Route module", function()
 		end)
 	end)
 
-	it("keeps marks, skipped quests, the mode and the undo list over /reload", function()
+	it("keeps marks, skipped quests and the undo list over /reload", function()
 		local ns = login()
 		local R = ns.Route
 		R.Check()
@@ -196,11 +195,26 @@ describe("Route module", function()
 		R = ns.Route
 		assert.are.equal(key, R.Current().key)
 		assert.are.same(blocked, R.Runtime():Blocked())
-		R.SetMode("explorer")
+		assert.are.equal("speed", R.Mode())
+	end)
+
+	it("drops the explorer route, time forecast and run times of version 0.9 from the saved state", function()
+		local ns = login()
+		local key = ns.Route.Current().key
+		local root = _G.BraindeadForeverCharDB.route
+		root.mode, root.explorer = "explorer", { v = 1 }
+		root.rate, root.lvl = { secs = 1 }, { l = 5 }
+		root.speed.split, root.speed.dungeons = { m = "x" }, { [63] = true }
 		ns = reload()
-		assert.are.equal("explorer", ns.Route.Mode())
-		ns.Route.SetMode("speed")
-		assert.are.equal(key, ns.Route.Current().key, "the speed progress is kept apart from explorer")
+		root = _G.BraindeadForeverCharDB.route
+		assert.are.equal("speed", ns.Route.Mode())
+		assert.are.equal(key, ns.Route.Current().key)
+		assert.is_nil(root.explorer)
+		assert.is_nil(root.rate)
+		assert.is_nil(root.lvl)
+		assert.is_nil(root.speed.split)
+		assert.is_nil(root.speed.dungeons)
+		assert.are.same({}, wow.errors)
 	end)
 
 	it("writes the progress back at logout when the client replaced the SavedVariables table", function()

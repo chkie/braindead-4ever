@@ -22,12 +22,8 @@ of the Ace3 libraries used as well as that of the covered work.
 -- SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Braindead4Ever-Ace3-Exception
 
 -- Collector/Collect.lua: the data collector. Records quests, experience, positions and discoveries
--- (objects, books, rare enemies, vignettes, flight masters) as text records in a ring buffer
--- (Store.lua) and offers discoveries to the in-game exchange (Exchange.lua). Run times of levels and
--- route modules (Routes/Guide.lua) go to the exchange as "s" messages and into the run vault (Runs.lua).
--- Flight legs and the seconds of flights without a stop go into the flight vault (Flights.lua); a
--- measured flight is offered to the exchange as an "h" message, the legs of a flight master's map are
--- relayed by the exchange.
+-- (objects, books, rare enemies, vignettes, flight masters, flights) as text records in a ring buffer
+-- (Store.lua) for the export, which serves bug reports and play tests. Nothing goes to other players.
 -- Patterns after Polestar Recorder (GPL-3.0), QuestieTrace (GPL-3.0) and JourneyTracker (MIT); own code.
 -- Anonymity: never the player's, realm, guild or chat names; player GUIDs are dropped; time inside a
 -- chunk is relative, the date only as a day number. The combat log is never registered (in Forever it
@@ -35,8 +31,7 @@ of the Ace3 libraries used as well as that of the covered work.
 -- Contributing data is part of the addon: the module is core and mandatory (no flag turns it off).
 local _, ns = ...
 local L = ns.L
-local U, Store, Migrate, Export, Proto, Runs = ns.Util, ns.Store, ns.Migrate, ns.Export, ns.Proto, ns.Runs
-local Flights = ns.Flights
+local U, Store, Migrate, Export = ns.Util, ns.Store, ns.Migrate, ns.Export
 local M, Guard = ns.Modules, ns.Guard
 local Num, Str, Ref, Pos, ParseGUID = U.Num, U.Str, U.Ref, U.Pos, U.ParseGUID
 
@@ -47,7 +42,6 @@ local C = {
 	POS_STEP = 50, -- minimum move between samples, hundredths of a percent of the map (about 15 yd)
 	SAVE_EVERY = 60, -- refresh of the open chunk: a /reload or crash loses at most a minute
 	OWN_BYTES = 2 * 1024 * 1024, -- own records
-	NET_BYTES = 1024 * 1024, -- finds received from other players (own data is never pushed out by them)
 	EXPORT_RAW_MAX = 1024 * 1024, -- raw bytes per export text; the rest comes with the next export
 	CODEC = "d", -- Deflate; "z" only after the probe check enc.zlib passed in the client
 	TAXI_LEGS_MAX = 20, -- legs of one trip; more is taken as a broken answer
@@ -61,7 +55,7 @@ C.STEPS = {
 	end,
 }
 
-local own, net -- Store instances: own records, received finds
+local own -- Store instance: own records
 local api = {} -- optional client functions, resolved at init
 local tickers = {}
 local detail, completion -- quest dialog contexts
@@ -90,18 +84,6 @@ local function Here(kind, ...)
 	return map, x, y
 end
 
-local function Offer(kind, ...)
-	local X = ns.Exchange
-	if X and X.Offer then
-		X.Offer(kind, ...)
-	end
-	-- The same find is the player's own discovery (explorer mode, Routes/Explore.lua).
-	local E = ns.Explore
-	if kind ~= "p" and kind ~= "t" and E and E.Own then
-		Guard.Call("explore", E.Own, kind, ...)
-	end
-end
-
 local function Call(fn, ...)
 	if not fn then
 		return
@@ -110,58 +92,6 @@ local function Call(fn, ...)
 	if ok then
 		return a, b
 	end
-end
-
--- Received finds from the exchange go into their own buffer.
-function C.RecordNet(kind, ...)
-	if net and net:IsOpen() then
-		return net:Write(nil, kind, ...)
-	end
-	return false
-end
-
--- A module of the route played from its first to its last step (Routes/Guide.lua): active seconds
--- and route mode. The pipeline builds the module times of the time forecast from these.
-function C.RecordSplit(module, seconds, mode)
-	Rec("split", nil, nil, nil, module, math.floor((seconds or 0) + 0.5), mode)
-end
-
--- One section of the character's run (Routes/Guide.lua): kind "l" (a level) or "m" (a route module),
--- section (level or Proto.ModuleNumber), module version, active seconds, XP, share of steps done in
--- route order (0..100), level at the end, mode letter (s, e, f). Token, race, class and day come from
--- here; nothing names the player. Recorded as own record "run", stored in the run vault and offered
--- to the exchange. False when the section is invalid or already recorded (never twice).
-function C.RecordRun(kind, section, version, seconds, xp, inOrder, level, mode)
-	local runs = C.runs
-	if not (own and runs) then
-		return false
-	end
-	local _, _, raceID = UnitRace("player")
-	local _, _, classID = UnitClass("player")
-	local fields = U.Pack(
-		C.runToken,
-		Num(raceID),
-		Num(classID),
-		mode,
-		kind,
-		section,
-		version or 0,
-		math.floor((seconds or 0) + 0.5),
-		math.max(0, math.floor((xp or 0) + 0.5)),
-		math.max(0, math.min(100, math.floor((inOrder or 0) + 0.5))),
-		level,
-		math.floor(GetServerTime() / 86400)
-	)
-	local msg = Proto.Format("s", unpack(fields, 1, fields.n))
-	if not (msg and runs:AddOwn(msg)) then
-		return false
-	end
-	Rec("run", nil, nil, nil, unpack(fields, 1, fields.n))
-	local X = ns.Exchange
-	if X and X.Offer then
-		X.Offer("s", unpack(fields, 1, fields.n))
-	end
-	return true
 end
 
 -- NPC name in the client language, once per NPC and session (Plan: NPC names come from the collectors).
@@ -288,15 +218,11 @@ local function Token(q)
 	return P and C.root and P.Token(C.root.install, q)
 end
 
--- Hands one observation to the route (own data counts at once) and offers it to other players when
--- it can help: the quest's prerequisites are open or someone named candidates for it.
-local function Observe(q, token, link, unlock, done, missing, share)
+-- Hands one observation to the route (own data counts at once).
+local function Observe(q, token, link, unlock, done, missing)
 	local Route = ns.Route
 	if Route and Route.Observe then
 		Route.Observe(q, token, link, unlock == 1, done, missing)
-	end
-	if share and Route and Route.Wants and Route.Wants(q) then
-		Offer("p", token, q, link, unlock, table.concat(done, "."), table.concat(missing, "."))
 	end
 end
 
@@ -327,8 +253,7 @@ local function Listed(greeting)
 			end
 			local done, missing = Checks(q, 0)
 			Rec("offer", map, x, y, q, token, table.concat(done, "."), table.concat(missing, "."))
-			-- A refutation helps every player; an offer without one stays local.
-			Observe(q, token, 0, 0, done, missing, #missing > 0)
+			Observe(q, token, 0, 0, done, missing)
 		end
 	end
 end
@@ -418,10 +343,7 @@ local function SeeRare(unit, src)
 		return
 	end
 	rareSeen[id] = true
-	local map, x, y = Here("rare", id, cls, Num((Call(UnitLevel, unit))), Str((Call(UnitName, unit))), src)
-	if map and x and y then
-		Offer("r", id, ns.Proto.CLASS_OF[cls], map, x, y)
-	end
+	Here("rare", id, cls, Num((Call(UnitLevel, unit))), Str((Call(UnitName, unit))), src)
 end
 
 -- Vermaechtnis (legacy) ranks of the adventure tree 1188, the way Blizzard_LegacySystemUtil.lua reads
@@ -479,20 +401,16 @@ local function Save()
 	end
 	if root ~= C.root then
 		for k, v in pairs(C.root) do
-			if root[k] == nil and k ~= "own" and k ~= "net" and k ~= "runs" and k ~= "flights" then
+			if root[k] == nil and k ~= "own" then
 				root[k] = v
 			end
 		end
 	end
 	root.own = own:Rebind(root.own)
-	root.net = net:Rebind(root.net)
-	root.runs = C.runs:Rebind(root.runs)
-	root.flights = C.flights:Rebind(root.flights)
 	own:Flush()
-	net:Flush()
 	BraindeadForeverCollectDB, C.root = root, root
 	if type(BraindeadForeverCharDB) ~= "table" then
-		BraindeadForeverCharDB = { id = C.charId, run = C.runToken }
+		BraindeadForeverCharDB = { id = C.charId }
 	end
 end
 C.Save = Save
@@ -513,9 +431,7 @@ local function Start()
 	if not own or own:IsOpen() then
 		return
 	end
-	local header = Header()
-	own:Open(header)
-	net:Open(header)
+	own:Open(Header())
 	Here("zone")
 	Rec("group", nil, nil, nil, Num(GetNumGroupMembers()) or 0)
 	QueueScan()
@@ -569,31 +485,17 @@ local function Init()
 		root.backup = { from = saved.schema, data = copy }
 	end
 	root.own = type(root.own) == "table" and root.own or {}
-	root.net = type(root.net) == "table" and root.net or {}
-	root.runs = type(root.runs) == "table" and root.runs or {}
-	root.flights = type(root.flights) == "table" and root.flights or {}
+	-- Received finds, run times and flight legs of the exchange (version 0.9) are gone with it.
+	root.net, root.runs, root.flights = nil, nil, nil
 	BraindeadForeverCollectDB, C.root = root, root
 
 	BraindeadForeverCharDB = type(BraindeadForeverCharDB) == "table" and BraindeadForeverCharDB or {}
 	BraindeadForeverCharDB.id = Str(BraindeadForeverCharDB.id) or U.NewId(10)
+	BraindeadForeverCharDB.run = nil -- run token of the exchange (version 0.9)
 	C.charId = BraindeadForeverCharDB.id
-	-- Run token: rolled once per character, from nothing else (the run vault and the exchange use it
-	-- only to keep one value per section and character).
-	local tok = Str(BraindeadForeverCharDB.run)
-	BraindeadForeverCharDB.run = tok and tok:match("^[0-9a-z][0-9a-z][0-9a-z][0-9a-z][0-9a-z][0-9a-z]$") or U.NewId(6)
-	C.runToken = BraindeadForeverCharDB.run
 
 	own = Store.New(root.own, GetTime, GetServerTime, { STORE_BYTES = C.OWN_BYTES })
-	net = Store.New(root.net, GetTime, GetServerTime, { STORE_BYTES = C.NET_BYTES })
-	C.own, C.net = own, net
-	C.runs = Runs.New(root.runs, {
-		clock = GetTime,
-		epoch = GetServerTime,
-		curve = function()
-			return ns.XP and ns.XP.TO_LEVEL
-		end,
-	})
-	C.flights = Flights.New(root.flights, { clock = GetTime })
+	C.own = own
 end
 
 -- Flight points of the trip to a slot of the open flight master: { from, stop, ..., to } as node IDs,
@@ -636,19 +538,6 @@ local function HookTaxi()
 	end
 	hooksecurefunc("TakeTaxiNode", Guard.Wrap("collector", OnTakeTaxi))
 	taxiHooked = true
-end
-
--- A landing after a flight without a stop: the seconds of that leg go into the flight vault and,
--- when they add something for others, to the exchange like a find (group, guild, channel).
-local function Flown(f, secs)
-	if f.hops ~= 1 or not f.from then
-		return
-	end
-	local msg, counted = C.flights:Own(f.from, f.to, secs, true)
-	local X = ns.Exchange
-	if msg and X and X.Offer then
-		X.Offer("h", f.from, f.to, counted)
-	end
 end
 
 local function Stop()
@@ -710,11 +599,8 @@ local events = {
 			table.concat(missing, ".")
 		)
 		active[q] = true
-		if map and x and y then
-			Offer("q", q, ctx.k or "n", ctx.id or 0, map, x, y)
-		end
 		if token then
-			Observe(q, token, link, unlock, done, missing, true)
+			Observe(q, token, link, unlock, done, missing)
 		end
 		QueueScan()
 	end,
@@ -735,9 +621,6 @@ local events = {
 			map, x, y = Pos()
 		end
 		Rec("turnin", map, x, y, q, ctx.k, ctx.id, Num(UnitLevel("player")), Num(xp), Num(money))
-		if map and x and y then
-			Offer("t", q, ctx.k or "n", ctx.id or 0, map, x, y)
-		end
 	end,
 	-- QUEST_REMOVED comes for turn-ins too. After 1 s the completion flag decides (chapter 06 §3).
 	QUEST_REMOVED = function(_, _, questID)
@@ -825,9 +708,6 @@ local events = {
 		local map, x, y = Pos()
 		for id in pairs(objs) do
 			Rec("object", map, x, y, id, list)
-			if map and x and y then
-				Offer("o", id, map, x, y)
-			end
 		end
 	end,
 
@@ -837,10 +717,7 @@ local events = {
 		if k ~= "o" then
 			return
 		end
-		local map, x, y = Here("book", id, Str((Call(api.ItemTextGetItem))))
-		if map and x and y then
-			Offer("b", id, map, x, y)
-		end
+		Here("book", id, Str((Call(api.ItemTextGetItem))))
 	end,
 
 	NAME_PLATE_UNIT_ADDED = function(_, _, unit)
@@ -874,9 +751,6 @@ local events = {
 		local vy = v and Num(v.y) and math.floor(v.y * 10000 + 0.5)
 		local pmap, px, py = Pos()
 		Rec("vignette", pmap, px, py, vid, k ~= "p" and k or nil, k ~= "p" and oid or nil, vx, vy)
-		if map and vx and vy then
-			Offer("v", vid, map, vx, vy)
-		end
 	end,
 
 	-- Flight master: Current/Reachable = surely discovered; Unreachable means "not discovered OR not
@@ -906,13 +780,9 @@ local events = {
 		end
 		table.sort(known)
 		taxiHere = here
-		C.flights:SeeNodes(known)
 		local knownText = table.concat(known, ";")
 		local k, npc = Ref("npc")
 		local map, x, y = Here("flightmaster", k == "c" and npc or nil, here, knownText)
-		if k == "c" and here and map and x and y then
-			Offer("f", npc, here, map, x, y)
-		end
 		-- Legs: the game routes every reachable point through direct legs (Blizzard_FlightMap draws
 		-- them with GetNumRoutes and TaxiGetNodeSlot). Read and recorded again only when the known
 		-- points changed since the last open at this point in the session.
@@ -932,11 +802,6 @@ local events = {
 			local text = table.concat(legs, ";")
 			if text ~= "" then
 				Rec("taxilegs", map, x, y, here, text)
-			end
-			-- Into the flight vault; the exchange relays the ones others may lack on the channel.
-			for _, leg in ipairs(legs) do
-				local a, b = leg:match("^(%d+)>(%d+)$")
-				C.flights:Own(tonumber(a), tonumber(b), 0, false)
 			end
 		end
 	end,
@@ -990,7 +855,6 @@ local events = {
 					if f then
 						local secs = math.floor(GetTime() - f.at + 0.5)
 						Here("land", f.to, secs)
-						Flown(f, secs)
 					else
 						Here("land")
 					end
@@ -1030,21 +894,15 @@ local events = {
 	end,
 }
 
--- Export text of the chunks not exported yet (all = everything still in the buffer), with the run
--- sections of the vault not exported yet under their own key "runs" and the received flight legs
--- under "flights" (messages as in Proto.lua; "flightsFrom" = seq of the first, so overlapping exports
--- count each message once). Returns text, ownLast, netLast, more, runsLast, flightsLast | nil, reason.
+-- Export text of the chunks not exported yet (all = everything still in the buffer).
+-- Returns text, ownLast, more | nil, reason.
 function C.BuildExport(all)
 	if not own then
 		return nil, L.EXPORT_OFF
 	end
 	own:Rotate()
-	net:Rotate()
 	local ownChunks, ownLast = own:Chunks(all and 0 or own.db.acked, C.EXPORT_RAW_MAX)
-	local netChunks, netLast = net:Chunks(all and 0 or net.db.acked, C.EXPORT_RAW_MAX / 2)
-	local runList, runsLast = C.runs:Since(all and 0 or C.runs.db.acked)
-	local flightList, flightsLast, flightsFrom = C.flights:Since(all and 0 or C.flights.db.acked)
-	if #ownChunks == 0 and #netChunks == 0 and #runList == 0 and #flightList == 0 then
+	if #ownChunks == 0 then
 		return nil, L.EXPORT_NOTHING
 	end
 	local payload = {
@@ -1053,17 +911,13 @@ function C.BuildExport(all)
 		install = C.root.install,
 		addon = ns.version,
 		own = ownChunks,
-		net = netChunks,
-		runs = runList,
-		flights = flightList,
-		flightsFrom = flightsFrom,
 	}
 	local text, err = Export.Build(payload, Export.GameCodec(C.CODEC))
 	if not text then
 		return nil, L.EXPORT_FAILED:format(err)
 	end
-	local more = #(own:Chunks(ownLast, 1)) > 0 or #(net:Chunks(netLast, 1)) > 0
-	return text, ownLast, netLast, more, runsLast, flightsLast
+	local more = #(own:Chunks(ownLast, 1)) > 0
+	return text, ownLast, more
 end
 
 function C.ShowExport(all)
@@ -1075,7 +929,7 @@ function C.ShowExport(all)
 		print(L.MSG_AFTER_COMBAT)
 		return
 	end
-	local text, ownLast, netLast, more, runsLast, flightsLast = C.BuildExport(all)
+	local text, ownLast, more = C.BuildExport(all)
 	if not text then
 		print(ownLast)
 		return
@@ -1084,9 +938,6 @@ function C.ShowExport(all)
 		hint = more and L.EXPORT_MORE or nil,
 		onCopy = function()
 			own:Ack(ownLast)
-			net:Ack(netLast)
-			C.runs:Ack(runsLast)
-			C.flights:Ack(flightsLast)
 		end,
 	})
 end

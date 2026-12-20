@@ -32,8 +32,7 @@ of the Ace3 libraries used as well as that of the covered work.
 --   * hand it in (GetQuestReward) only with no reward choice or exactly one, never with several and never
 --     when the quest costs money (Blizzard asks first),
 --   * in gossip and greeting lists choose only the line of such a quest, never another gossip option.
--- Never in a fight, never during a loading screen; Shift held at any step pauses the rest of the dialog;
--- in the hardcore-safe mode no quest the route warns about (UI/Connect.lua, Routes/Hardcore.lua).
+-- Never in a fight, never during a loading screen; Shift held at any step pauses the rest of the dialog.
 -- None of these calls needs a key press or is protected (brain chapter 11 §3.3, chapter 06 §5 and §6).
 -- The addon never closes, declines or hides a dialog: when the server ignores a call, the dialog stays as
 -- it was and the player goes on with mouse or gamepad (requirement A40). Each call runs at most once per
@@ -98,11 +97,6 @@ local function Try(call, q)
 	return true
 end
 
--- The hardcore-safe mode takes no quest the route warns about (elite, too far above).
-local function Safe(q)
-	return not (ns.Connect.Hardcore() and ns.Route.QuestDanger(q))
-end
-
 local function NoCost()
 	return (U.Num(GetQuestMoneyToGet()) or 0) <= 0
 end
@@ -127,7 +121,7 @@ function A.Gossip()
 	end
 	for _, info in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
 		local q = U.Num(info.questID)
-		if q and want.accept[q] and Safe(q) and Try("available", q) then
+		if q and want.accept[q] and Try("available", q) then
 			C_GossipInfo.SelectAvailableQuest(q)
 			return
 		end
@@ -153,7 +147,7 @@ function A.Greeting()
 	end
 	for i = 1, U.Num(GetNumAvailableQuests()) or 0 do
 		local q = U.Num((select(5, GetAvailableQuestInfo(i))))
-		if q and want.accept[q] and Safe(q) and Try("available", q) then
+		if q and want.accept[q] and Try("available", q) then
 			---@diagnostic disable-next-line: redundant-parameter
 			SelectAvailableQuest(i)
 			return
@@ -183,7 +177,7 @@ function A.Detail(startItem)
 	if QuestFlagsPVP() == true then
 		return -- Blizzard asks before a PvP quest
 	end
-	if want.accept[q] and Safe(q) and Try("accept", q) then
+	if want.accept[q] and Try("accept", q) then
 		AcceptQuest()
 	end
 end

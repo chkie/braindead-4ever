@@ -1,6 +1,6 @@
 # Testing the interface in the Retail client (design stage 2)
 
-Design stage 2 (concept §2.12): the addon runs in the Retail 12.1.5 test bed and every view of the approved design v2 is captured as a screenshot. The developer preview puts each window into each state of the design, also states the test bed cannot reach by itself (abandoned quest with follow-ups, optional dungeon, rumor, route falls short).
+Design stage 2 (concept §2.12): the addon runs in the Retail 12.1.5 test bed and every view of the approved design v2 is captured as a screenshot. The developer preview puts each window into each state of the design, also states the test bed cannot reach by itself (abandoned quest with follow-ups, route falls short).
 
 Last update: 2026-11-03
 
@@ -11,14 +11,14 @@ Last update: 2026-11-03
    - Windows: `C:\Program Files (x86)\World of Warcraft\_retail_\Interface\AddOns\Braindead4Ever\Braindead4Ever.toc`
    - macOS: `/Applications/World of Warcraft/_retail_/Interface/AddOns/Braindead4Ever/Braindead4Ever.toc`
 3. Start the game. In the character list open **AddOns**, make sure **Braindead 4ever** is ticked. `Braindead4Ever.toc` declares interface 120105, so "load out of date AddOns" is not needed.
-4. Log in. After two seconds the first start opens once per account. To see it again: `/bd4 setup`.
+4. Log in.
 5. After copying a new version: `/reload`.
 
 The live route in Retail uses Forever quest IDs and maps, so quest names may show as "Quest 783" and the arrow may rest. That is expected; the screenshots use the preview below.
 
 ## 2. One command per design state
 
-`/bd4 preview <state>`; `/bd4 preview off` returns to the live route. `/bd4 preview` alone lists the states. Every state starts from a clean window (Welle 5d): the usage hint, the skip dialog, the first start, rumor and riddle lines, a demo arrow and a demo size of the state before are gone.
+`/bd4 preview <state>`; `/bd4 preview off` returns to the live route. `/bd4 preview` alone lists the states. Every state starts from a clean window (Welle 5d): the skip dialog, a banner, a demo arrow and a demo size of the state before are gone.
 
 | Design view and state | Command | Look for |
 | --- | --- | --- |
@@ -27,15 +27,12 @@ The live route in Retail uses Forever quest IDs and maps, so quest names may sho
 | 1 Step done | `/bd4 preview done` (or click the check box) | check symbol, short glow inside the window, one sound, next step after about one second |
 | 1 Mini view | `/bd4 preview mini` (or the collapse button in the header) | only the current step, the button shows "+", no scroll bar below the window; the next state shows "−" again |
 | 1 In combat | `/bd4 preview combat`, better: attack a creature | window at 60 %, no glow or sound in the fight |
-| 1 Usage hint | `/bd4 preview help` | HelpTip "Right-click the window …" with "Got It" |
 | 1 Right-click menu | `/bd4 preview menu` (or right-click the window) | "Undo: checked off …" on top |
-| 1 Status line | `/bd4 preview status` | "New version available" at the bottom; the header band stays where it was in "normal" (the window grows downwards only) |
+| 1 Status line | `/bd4 preview status` | "Safe mode: only the core is running" at the bottom; the header band stays where it was in "normal" (the window grows downwards only) |
 | 1 Route falls short | `/bd4 preview reach` | gold note with Westfall, missing XP and enemies; never "?" |
 | 1 Skip with follow-ups | `/bd4 preview skip` | dialog listing the follow-up quests, "Skip" and "Cancel"; the arrow is hidden while the dialog is open |
 | 1 Quest abandoned | `/bd4 preview abandon` | the note and the marked step name the same quest ("Kobold Camp Cleanup"); fail symbol at the step, step text white with "3/8" in white, "Accept again" and "Skip with follow-ups" |
-| 1 Optional dungeon | `/bd4 preview dungeon` | gold tag with Blizzard's words for optional and dungeon and the level range 18–24 on the second next step; XP line at level 18 |
-| 1 XP line tooltip with forecast (Welle 5b) | `/bd4 preview forecast` (or hover the XP line) | "Level and time": planned level 3, "Your level: 5, 2 levels above the plan", gold "Time forecast" with route end, section against the median, next level with XP per hour |
-| 1 XP line tooltip without runs (Welle 5b) | `/bd4 preview collecting` | the same tooltip with "collecting data" instead of times |
+| 1 XP line tooltip (Welle 5b) | hover the XP line after `/bd4 preview normal` | "Level": the planned level at this step and "Your level: …" with the deviation from the plan |
 | 1 Over the plan (Welle 7) | `/bd4 preview over`, then "Adjust" | banner "You are 3 levels above the plan. Adjust the route?" with "Adjust" and "Keep route"; after "Adjust" the status line "2 quests left out: …" and no buttons |
 | 1 Switch point (Welle 7) | `/bd4 preview switch` | banner "Westfall fits your level better (planned from level 9). Go there next? About 25 min faster." with "Go there" and "Keep route" |
 | 1 Quests skipped earlier (Welle 7) | `/bd4 preview earlier` (or hover the XP line) | tooltip of the XP line with gold "7 quests skipped earlier:", five quest names and "and 2 more" |
@@ -48,16 +45,8 @@ The live route in Retail uses Forever quest IDs and maps, so quest names may sho
 | 2 Arrival | `/bd4 preview arrival` | check and "Reached destination", held ten seconds in the preview (one second live) |
 | 2 Colorblind | `/bd4 preview colorblind 5`, `colorblind 90`, `colorblind 170`; also Blizzard's settings, Accessibility, colorblind mode | blue, white, orange in full brightness (not dark green and gold) |
 | 2 Map | open the world map (M) and the minimap after `/bd4 preview normal`; minimap pins: settings, Arrow and Map | waypoint pin; quest symbols come with the live route in Forever |
-| 3 First start | `/bd4 preview setup` | one question, three cards whose texts start on one line, footer ending with "Closing picks “With hints”."; no usage hint over the window |
-| 4 Rumor | play style "With hints" (settings, Play style), then `/bd4 preview rumor` | "Rumor: Someone found something in …" with "Show location" |
-| 4 Riddle (hint level 1, Welle 5b) | play style "With hints", then `/bd4 preview riddle` | gold line "Hint: A book waits to be read in the south of …" above the current step, same look as the rumor line |
-| 4 Area (hint level 2, Welle 5b) | `/bd4 preview area`, then open the world map (M) | a round gold ring (not an oval) with a faint gold disc around your position, about 100 yards across; hover shows "Area" and "A book lies within the marked circle."; zoom in and out: the circle grows and shrinks with the map; clicks on the map still work inside it |
-| 5 Settings | `/bd4 preview settings` (or Esc, Options, AddOns, Braindead 4ever) | main page and the five sub pages; a usage hint still open waits until the settings close |
+| 5 Settings | `/bd4 preview settings` (or Esc, Options, AddOns, Braindead 4ever) | main page and the four sub pages |
 | 5 Automation switch | `/bd4 preview auto` | the settings open on the main page at "Automate route quests", the fifth option, unchecked by default; its tooltip is one sentence and names Shift |
-| 6 Your run, with comparison (Welle 8) | `/bd4 preview stats`; hover a row; click the tabs below the window | window "Your run" in Blizzard's frame, header "Level 12 • race • class", six summary values, table newest level on top with time, a bar in Blizzard's XP bar look and a white line at the class median, median and "faster than" in percent, XP per hour; level 12 says "running" in grey; row tooltip with active time, breaks, XP from quests, enemies and other, time fighting, moving, flying and other, quests, deaths, way of play and the class median; tabs "Sections" and "Best times"; tabs sit below the window like Blizzard's character window; Escape closes it |
-| 6 Your run, without comparison data | `/bd4 preview stats0` | "collecting" in the median column, no line on the bars, "collecting data" for XP per hour and the end of the route; nothing reads like a number that is not there |
-| 6 Review card at level 10 | `/bd4 preview recap10` | card "Review" in the middle: "Level 10 reached", race, class and way of play, active play time of levels 1 to 10 large, class median with the number of runs, "faster than" in percent, best time of the account marked "new, this character", XP per hour, quests, deaths, time by activity, a bar per level with the median line, legend, the check box "Show the review at level 10, 20 and 30", "All values" and "Close", "Braindead 4ever" in the footer; good to screenshot |
-| 6 Review card at level 30, too few runs | `/bd4 preview recap30` | the same card with "collecting data (6 of 10 runs)" and no "faster than" line; best time of another character (race and class named) |
 
 ## 3. Blizzard's quest tracker (Welle 5b, owner reading points 15 and 16)
 
@@ -85,17 +74,6 @@ In Retail the Forever quests are missing, so the live route cannot be checked th
 5. Skip a quest in the middle of a zone, then stand still a moment: the next steps may change their order (only when the way gets at least 5 % shorter); in a fight nothing changes until it ends. `/reload` keeps the order; undo of the skip brings the plan order back.
 6. Profiling: with `C_AddOnProfiler` (or `/bd4 probe run`) the route module stays under 0.1 ms per frame on average during steps 3 to 5.
 
-## 3b. Your run in the live game (Welle 8)
-
-Retail lacks the Forever quests, so these checks wait for the Forever client; steps 1 to 3 work in Retail too.
-
-1. `/bd4 stats`, the right-click menu "Your run" and the minimap button's right-click menu open the page; `/bd4 stats` again closes it. After a login nothing opens by itself.
-2. Start a fight, then type `/bd4 stats`: nothing opens until the fight ends, then the page comes.
-3. Walk, fight and take a flight for a while, then level up: the level's tooltip splits the time into fighting, moving, flying and other, and XP into quests, enemies and other. A flight path counts as flying; standing at a quest giver counts as other.
-4. Reach level 10 (or 20, 30) out of a fight: about three seconds after the level-up the review card opens once. Close it, `/reload`, change the zone: it does not come again. Reach the next of these levels inside a dungeon: the card waits until you leave it.
-5. Turn "Show the review at level 10, 20 and 30" off (on the card or settings, Display): the next of these levels brings no card.
-6. Profiling: with `C_AddOnProfiler` (or `/bd4 probe run`) the modules `stats` and `statspage` stay at 0 per frame while the page is closed; with the page open the first second costs most, then nothing.
-
 ## 4. Moving the windows (Welle 5c, owner readings 16 and 17)
 
 Start from the default: settings, Display, "Reset" (positions and size).
@@ -109,11 +87,10 @@ Start from the default: settings, Display, "Reset" (positions and size).
 7. In a fight: neither window moves, not by the header, not with Shift, not in Edit Mode. A drag that runs when the fight starts stops there and keeps the place.
 8. Edit Mode, drag bar 6 (MultiBar5) to the right edge left of the right bars, close Edit Mode: after "Reset" the window keeps a gap to it too.
 
-## 4a. Key bindings, TomTom, hardcore-safe mode (Welle 9)
+## 4a. Key bindings and TomTom (Welle 9)
 
-1. Blizzard settings, Keybindings: a section "Braindead 4ever" lists seven actions (guidance on/off, check off step, skip step, step back, step window on/off, mini view, your run), all unbound. Bind two of them, press them in and out of a fight: the same as the window's buttons, and no "action blocked" message.
+1. Blizzard settings, Keybindings: a section "Braindead 4ever" lists six actions (guidance on/off, check off step, skip step, step back, step window on/off, mini view), all unbound. Bind two of them, press them in and out of a fight: the same as the window's buttons, and no "action blocked" message.
 2. With TomTom installed (release gate T20): a TomTom waypoint stands on the current goal, without a TomTom chat line; it moves with the next step and goes on pause. Settings, Arrow and Map: "Hand the goal to TomTom" off removes it. Without TomTom the option is not there.
-3. Settings, Play style, "Hardcore-safe": "Always". A quest 3 or more levels above the character shows a gold "Careful: …" line under the step; no optional dungeon step.
 
 ## 4b. Optional automation (requirement A74)
 

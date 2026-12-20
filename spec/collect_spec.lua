@@ -276,7 +276,7 @@ describe("Collector", function()
 	end)
 
 	it("records the legs of the flight network, the chosen flight and its seconds", function()
-		local ns, own = start()
+		local _, own = start()
 		local FP = Enum.FlightPathState
 		wow.world.npc = { guid = "Creature-0-1465-0-2105-352-0000ABC127", name = "Dungar Longdrink" }
 		wow.world.taxi.nodes = {
@@ -301,13 +301,6 @@ describe("Collector", function()
 		assert.are.equal(2, #legs)
 		assert.are.equal("2>4;4>6;4>9", legs[2][7])
 
-		-- A flight with a stop says nothing about one leg: it offers nothing to the exchange (a flight
-		-- without a stop does, spec/flights_spec.lua).
-		local offered, offer = 0, ns.Exchange.Offer
-		ns.Exchange.Offer = function(...)
-			offered = offered + 1
-			return offer(...)
-		end
 		_G.TakeTaxiNode(3)
 		assert.are.equal(3, wow.world.taxi.taken) -- the hook does not replace the original
 		local f = ofKind(own, "flight")
@@ -322,8 +315,6 @@ describe("Collector", function()
 		local land = ofKind(own, "land")
 		assert.are.equal(1, #land)
 		assert.are.same({ "6", "120" }, { land[1][6], land[1][7] })
-		assert.are.equal(0, offered)
-		ns.Exchange.Offer = offer
 	end)
 
 	it("leaves out flights and legs it cannot name", function()
@@ -448,29 +439,45 @@ describe("Collector", function()
 	end)
 end)
 
-describe("Mandatory data contribution", function()
-	it("refuses /bd4 flag for the collector and the exchange", function()
+describe("Mandatory data recording", function()
+	it("refuses /bd4 flag for the collector", function()
 		start()
 		SlashCmdList.BRAINDEADFOREVER("flag collector off")
-		SlashCmdList.BRAINDEADFOREVER("flag exchange off")
 		assert.is_nil(BraindeadForeverDB.flags.collector)
-		assert.is_nil(BraindeadForeverDB.flags.exchange)
 		assert.matches("collector is part of the addon and cannot be turned off", wow.output(), 1, true)
 	end)
 
 	it("ignores a flag written into the SavedVariables by hand", function()
-		local ns = start({ saved = { flags = { collector = false, exchange = false, report = false } } })
+		local ns = start({ saved = { flags = { collector = false, report = false } } })
 		assert.are.equal("on", ns.Modules.state.collector)
-		assert.are.equal("on", ns.Modules.state.exchange)
 		assert.are.equal("off", ns.Modules.state.report)
 	end)
 
-	it("keeps sharing in a safe mode set by hand, but not in the automatic one", function()
+	it("keeps recording in a safe mode set by hand and in the automatic one", function()
 		local ns = start({ saved = { safeMode = true, autoSafe = false } })
-		assert.are.equal("on", ns.Modules.state.exchange)
-		ns = start({ saved = { safeMode = true, autoSafe = true, boot = { version = "dev", fails = 2 } } })
-		assert.are.equal("off", ns.Modules.state.exchange)
 		assert.are.equal("on", ns.Modules.state.collector)
+		ns = start({ saved = { safeMode = true, autoSafe = true, boot = { version = "dev", fails = 2 } } })
+		assert.are.equal("on", ns.Modules.state.collector)
+	end)
+
+	it("drops the received finds, run times and flight legs of version 0.9", function()
+		start({
+			collect = {
+				schema = 1,
+				install = "abcdefghijkl",
+				own = {},
+				net = { seq = 1, chunks = { "chunk" } },
+				runs = { list = { "s;1" } },
+				flights = { legs = {} },
+			},
+			char = { id = "abcdefghij", run = "abc123" },
+		})
+		assert.is_nil(BraindeadForeverCollectDB.net)
+		assert.is_nil(BraindeadForeverCollectDB.runs)
+		assert.is_nil(BraindeadForeverCollectDB.flights)
+		assert.are.equal("abcdefghijkl", BraindeadForeverCollectDB.install)
+		assert.is_nil(BraindeadForeverCharDB.run)
+		assert.are.equal("abcdefghij", BraindeadForeverCharDB.id)
 	end)
 end)
 

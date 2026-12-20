@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Design v2, view 1 "Schrittanzeige": every state of the approved design has a test here (normal,
--- origin tooltip, done, mini, combat, usage hint, right-click menu, status line, route falls short,
--- skip with follow-ups, quest abandoned, optional dungeon step, rumor line), plus check box and XP line.
+-- origin tooltip, done, mini, combat, right-click menu, status line, route falls short,
+-- skip with follow-ups, quest abandoned), plus check box and XP line.
 -- Real route data (human warrior, Elwynn Forest), UI stand-ins from spec/helpers/ui.lua.
 local wow = require("spec.helpers.wow")
 local S = require("spec.helpers.uisession")
@@ -237,53 +237,6 @@ describe("Step window", function()
 		end)
 	end)
 
-	describe("usage hint", function()
-		it("comes once per account as a HelpTip with “Got It”, never in combat", function()
-			local ns = S.login({ hint = false, combat = true })
-			ns.StepFrame.ShowHintOnce()
-			assert.are.same({}, wow.world.helptips)
-			S.combat(false)
-			assert.are.equal(1, #wow.world.helptips)
-			local info = wow.world.helptips[1].info
-			assert.are.equal("Right-click the window for skip, arrow, mini view and settings.", info.text)
-			assert.are.equal(4, info.buttonStyle) -- HelpTip.ButtonStyle.GotIt
-			info.onAcknowledgeCallback()
-			ns.StepFrame.ShowHintOnce()
-			assert.are.equal(1, #wow.world.helptips)
-		end)
-
-		-- Welle 5d, M13: the hint lay over Blizzard's settings (slider "Size") and on the first start.
-		it("waits while settings or the first start are open and comes back after (M13)", function()
-			local ns = S.login({ hint = false })
-			local W = frame(ns)
-			ns.StepFrame.ShowHintOnce()
-			assert.is_true(_G.HelpTip:IsShowing(W))
-			ns.Menu.OpenSettings()
-			assert.is_true(rawget(_G.SettingsPanel, "shown"))
-			assert.is_false(_G.HelpTip:IsShowing(W))
-			assert.is_nil(ns.UI.DB().hintsSeen.rightclick) -- hidden, not seen
-			_G.SettingsPanel:Hide()
-			assert.is_true(_G.HelpTip:IsShowing(W))
-			SlashCmdList.BRAINDEADFOREVER("setup")
-			assert.is_false(_G.HelpTip:IsShowing(W))
-			_G.BraindeadForeverSetupFrame:Hide()
-			assert.is_true(_G.HelpTip:IsShowing(W))
-			-- only "Got It" uses it up
-			local tip = wow.world.helptips[#wow.world.helptips]
-			assert.is_nil(tip.info.acknowledgeOnHide)
-			tip.info.onAcknowledgeCallback()
-			assert.is_true(ns.UI.DB().hintsSeen.rightclick)
-		end)
-
-		it("goes once into the status line when HelpTip is off (gamepad, help tips hidden)", function()
-			local ns = S.login({ hint = false })
-			wow.world.helptipResult = false
-			ns.StepFrame.ShowHintOnce()
-			assert.are.equal("Right-click the window for skip, arrow, mini view and settings.", frame(ns).status.text)
-			assert.is_true(ns.UI.DB().hintsSeen.rightclick)
-		end)
-	end)
-
 	describe("right-click menu", function()
 		it("lists the work steps with undo on top, disabled without an action", function()
 			local ns = S.login()
@@ -301,8 +254,6 @@ describe("Step window", function()
 				"Mini view",
 				"divider",
 				"Report a problem",
-				"Share data",
-				"Your run",
 				"Settings",
 				"Pause guidance",
 			}, texts)
@@ -349,13 +300,6 @@ describe("Step window", function()
 		it("names safe mode", function()
 			local ns = S.login({ saved = { safeMode = true } })
 			assert.are.equal("Safe mode: only the core is running", frame(ns).status.text)
-		end)
-
-		it("names a newer version", function()
-			local ns = S.login()
-			ns.newerVersion = "1.1.0"
-			ns.StepFrame.Refresh()
-			assert.are.equal("New version 1.1.0 available", frame(ns).status.text)
 		end)
 
 		it("names a module that turned off", function()
@@ -680,41 +624,6 @@ describe("Step window", function()
 			assert.is_nil(ns.Route.Pending())
 			assert.matches("skipped", frame(ns).status.text)
 		end)
-	end)
-
-	it("optional dungeon step carries the gold tag, the givers' quests, and skips like a step", function()
-		local ns = S.login()
-		local skipped
-		local first = ns.Route.Upcoming(1)[1].index
-		ns.Route.DungeonHint = function()
-			if skipped then
-				return {}
-			end
-			return {
-				{ id = 63, area = 1581, lo = 18, hi = 24, first = first, quests = { { q = 7, state = "take" } } },
-			}
-		end
-		ns.Route.SkipDungeon = function(id)
-			skipped = id
-			return true
-		end
-		ns.StepFrame.Invalidate()
-		ns.StepFrame.Refresh()
-		local W = frame(ns)
-		local row = W.next[2] -- behind the step where its giver is passed
-		assert.is_true(shown(row.tag))
-		assert.are.equal("Optional • Dungeon • Level 18–24", row.tag.text)
-		assert.are.equal("The Deadmines: accept “Kobold Camp Cleanup”", row.text.text)
-		assert.are.same({ 1, 0.82, 0 }, row.tag.textColor)
-		assert.are.equal(4, row.text.maxLines)
-		assert.are.equal(0.78, row.text.alpha)
-		assert.is_false(shown(W.next[1].tag))
-		assert.are.equal(3, #nextRows(ns)) -- it takes one of the three places
-		row.hit.scripts.OnMouseUp(row.hit, "RightButton")
-		assert.are.equal("Skip step", wow.menu.items[2].text)
-		wow.menu.items[2].fn()
-		assert.are.equal(63, skipped)
-		assert.is_false(shown(W.next[2].tag))
 	end)
 
 	it("origin tooltip says when the prerequisites of a step are still being collected", function()

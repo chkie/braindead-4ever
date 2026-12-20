@@ -2,21 +2,16 @@
 
 The logic behind the step window: which step is current, how the addon sees that a step is done, checking, skipping with follow-up quests, going back, undo, abandoned quests and the XP balance. The step window (Welle 5, `Braindead4Ever/UI/`) reads this interface only through the adapter `UI/Connect.lua`; this document is that interface.
 
-Status: built and tested offline (busted, Lua 5.1); not run in a client yet. Last update: 2026-11-01 (Welle 4: prerequisites from player data, explorer mode, dungeon hint, time forecast; Welle 5: window binding; Welle 5b: `Route.Quests`, riddle, area, forecast tooltip; Welle 7: replanning; Welle 9, 2026-11-03: hardcore-safe mode, `Route.TopLevel`; 2026-11-04: `Route.DialogQuests`, `Route.QuestDanger` for the optional automation; 2026-12-20: runtime for route data in format 2, §Format 2).
+Status: built and tested offline (busted, Lua 5.1); not run in a client yet. Last update: 2026-12-20 (Welle 4: prerequisites from player data; Welle 5: window binding; Welle 5b: `Route.Quests`; Welle 7: replanning; Welle 9, 2026-11-03: `Route.TopLevel`; 2026-11-04: `Route.DialogQuests` for the optional automation; 2026-12-20: runtime for route data in format 2, §Format 2; the explorer mode, the dungeon hint, the hardcore-safe mode, the time forecast and the run times are not part of version 1).
 
 | File | What it does |
 | --- | --- |
 | `Braindead4Ever/Routes/XP.lua` | Experience rules: Classic level table, kill XP (Forever rule for creatures below the character), quest XP by level difference, XP needed for a level, kills for a shortfall. Pure Lua; `tools/routekit/xp.py` computes the same (shared cases `tools/tests/fixtures/xp_cases.json`). |
 | `Braindead4Ever/Routes/Prereq.lua` | Prerequisites from player observations (Welle 4): the rule shared with `tools/routekit/prereq.py`. Pure Lua. |
-| `Braindead4Ever/Routes/Discover.lua` | Explorer mode rules (Welle 4): hint levels, riddle and rumor sentences, the area hint. Pure Lua. |
-| `Braindead4Ever/Routes/Dungeon.lua` | Dungeon hint (Welle 4). Pure Lua over the runtime and the compiled dungeon tables. |
-| `Braindead4Ever/Routes/Forecast.lua` | Time forecast (Welle 4). Pure Lua. |
-| `Braindead4Ever/Routes/Hardcore.lua` | Hardcore-safe mode (Welle 9): which quests of a step are too high or elite. Pure Lua. |
 | `Braindead4Ever/Routes/Runtime.lua` | The rules below. Pure Lua: the client state comes in through a world table, so the tests run the same code. |
 | `Braindead4Ever/Routes/Runtime2.lua` | The rules for route data in format 2 (§Format 2). Pure Lua with the same kind of world table. |
 | `Braindead4Ever/Routes/Replan.lua` | Replanning (Welle 7): over the plan, switch points with alternative modules, reorder in the block. Adds methods to the runtime; pure Lua. |
 | `Braindead4Ever/Routes/Guide.lua` | Module `route`: picks the route, feeds game events in, saves progress, offers `ns.Route`. |
-| `Braindead4Ever/Routes/Explore.lua` | Module `explore`: own finds, finds of other players, the catalog; offers `ns.Explore`. |
 
 ## Module `route`
 
@@ -32,7 +27,7 @@ Quest events come in bursts, so the module evaluates at most once per 0.1 s. Aft
 
 ```lua
 BraindeadForeverCharDB.route = {
-  mode = "speed",                      -- "speed" | "explorer"; each mode keeps its own progress
+  mode = "speed",                      -- the one mode
   speed = {
     v = 1, race = 1, class = 1,        -- a different race or class starts over
     anchor = "a-speed-start-elwynn/c33", -- current step key, "_end" after the last step
@@ -41,25 +36,16 @@ BraindeadForeverCharDB.route = {
     roots = { [questID] = "<key>" },   -- quests the player skipped, and from which step
     pending = nil,                     -- quest ID of an abandon question without answer
     undo = { ... },                    -- up to 20 snapshots of the fields above
-    split = { m = "<module>", secs = 0, clean = true, full = true, xp = 0, guided = 0 }, -- current module run
-    dungeons = { [instanceID] = true },                -- dungeon hints the player skipped
     earlier = { questID, ... },        -- Welle 7: quests the anchor rule passed though not done (route order)
     offers = { ["over:<key>"] = "y" | "n", ["switch:<key>"] = "y" | "n" }, -- replanning questions answered
     alts = { ["<module>"] = "<alternative module>" },  -- modules chosen at switch points
     orders = { ["<segment id>"] = "<step id>,<step id>,..." }, -- reordered blocks (§Replanning)
   },
-  rate = { secs = 0, xp = 0 },         -- own XP rate from active play, last 2 hours (time forecast)
-  lvl = { l = 5, full = true, secs = 0, xp = 0, guided = 0, n = 0, d = 0 }, -- current level section
 }
-BraindeadForeverCharDB.explore = { level = 0, style = "self", found = { ["rare:100"] = "1429;2700;8800" },
-                           asked = { ["treasure:3642"] = 3 } }
 BraindeadForeverDB.prereq = { obs = { [questID] = { [token] = "link;unlock;done;missing" } }, ref = { [questID] = "c1.c2" } }
-BraindeadForeverDB.explore = { heard = { ["rare:62"] = "1429;4231;6512;2" } }  -- map;x;y;reports (1 or 2)
 ```
 
-The player's statistics (Welle 8) live in `BraindeadForeverCharDB.stats` and `BraindeadForeverDB.stats` ([RUN-STATS.md](RUN-STATS.md)); the route hands them every gap of active play, each level-up with its level section and each module run (`Routes/RunStats.lua`).
-
-`BraindeadForeverDB.prereq` and `BraindeadForeverDB.explore` are account-wide: what other players reported is true for every character. Own finds and the hint level belong to the character.
+`BraindeadForeverDB.prereq` is account-wide. The fields `explorer`, `rate` and `lvl` of the route, `split` and `dungeons` of a mode and the tables `stats` and `explore` that version 0.9 saved are dropped at the login.
 
 A step key is `<module>/<step id>`; step IDs are chosen by the route author and never renumbered (docs/ROUTE-FORMAT.md). Quest state is never saved: it comes from the server each time.
 
@@ -110,24 +96,16 @@ A step is **done** when every counted element is done or the player checked it, 
 | `Route.AbandonPreview()` | follow-up quests of the quest an open abandon question is about, or nil |
 | `Route.LastAction()` | the action the next `Undo` takes back: `{ kind, key, quest }` with kind `check`, `skip`, `back`, `reaccept`, `skipquest`; `{ kind = "unknown" }` for undo entries saved before; nil without one |
 | `Route.Module(key)` | compiled module (read only) of a module key or a step key, for the "provisional" symbol and the origin tooltip |
-| `Route.Mode()`, `Route.SetMode(mode)` | `"speed"` or `"explorer"`; switching rebuilds the route |
+| `Route.Mode()` | `"speed"` |
 | `Route.RegisterCallback(event, owner, fn)`, `Route.UnregisterCallback(event, owner)` | `fn(owner, ...)`, one per owner and event |
 | `Route.LastGain()` | `{ xp, level, at }` of the last XP gain (probe check `xp.kill`) |
 | `Route.ChainState(questID)` | `"known"`, `"observed"`, `"none"` or `"incomplete"` (§Prerequisites from player data); nil without a route |
-| `Route.DungeonHint()` | list of dungeon hints (§Dungeon hint), `{}` when none |
-| `Route.SkipDungeon(instanceID, show?)` | hides a dungeon hint (`show = true` shows it again); the route does not change; true if done |
-| `Route.Forecast()` | time forecast (§Time forecast) |
 | `Route.Quests()` | set `{ [questID] = true }` of the route's quests without the skipped ones and their follow-up quests (Welle 5b, Blizzard's quest tracker) |
-| `Route.Observe(...)`, `Route.ObserveFind(find)`, `Route.Candidates(questID)`, `Route.Wants(questID)` | used by the collector and the exchange, not by the window |
+| `Route.Observe(...)`, `Route.Candidates(questID)`, `Route.Wants(questID)` | used by the collector, not by the window |
 | `Route.Offer()` | open replanning question (§Replanning), or nil |
 | `Route.AnswerOffer(yes)` | answers it: true takes it, false keeps the route; the question does not come again; true if answered |
 | `Route.Earlier()` | quest IDs the route passed on entry although they were neither done nor in the log, in route order; `{}` when none |
-| `Route.Skipped()` | Welle 8: number of quests the route leaves out now (skipped and their follow-ups), for "Your run" ([RUN-STATS.md](RUN-STATS.md)); nil without a route |
-| `Route.LevelSection()` | Welle 8: the current level section `{ l, full, secs, xp, guided, n, d }` (read only) |
-| `Route.ModuleKey(number)` | Welle 8: key of the module with this module number (`Proto.ModuleNumber`), nil when the faction has none |
-| `Route.Danger(info)` | hardcore-safe mode (§Hardcore-safe mode): `{ quest, elite = true }`, `{ quest, gap, level }` or nil |
 | `Route.DialogQuests()` | optional automation (`Braindead4Ever/UI/Auto.lua`): `{ accept = { [questID] = true }, turnin = { [questID] = true } }` of the current step and the next `Route.DIALOG_AHEAD` = 3 open steps, without skipped quests and their follow-up quests and without passed steps; nil without a route |
-| `Route.QuestDanger(questID)` | the hardcore-safe rule (§Hardcore-safe mode) for one quest: `{ quest, elite = true }`, `{ quest, gap, level }` or nil; the automation takes no such quest in the hardcore-safe mode |
 | `Route.TopLevel()` | highest level the route data reaches (top of the highest module band), nil without a route; the step window names it at the end of the route |
 | `Route.Runtime()` | the runtime object, for diagnostics and tests only |
 
@@ -179,112 +157,13 @@ Until these checks pass in the Forever client, every number of the balance is sh
 
 No source states prerequisites for most new Forever quests of levels 21 to 30 (Polestar 0 of 112). The compiled data lists every quest whose prerequisites are not secured as `unsure`; players fill the gaps while they play.
 
-**What the collector observes** (`Collector/Collect.lua`). At every quest accept: the quest turned in directly before at the same giver, at most 120 s earlier (`link`); whether that giver listed its offers before the turn-in without the quest (`unlock`); the quests turned in this session and the known candidates the player has done (`done`); known candidates he has not done (`missing`). When an NPC lists its offers (`GOSSIP_SHOW`, `QUEST_GREETING`), once per quest and session for quests that are `unsure` or have candidates: `done` and `missing`. Each observation carries a token, a hash of the random install ID and the quest: one player counts once per quest, two observations of different quests cannot be linked. Records `accept` (fields 13 to 17) and `offer` go into the export; the observation goes to the route at once and through the exchange (kind `p`, no position) to other players when the quest is `unsure` or has candidates.
+**What the collector observes** (`Collector/Collect.lua`). At every quest accept: the quest turned in directly before at the same giver, at most 120 s earlier (`link`); whether that giver listed its offers before the turn-in without the quest (`unlock`); the quests turned in this session and the known candidates the player has done (`done`); known candidates he has not done (`missing`). When an NPC lists its offers (`GOSSIP_SHOW`, `QUEST_GREETING`), once per quest and session for quests that are `unsure` or have candidates: `done` and `missing`. Each observation carries a token, a hash of the random install ID and the quest: one player counts once per quest, two observations of different quests cannot be linked. Records `accept` (fields 13 to 17) and `offer` go into the export; the observation goes to the route at once. Nothing goes to other players, so in the game only the own observations count; the exports bring the observations of many players together in `tools/routekit/prereq.py`.
 
 **Rule** (same in `Routes/Prereq.lua` and `tools/routekit/prereq.py`, cases in `tools/tests/fixtures/prereq_cases.json`; chosen values): candidate c is a prerequisite (`observed`) when no observer has c in `missing`, at least 2 observers link it, at least 1 saw the unlock and at least 3 have done it. A quest has none (`observed-none`) after at least 5 observers when no candidate done by at least max(3, half of the observers) is left unrefuted and no unrefuted candidate has 2 links. Measured with simulated runs (`tools/tests/test_own_data.py`): co-occurrence alone gave 69 wrong prerequisites, the link without the unlock 2, the full rule none.
 
 **Use in the route.** A confirmed result changes the route at once (`RouteRecalculated` with `prereq`): skipping a confirmed prerequisite skips the follow-up. Observed groups replace the groups of the sources; an observed "none" keeps a prerequisite a source states. `Route.ChainState(q)`: `known` (a source secures it), `observed`, `none` or `incomplete`.
 
 **Measured share for the new quests of levels 21 to 30** (113 quests, both factions): secured 37 before Welle 4, 42 with the ATT prerequisites, 111 to 113 after simulated runs of 12 players per faction (three seeds) without a wrong prerequisite. The simulation plays the prerequisites the sources state as truth; the real share comes with real players.
-
-## Explorer mode
-
-Interface `ns.Explore` (module `explore`, not core). Rules in `Routes/Discover.lua`.
-
-| Function | Returns |
-| --- | --- |
-| `Explore.Level()`, `Explore.SetLevel(n)` | hint level 0 to 3; default by route mode (speed 3, explorer 0) until the player sets one |
-| `Explore.Styles()` | `{ { key = "arrow", mode = "speed", level = 3 }, { key = "hints", mode = "explorer", level = 1 }, { key = "self", mode = "explorer", level = 0 } }`, the three cards of the first start |
-| `Explore.Style()`, `Explore.SetStyle(key)` | chosen style or nil (not asked yet); setting one sets route mode and level |
-| `Explore.List(uiMapID?)` | visible finds on one map or everywhere, sorted by key |
-| `Explore.Ask(key, 2 or 3)` | the player asks for the area or the point of one find he sees; false at level 0 |
-| `Explore.RegisterCallback("FindsChanged", owner, fn)`, `Explore.UnregisterCallback(event, owner)` | `fn(owner, key?)` after a new find, a level or style change, a request |
-
-Entry of `List`:
-
-```lua
-{
-  key = "rare:100", kind = "rare", id = 100,   -- kind: quest, treasure, book, rare, flightpath, place
-  map = 1429,                                  -- uiMapID
-  source = "data",                             -- "own" | "players" | "data" (catalog, ATT)
-  status = "unconfirmed",                      -- "own" | "confirmed" | "unconfirmed"
-  show = "riddle",                             -- "point" | "area" | "riddle" | "rumor"
-  points = { { 2760, 8840 } },                 -- show = "point": map coordinates, hundredths of a percent
-  area = { x = 2825, y = 8766, rx = 288, ry = 432 }, -- show = "area": ellipse that holds the point
-  text = "A rare creature roams in the south-west of Elwynn Forest.", -- riddle or rumor; nil without zone name
-  part = "sw",                                 -- riddle: part of the zone (n, ne, e, se, s, sw, w, nw, c)
-}
-```
-
-| Level | Own finds | Catalog | Finds of other players |
-| --- | --- | --- | --- |
-| 0 | point | hidden | hidden, also on request |
-| 1 | point | riddle (type, zone, part of the zone) | rumor (type and zone) |
-| 2 | point | area | area |
-| 3 | point | point | point |
-
-A request (`Ask`) raises one visible find to area or point. Nothing counts what remains. The area is a circle of 100 yards (map size from `C_Map.GetMapWorldSize`, else 3 % of the map) whose centre is moved by up to half the radius, so it holds the point without showing it. Sentences come only from `L.RIDDLE_<kind>`, `L.WHERE_<part>` and `L.RUMOR_<kind>` filled with the zone name from the client (`C_Map.GetMapInfo`) and the part of the zone from the coordinates; without a zone name there is no text.
-
-Sources: the catalog (`finds`, ATT, unbestätigt); own finds from the collector (quest givers of quests the data does not know, catalog treasures and books when looted, books read, rares, flight masters); finds of other players from the exchange. A second independent player confirms a find; a report on a catalog find confirms it and replaces its position. Looted objects the catalog does not know are no discovery (ore and herbs cannot be told apart yet); no source feeds `place` yet.
-
-## Dungeon hint
-
-`Route.DungeonHint()` returns a list, sorted by the step where the first quest is picked up:
-
-```lua
-{
-  id = 63, area = 1581,                  -- instance ID; area ID for the name (C_Map.GetAreaInfo)
-  min = 10, lo = 15, hi = 24,            -- instance minimum level and the band of the hint
-  entrance = { 1436, 1539.7, -11327.3 }, -- uiMapID, world west, north; nil if unknown
-  quests = {
-    { q = 166, level = 22, xp = 3975, map = 1436, wx = 1045, wy = -10509,
-      state = "take",                    -- "take" (giver on the way) | "log" (already in the log)
-      step = "a-explorer-core-01-1436/t109", yards = 0 },  -- route step that passes the giver closest
-  },
-  first = 170,                           -- step index of the first pickup
-  gain = 3975, need = 0, balance = -3975, justified = false,
-}
-```
-
-**Rules.** A dungeon is suggested when the character's level lies in `lo..hi` and at least one of its quests can be taken on the way: the giver is within 1200 yards of a goto point of the route (same continent, `maps` table) from the current step on while the planned level stays in the band, the character has the quest's minimum level, race and class fit, and its prerequisites are handed in or handed in by the route before that step. Measured against the route data: givers on the route lie within 310 yards, capitals next to a route 306 to 1084 yards away (Thunder Bluff, Orgrimmar, Undercity), Stormwind from Westfall 1443 yards and more. Quests in the log count, handed-in ones not. The hint is optional: `Route.SkipDungeon(id)` hides it and changes nothing else.
-
-**Speed mode.** Only when the XP balance justifies it. `need` = XP the route lacks up to the next zone (`Balance().zone.shortfall`); `gain` = quest XP of the listed quests (Forever rule already in the data: the part above a normal quest of the same level is halved; then the Classic reduction by level difference); `balance` = min(gain, need) − max(0, gain − need). Shown when balance > 0. Explorer mode shows every fitting dungeon. Kill XP inside the dungeon (+20 % in Forever) is not counted.
-
-Known data limits: the Deadmines quests at Sentinel Hill need the Defias chain (155) and the Orgrimmar quests of Ragefire Chasm need 5727; no route takes these chains, so the hint names them only after the player did them.
-
-## Hardcore-safe mode
-
-Welle 9 (requirement A18). Setting "Hardcore-safe" on the page "Play style": on Hardcore realms (default, `C_GameRules.IsHardcoreActive`), always, never. It uses only data that exists and invents no danger values:
-
-- **Level gap:** for the quests the current step sends the player to (accept, complete; not the turn-in), the quest level of the route data (`quests`, 0 = unknown, never a warning) against the character's level. More than `Hardcore.GAP` = 2 levels above warns ("Careful: quest 3 levels above you"). The 2 is a chosen value, not measured: Blizzard colors a quest orange from 3 levels above the player and red from 5 (`DifficultyUtil.GetRelativeDifficultyColor`, wow-ui-source forever).
-- **Elite:** a quest the client marks elite (`C_QuestLog.IsEliteQuest`, Forever only) warns ("Careful: elite quest") before the level. The routes hold no quest that Polestar types as elite or group, dungeon, raid or PvP (`type` in `data/facts`, checked in `spec/route_hardcore_spec.lua`: 0 of 959 route quests on 2026-11-03), so this catches what the data missed.
-- **Dungeon hint:** the optional dungeon step does not show.
-
-The warning is a gold line under the step, also in the mini view; the route itself does not change (skipping stays the player's choice).
-
-## Time forecast
-
-`Route.Forecast()`:
-
-```lua
-{
-  state = "ready",        -- "ready" | "collecting" | "done" (route finished)
-  seconds = 41200,        -- to the end of the route; only when ready
-  level = 30,             -- planned level at the end of the route
-  runs = 7,               -- fewest real runs among the modules ahead
-  plan = { module = "a-speed-core-01-1436", delta = 240 },  -- delta > 0: ahead of the median
-  minRuns = 5,
-  nextLevel = { state = "ready", seconds = 1800, perHour = 12000 },  -- own XP rate
-}
-```
-
-**Route part.** From the median of real module runs (compiled `times`, built by `tools/routekit/observe.py` from `split` records). Every module ahead needs at least 5 runs, else `state = "collecting"` and no numbers: show `L.STATUS_COLLECTING`. The current module counts with the share of its steps still ahead. `plan` compares a clean run of the current module with the median.
-
-**Level part.** Time to the next level from the player's own XP per second of active play (at least 10 minutes, the last 2 hours weigh). Until then `nextLevel.state = "collecting"`.
-
-**Measuring.** Active play: the time between two game events the route module handles, each gap counted up to 5 minutes. A module run is clean when it starts at the module's first step and every step up to its end is done (not skipped, not passed by the route); a clean run goes to the collector as `split` (module, seconds, mode). All thresholds are chosen values.
-
-**Run sections for the exchange** ([RUN-TIMES.md](RUN-TIMES.md)). Every module run from its first step past its last goes to the collector as a run section (`Collector.RecordRun`, kind `m`) with the share of its steps done; every level from one level-up to the next as kind `l`, with the share of the steps the route passed in that level that were done. `full` marks a run that started at the module's first step or a level that started at a level-up (or at level 1 without XP); only those count. `guided` holds the active seconds with the route, the step window on and no guidance pause; under half of the section's seconds the section counts as free play (mode `f`).
 
 ## Replanning (Welle 7)
 
@@ -338,19 +217,12 @@ The windows (`Braindead4Ever/UI/`) read the logic only through the adapter `UI/C
 | `Route.Pending`, `AbandonPreview`, `ResolveAbandon` | abandoned quest: fail symbol and the two buttons |
 | `Route.Module` | clock symbol for provisional sections and its tooltip |
 | step info `chain = "incomplete"` | a line "Follow-up quests: collecting data" in the step's origin tooltip |
-| `Route.DungeonHint`, `SkipDungeon` | the first hint as an optional step among the next steps, behind the step where its first giver is passed; right-click skips it; none in the hardcore-safe mode |
-| `Route.Danger` | hardcore-safe mode: gold warning line under the current step |
 | `Route.TopLevel` | status line at the end of the route: "Routes from level 30 on follow with updates" while the data ends below the level cap |
-| `Explore.Styles`, `SetStyle`, `Level`, `SetLevel` | first start and settings page "Play style"; style and hint level are kept account-wide on the settings page and handed to `ns.Explore` at login and on every change |
-| `Explore.List`, `FindsChanged` | a new rumor (`show = "rumor"`) once in the step window with "Show location"; finds with `show = "point"` on the world map (own finds with the check) |
-| `Explore.Ask(key, 3)` | "Show location": waypoint pin and arrow goal for this one find |
-| `Route.Forecast`, step info `lv`, `Balance().level` | tooltip of the XP line (Welle 5b): planned level at this step and the character's deviation, then route end, the section against the median and the next level; "collecting data" while a part has too few runs |
+| step info `lv`, `Balance().level` | tooltip of the XP line (Welle 5b): planned level at this step and the character's deviation |
 | `Route.Quests` | option "Blizzard's quest tracker" (Welle 5b): with "only quests of the route" the tracker follows the route's quests in the log |
 | `Route.Offer`, `AnswerOffer`, `OfferChanged` | Welle 7: the replanning question as a banner with two buttons ("Adjust" or "Go there", "Keep route"); no new question in a fight; after "Adjust" the status line counts the quests left out |
 | `Route.Earlier` | Welle 7: "N quests skipped earlier" with the first five names in the tooltip of the XP line |
-| `Route.DialogQuests`, `Route.QuestDanger` | optional automation (requirement A74): which quests a dialog may accept and hand in, and which the hardcore-safe mode leaves to the player |
-
-Since Welle 5b also: `show = "riddle"` of the player's zone as the line "Hint: …" in the step window (one at a time, the next after a completed step) and `show = "area"` as a circle on the world map with the tooltip "Area".
+| `Route.DialogQuests` | optional automation (requirement A74): which quests a dialog may accept and hand in |
 
 ## Format 2
 

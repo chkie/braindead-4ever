@@ -502,10 +502,10 @@ function ST.Duration(seconds)
 	return L.TIME_HM:format(math.floor(m / 60), m % 60)
 end
 
--- Tooltip of the XP line (Welle 5b, owner guideline 7 and wish 13): planned level of this step against
--- the character's level, then the time forecast. Values only from data; a part without enough real runs
--- says "collecting data". Returns title and a list of { text, gold } lines.
-function ST.XPTip(info, b, f, earlier)
+-- Tooltip of the XP line (Welle 5b, owner guideline 7): planned level of this step against the
+-- character's level, then the quests the route passed on entry. Returns title and a list of
+-- { text, gold } lines.
+function ST.XPTip(info, b, earlier)
 	local lines = {}
 	local function add(text, gold)
 		lines[#lines + 1] = { text = text, gold = gold }
@@ -533,27 +533,6 @@ function ST.XPTip(info, b, f, earlier)
 		end
 		if skipped > ST.EARLIER_SHOWN then
 			add(L.TT_MORE:format(skipped - ST.EARLIER_SHOWN))
-		end
-	end
-	if f and f.state ~= "done" then
-		add(L.TT_FORECAST, true)
-		if f.state == "ready" and f.seconds then
-			local dur = ST.Duration(f.seconds)
-			add(f.level and L.TT_ROUTE_END:format(f.level, dur) or L.TT_ROUTE_END_WAIT:format(dur))
-			local delta = f.plan and f.plan.delta
-			if delta and math.abs(delta) >= 60 then
-				add((delta > 0 and L.TT_AHEAD or L.TT_BEHIND):format(ST.Duration(math.abs(delta))))
-			end
-		else
-			add(L.TT_ROUTE_END_WAIT:format(L.STATUS_COLLECTING))
-		end
-		local n = f.nextLevel
-		if n and level and b and not b.stopped then
-			if n.state == "ready" and n.seconds then
-				add(L.TT_NEXT_LEVEL:format(level + 1, ST.Duration(n.seconds), ns.Theme.Number(n.perHour or 0)))
-			else
-				add(L.TT_NEXT_LEVEL_WAIT:format(level + 1, L.STATUS_COLLECTING))
-			end
 		end
 	end
 	return L.TT_XP_TITLE, lines

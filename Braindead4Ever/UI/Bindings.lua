@@ -23,7 +23,7 @@ of the Ace3 libraries used as well as that of the covered work.
 
 -- UI/Bindings.lua: module "bindings", the key bindings of Bindings.xml (concept §2.7, design rules B5
 -- and E9, requirement A57): guidance on and off, check off, skip, previous step, step window on and off,
--- mini view, the page "Your run" (UI/StatsPage.lua). Unbound by default. The names for Blizzard's key binding page are set when the file loads,
+-- mini view. Unbound by default. The names for Blizzard's key binding page are set when the file loads,
 -- so they show even while the module is off. A key does nothing a click on the window would not do, and
 -- in a fight it goes through the same entry points (UI/StepFrame.lua, UI.OutOfCombat for what may be
 -- protected), so the combat rule holds (spec/ui_combat_spec.lua).
@@ -33,7 +33,7 @@ local M, Guard = ns.Modules, ns.Guard
 
 local B = {
 	-- Binding name suffix (Bindings.xml: BRAINDEADFOREVER_<ACTION>) in the order of the key binding page.
-	ACTIONS = { "TOGGLE", "CHECK", "SKIP", "BACK", "WINDOW", "MINI", "STATS" },
+	ACTIONS = { "TOGGLE", "CHECK", "SKIP", "BACK", "WINDOW", "MINI" },
 }
 ns.Bindings = B
 
@@ -67,19 +67,15 @@ local RUN = {
 	MINI = function(sf)
 		return sf and sf.SetMini(not UI.DB().mini)
 	end,
-	STATS = function() -- opens and closes like /bd4 stats; never in a fight (it waits)
-		local page = M.IsActive("statspage") and ns.StatsPage
-		return page and page.Toggle()
-	end,
 }
 
--- One key press. While the guidance pauses, only the keys that resume it and that open the page work.
+-- One key press. While the guidance pauses, only the key that resumes it works.
 function B.Run(action)
 	local fn = RUN[action]
 	if not fn or not M.IsActive("bindings") then
 		return false
 	end
-	if UI.Paused() and action ~= "TOGGLE" and action ~= "STATS" then
+	if UI.Paused() and action ~= "TOGGLE" then
 		return false
 	end
 	Guard.Call("bindings", fn, Window())

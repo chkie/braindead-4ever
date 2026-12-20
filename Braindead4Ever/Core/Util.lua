@@ -21,7 +21,7 @@ of the Ace3 libraries used as well as that of the covered work.
 ]]
 -- SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Braindead4Ever-Ace3-Exception
 
--- Core/Util.lua: small helpers shared by the collector, the exchange, the report and the probe.
+-- Core/Util.lua: small helpers shared by the collector, the report and the probe.
 -- Golden rule (JourneyProbe, Questie): every value that comes from the game goes through Num/Str
 -- BEFORE it is compared, concatenated, indexed or used in math, because it may be a secret value.
 local _, ns = ...

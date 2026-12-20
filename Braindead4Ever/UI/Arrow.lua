@@ -161,7 +161,7 @@ end
 -- target: { map, wx, wy } from Nav.Target, or nil; info names the goal.
 local function SetTargetNow(t, info)
 	if A.extra then
-		t = A.extra -- a revealed find (rumor "show location") leads until it is reached
+		t = A.extra -- a goal that is not a route step leads until it is reached
 	end
 	if t and target and t.map == target.map and t.wx == target.wx and t.wy == target.wy then
 		return
@@ -185,7 +185,7 @@ local function SetTargetNow(t, info)
 	A.Apply()
 end
 
--- A target that is not a route step (revealed find); cleared on arrival.
+-- A target that is not a route step (developer preview); cleared on arrival.
 function A.SetExtra(t)
 	A.extra = t
 	target = nil
