@@ -148,6 +148,7 @@ local function Build()
 		Check(auto, "autoFly", L.OPT_AUTOFLY, L.TIP_AUTOFLY)
 		Check(auto, "autoVendor", L.OPT_AUTOVENDOR, L.TIP_AUTOVENDOR)
 		Check(auto, "autoHome", L.OPT_AUTOHOME, L.TIP_AUTOHOME)
+		Check(auto, "autoBank", L.OPT_AUTOBANK, L.TIP_AUTOBANK)
 	end
 
 	-- Display

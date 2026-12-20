@@ -1666,6 +1666,8 @@ end
 --     element, else the step's `target` NPCs; without either, any merchant.
 --   home: { area = areaID, npcs = { [npc] = true } or nil } for the open `sethome` element of the current step
 --     or a companion (only while the hearthstone of that step is not set).
+--   bank: { what = 1 take or 2 put, items = { itemID, ... }, key = step key } for the open `bank` element of the
+--     current step or a companion (a bank step stays current until its items are where it wants them).
 function RT:Services()
 	local out = {}
 	local cur = self.cur
@@ -1710,6 +1712,8 @@ function RT:Services()
 				end
 			elseif v == V.SETHOME and not back[k] and el.area and not out.home and not self:Done(s, el) then
 				out.home = { area = el.area, npcs = targets(s) }
+			elseif v == V.BANK and not back[k] and not out.bank and not self:Done(s, el) then
+				out.bank = { what = el[2], items = copy(el[3]), key = s.key }
 			end
 		end
 	end

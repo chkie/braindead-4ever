@@ -370,6 +370,12 @@ L.OPT_AUTOVENDOR = "Sell junk and repair"
 L.TIP_AUTOVENDOR =
 	"At the merchant of a merchant step, sells your grey items and repairs your gear; hold Shift to stop it."
 L.OPT_AUTOHOME = "Set the hearthstone"
+L.OPT_AUTOBANK = "Store and take bank items"
+L.TIP_AUTOBANK = "At the bank during a bank step, moves exactly that step's items in or out; hold Shift to stop it."
+L.MSG_BANK_PUT = "%s: stored in the bank: %s."
+L.MSG_BANK_TAKE = "%s: taken from the bank: %s."
+L.MSG_BANK_ROOM = "%s: not enough free slots, nothing moved: %s."
+L.MSG_BANK_MISSING = "%s: not in the bank: %s."
 L.TIP_AUTOHOME =
 	"At the innkeeper of a hearthstone step, picks the hearthstone line and confirms the new home; hold Shift to stop it."
 L.OPT_TEXTSIZE = "Follow Blizzard text size"

@@ -50,7 +50,14 @@ of the Ace3 libraries used as well as that of the covered work.
 -- CONFIRM_BINDER confirms as Blizzard's dialog does (C_PlayerInteractionManager.ConfirmationInteraction and
 -- ClearInteraction, GameDialogDefs.lua, Forever 1.60.1), only when the dialog names the step's area; Blizzard's
 -- dialog then hides itself.
--- None of these calls needs a key press or is protected (brain chapter 11 §3.3, chapter 06 §5, §6 and §9).
+-- Bank (`autoBank`): when the player opens the bank while a bank step is current (Route.Services), it moves
+-- exactly the step's items, from the bags into the character bank or from the character bank into the bags, one
+-- stack every BANK_TICK seconds with C_Container.UseContainerItem as Blizzard's right click does
+-- (Mainline/ContainerFrame.lua, Mainline/BankFrameTemplates.lua, Forever 1.60.1). It counts the free slots first:
+-- without room for all stacks of the element it moves none and says so. Each item once per visit; one chat line
+-- says what moved and one what did not.
+-- None of these calls needs a key press or is protected (brain chapter 11 §3.3, chapter 06 §5, §6 and §9); for
+-- the bank the owner saw items move without a key press in Forever (20.12.2026), the game test confirms it.
 -- The addon never closes, declines or hides a dialog: when the server ignores a call, the dialog stays as
 -- it was and the player goes on with mouse or gamepad (requirement A40). Each call runs at most once per
 -- quest within RETRY seconds, so repeated dialog events cannot loop. A blocked action right after an own
@@ -64,6 +71,9 @@ local A = {
 	QUIET = 10, -- seconds without a dialog event that end a dialog (chosen value)
 	FLY_DELAY = 0.2, -- seconds after TAXIMAP_OPENED (chosen value): the route has taken the map's events by then
 	BINDER_ICON = "Interface\\GossipFrame\\BinderGossipIcon",
+	BANK_DELAY = 0.3, -- seconds after BANKFRAME_OPENED before the first move (chosen value)
+	BANK_TICK = 0.2, -- seconds between two moves, so the server locks and frees each stack (chosen value)
+	BAGS = { 0, 1, 2, 3, 4 }, -- Enum.BagIndex Backpack to Bag_4 (BagIndexConstants, Forever)
 }
 ns.Auto = A
 
@@ -77,6 +87,8 @@ local taxiOpen = false -- between TAXIMAP_OPENED and TAXIMAP_CLOSED
 local taxiSeq = 0 -- counts map openings, so a delayed check of an earlier opening does nothing
 local merchant = { open = false, act = false, repaired = false } -- the open merchant visit
 local binderIcon -- fileID of Blizzard's innkeeper symbol, false when the client cannot tell
+-- the open bank visit: seq counts openings, done holds the items handled in this visit
+local bank = { open = false, seq = 0, done = {}, queue = {}, moved = {}, room = {}, missing = {} }
 
 local function EndDialog()
 	open.gossip, open.quest, paused, last = false, false, false, nil
@@ -394,6 +406,214 @@ function A.TaxiOpened()
 	)
 end
 
+-- Bank -----------------------------------------------------------------------------------------------------
+
+local function BankBags()
+	local out = {}
+	for _, tab in ipairs(C_Bank.FetchPurchasedBankTabData(Enum.BankType.Character) or {}) do
+		local id = U.Num(tab.ID)
+		if id then
+			out[#out + 1] = id
+		end
+	end
+	return out
+end
+
+-- { { bag, slot, itemID }, ... } of the wanted items in the containers, and the set of items found.
+local function Stacks(bags, want)
+	local out, found = {}, {}
+	for _, bag in ipairs(bags) do
+		for slot = 1, U.Num(C_Container.GetContainerNumSlots(bag)) or 0 do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			local item = info and U.Num(info.itemID)
+			if item and want[item] then
+				out[#out + 1] = { bag, slot, item }
+				found[item] = true
+			end
+		end
+	end
+	return out, found
+end
+
+-- Free slots for any item (bag family 0) in the containers.
+local function Free(bags)
+	local n = 0
+	for _, bag in ipairs(bags) do
+		local free, family = C_Container.GetContainerNumFreeSlots(bag)
+		if (U.Num(family) or 0) == 0 then
+			n = n + (U.Num(free) or 0)
+		end
+	end
+	return n
+end
+
+local function Names(set)
+	local list = {}
+	for item in pairs(set) do
+		list[#list + 1] = item
+	end
+	table.sort(list)
+	for i, item in ipairs(list) do
+		list[i] = ns.StepText.Item(item)
+	end
+	return table.concat(list, ", ")
+end
+
+-- One line for what moved, one for what did not; once per plan.
+local function BankReport()
+	if bank.reported then
+		return
+	end
+	bank.reported = true
+	if next(bank.moved) then
+		print((bank.what == 1 and L.MSG_BANK_TAKE or L.MSG_BANK_PUT):format(L.TITLE, Names(bank.moved)))
+	end
+	if next(bank.room) then
+		print(L.MSG_BANK_ROOM:format(L.TITLE, Names(bank.room)))
+	end
+	if next(bank.missing) then
+		print(L.MSG_BANK_MISSING:format(L.TITLE, Names(bank.missing)))
+	end
+end
+
+local function BankAllowed()
+	return bank.open and UI.Get("autoBank") == true and not loading and not IsShiftKeyDown() and not InCombatLockdown()
+end
+
+function A.BankStep()
+	if not BankAllowed() then
+		bank.queue = {}
+		BankReport()
+		return
+	end
+	local s = table.remove(bank.queue, 1)
+	if s then
+		local info = C_Container.GetContainerItemInfo(s[1], s[2])
+		if info and U.Num(info.itemID) == s[3] then
+			lastCall = GetTime()
+			if bank.what == 2 then
+				C_Container.UseContainerItem(s[1], s[2], nil, Enum.BankType.Character)
+			else
+				C_Container.UseContainerItem(s[1], s[2])
+			end
+			bank.moved[s[3]] = true
+		end
+	end
+	if #bank.queue == 0 then
+		BankReport()
+		return
+	end
+	local seq = bank.seq
+	C_Timer.After(
+		A.BANK_TICK,
+		ns.Guard.Wrap("auto", function()
+			if seq == bank.seq then
+				A.BankStep()
+			end
+		end)
+	)
+end
+
+-- The bank is open: plan the moves of the current bank step, then make them one by one.
+function A.BankPlan()
+	if not BankAllowed() then
+		return
+	end
+	local b = ns.Route and ns.Route.Services().bank
+	if not b then
+		return
+	end
+	local want, any = {}, false
+	for _, item in ipairs(b.items) do
+		if not bank.done[item] then
+			want[item], any = true, true
+		end
+	end
+	if not any then
+		return
+	end
+	local banks = BankBags()
+	local from, to = A.BAGS, banks
+	if b.what == 1 then
+		from, to = banks, A.BAGS
+	end
+	local stacks, found = Stacks(from, want)
+	bank.what, bank.queue, bank.moved, bank.room, bank.missing, bank.reported = b.what, {}, {}, {}, {}, false
+	local _, inBags = Stacks(A.BAGS, want)
+	for item in pairs(want) do
+		bank.done[item] = true
+		if b.what == 1 and not found[item] and not inBags[item] then
+			bank.missing[item] = true -- neither in the bank nor in the bags
+		end
+	end
+	if #stacks > Free(to) then
+		bank.room = found -- not enough room for all: none of them moves
+		BankReport()
+		return
+	end
+	bank.queue = stacks
+	A.BankStep()
+end
+
+function A.BankOpened()
+	bank.open, bank.seq, bank.done = true, bank.seq + 1, {}
+	if UI.Get("autoBank") ~= true or IsShiftKeyDown() then
+		return
+	end
+	local seq = bank.seq
+	C_Timer.After(
+		A.BANK_DELAY,
+		ns.Guard.Wrap("auto", function()
+			if seq == bank.seq then
+				A.BankPlan()
+			end
+		end)
+	)
+end
+
+-- Bags changed while the bank is open and nothing is moving: the route may have gone on to another bank step.
+function A.BagsChanged()
+	if not bank.open or #bank.queue > 0 or UI.Get("autoBank") ~= true then
+		return
+	end
+	local seq = bank.seq
+	C_Timer.After(
+		A.BANK_DELAY,
+		ns.Guard.Wrap("auto", function()
+			if seq == bank.seq and #bank.queue == 0 then
+				A.BankPlan()
+			end
+		end)
+	)
+end
+
+function A.BankClosed()
+	if bank.open and #bank.queue > 0 then
+		bank.queue = {}
+		BankReport()
+	end
+	bank.open, bank.seq = false, bank.seq + 1
+end
+
+local BANK_FUNCS = {
+	"C_Bank.FetchPurchasedBankTabData",
+	"C_Container.GetContainerNumSlots",
+	"C_Container.GetContainerItemInfo",
+	"C_Container.GetContainerNumFreeSlots",
+	"C_Container.UseContainerItem",
+}
+local function BankReady()
+	if not (Enum.BankType and Enum.BankType.Character) then
+		return false
+	end
+	for _, f in ipairs(BANK_FUNCS) do
+		if not M.Optional(f) then
+			return false
+		end
+	end
+	return true
+end
+
 local MERCHANT_FUNCS = {
 	"C_MerchantFrame.IsSellAllJunkEnabled",
 	"C_MerchantFrame.GetNumJunkItems",
@@ -475,6 +695,11 @@ M.Define("auto", {
 			"C_GossipInfo.SelectOptionByIndex",
 			"C_PlayerInteractionManager.ConfirmationInteraction",
 			"C_PlayerInteractionManager.ClearInteraction",
+			"C_Bank.FetchPurchasedBankTabData",
+			"C_Container.GetContainerNumSlots",
+			"C_Container.GetContainerItemInfo",
+			"C_Container.GetContainerNumFreeSlots",
+			"C_Container.UseContainerItem",
 		},
 		events = {
 			"ADDON_ACTION_BLOCKED",
@@ -485,6 +710,9 @@ M.Define("auto", {
 			"MERCHANT_CLOSED",
 			"PLAYER_MONEY",
 			"CONFIRM_BINDER",
+			"BANKFRAME_OPENED",
+			"BANKFRAME_CLOSED",
+			"BAG_UPDATE_DELAYED",
 		},
 	},
 	events = {
@@ -545,6 +773,19 @@ M.Define("auto", {
 		PLAYER_MONEY = function()
 			if MerchantReady() then
 				A.Money()
+			end
+		end,
+		BANKFRAME_OPENED = function()
+			if BankReady() then
+				A.BankOpened()
+			end
+		end,
+		BANKFRAME_CLOSED = function()
+			A.BankClosed()
+		end,
+		BAG_UPDATE_DELAYED = function()
+			if BankReady() then
+				A.BagsChanged()
 			end
 		end,
 		CONFIRM_BINDER = function(_, _, areaName)

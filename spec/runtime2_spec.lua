@@ -1598,3 +1598,33 @@ describe("Runtime2 merchant and innkeeper for the automation", function()
 		assert.are.same({}, rq:Services())
 	end)
 end)
+
+describe("Runtime2 bank step for the automation", function()
+	local function bank(what, items)
+		return { 19, what, items, SRC, 0 }
+	end
+
+	it("names the open bank element of the current step until its items are where it wants them", function()
+		local rt, w = new({
+			{ "m", { 1, 10 }, { step("s68", nil, bank(2, { 2725, 2728 })), step("s69", nil, acc(A)) } },
+		}, {
+			world = function(wd)
+				wd.api.BagCount = function(item)
+					return wd.items[item] or 0
+				end
+				wd.items[2725], wd.items[2728] = 1, 1
+			end,
+		})
+		assert.are.equal("s68", cur(rt))
+		assert.are.same({ bank = { what = 2, items = { 2725, 2728 }, key = "m/s68" } }, rt:Services())
+		w.items[2725], w.items[2728] = 0, 0 -- stored
+		rt:Evaluate()
+		assert.are.equal("s69", cur(rt))
+		assert.are.same({}, rt:Services())
+	end)
+
+	it("counter case: a bank step further ahead names none", function()
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, bank(1, { 5075 })) } } })
+		assert.are.same({}, rt:Services())
+	end)
+end)

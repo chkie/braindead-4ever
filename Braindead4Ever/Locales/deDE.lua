@@ -350,6 +350,13 @@ L.OPT_AUTOVENDOR = "Plunder verkaufen und reparieren"
 L.TIP_AUTOVENDOR =
 	"Beim Händler eines Händlerschritts verkauft das Addon graue Gegenstände und repariert; Umschalt hält es an."
 L.OPT_AUTOHOME = "Ruhestein setzen"
+L.OPT_AUTOBANK = "Bankgegenstände ein- und auslagern"
+L.TIP_AUTOBANK =
+	"Bei einem Bankschritt bewegt das Addon an der Bank genau die Gegenstände des Schritts; Umschalt hält es an."
+L.MSG_BANK_PUT = "%s: in die Bank gelegt: %s."
+L.MSG_BANK_TAKE = "%s: aus der Bank geholt: %s."
+L.MSG_BANK_ROOM = "%s: zu wenig freie Plätze, nichts bewegt: %s."
+L.MSG_BANK_MISSING = "%s: nicht in der Bank: %s."
 L.TIP_AUTOHOME =
 	"Beim Gastwirt eines Ruhesteinschritts wählt das Addon die Ruhestein-Zeile und bestätigt; Umschalt hält es an."
 L.OPT_TEXTSIZE = "Textgröße des Spiels nutzen"

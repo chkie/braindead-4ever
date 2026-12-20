@@ -114,6 +114,7 @@ describe("Settings", function()
 			autoFly = false, -- the flight of the route: off until the player turns it on
 			autoVendor = false, -- junk and repair at the merchant step: off until the player turns it on
 			autoHome = false, -- the hearthstone at the innkeeper step: off until the player turns it on
+			autoBank = false, -- the items of the bank step: off until the player turns it on
 		}
 		for key, value in pairs(expect) do
 			assert.are.equal(value, ns.UI.Get(key), key)

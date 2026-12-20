@@ -53,6 +53,7 @@ local UI = {
 		autoFly = false, -- take the flight of the current step at the flight map, off by default (UI/Auto.lua)
 		autoVendor = false, -- sell junk and repair at the merchant of a merchant step, off by default
 		autoHome = false, -- set the hearthstone at the innkeeper of a hearthstone step, off by default
+		autoBank = false, -- store or take the items of a bank step at the bank, off by default
 	},
 	-- Revision of the defaults in BraindeadForeverDB.ui.rev. UI.DB fills every default into the saved table, so
 	-- a value equal to an old default was never chosen: it takes the new default, any other value is the

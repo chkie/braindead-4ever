@@ -64,6 +64,7 @@ read_globals = {
 			FlightPathState = { other_fields = true },
 			InputDeviceInterfaceType = { other_fields = true }, -- Welle 9: gamepad UI (InputConstants, forever)
 			PlayerInteractionType = { other_fields = true }, -- Binder (PlayerInteractionManagerConstants, forever)
+			BankType = { other_fields = true }, -- Character (ItemConstants, forever)
 			RegisterAddonMessagePrefixResult = { other_fields = true },
 			SendAddonMessageResult = { other_fields = true },
 		},
@@ -75,7 +76,16 @@ read_globals = {
 	-- format 2 (E.5): use buttons and names, checked against wow-ui-source forever 1.60.1 (71542),
 	-- Blizzard_APIDocumentationGenerated (Item, Container, Spell, SkillInfo, Reputation)
 	C_Item = { fields = { "GetItemCount", "GetItemIconByID", "GetItemNameByID", "IsItemInRange" } },
-	C_Container = { fields = { "GetItemCooldown" } },
+	C_Container = {
+		fields = {
+			"GetItemCooldown",
+			"GetContainerNumSlots",
+			"GetContainerItemInfo",
+			"GetContainerNumFreeSlots",
+			"UseContainerItem",
+		},
+	},
+	C_Bank = { fields = { "FetchPurchasedBankTabData" } },
 	C_Spell = { fields = { "GetSpellName" } },
 	C_SkillInfo = { fields = { "GetSkillLineInfoByID" } },
 	C_Reputation = { fields = { "GetFactionDataByID" } },
@@ -287,5 +297,5 @@ globals = {
 }
 files["spec/**/*.lua"] = {
 	std = "+busted",
-	globals = { "_G", "C_EncodingUtil", "C_Map", "C_QuestLog", "C_GossipInfo", "Enum" }, -- tests swap single stand-ins
+	globals = { "_G", "C_EncodingUtil", "C_Map", "C_QuestLog", "C_GossipInfo", "C_Item", "Enum" }, -- tests swap single stand-ins
 }
