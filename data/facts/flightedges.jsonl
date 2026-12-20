@@ -84,6 +84,8 @@
 {"from":3203,"key":"3203>21","seconds":{"basis":"model","v":127},"src":["eglink"],"status":"unbestätigt","to":21,"trips":1}
 {"from":3203,"key":"3203>56","seconds":{"basis":"model","v":128},"src":["eglink"],"status":"unbestätigt","to":56,"trips":2}
 {"from":3203,"key":"3203>70","seconds":{"basis":"model","v":115},"src":["eglink"],"status":"unbestätigt","to":70,"trips":1}
+{"from":3242,"key":"3242>53","seconds":{"flights":1,"src":["eglink"],"v":80},"src":["eglink"],"status":"unbestätigt","to":53,"trips":37}
+{"from":3242,"key":"3242>559","seconds":{"flights":1,"src":["eglink"],"v":37},"src":["eglink"],"status":"unbestätigt","to":559,"trips":7}
 {"from":38,"key":"38>22","seconds":{"basis":"model","v":144},"src":["eglink"],"status":"unbestätigt","to":22,"trips":10}
 {"from":38,"key":"38>29","seconds":{"basis":"model","v":154},"src":["eglink"],"status":"unbestätigt","to":29,"trips":1}
 {"from":38,"key":"38>42","seconds":{"basis":"model","v":177},"src":["eglink"],"status":"unbestätigt","to":42,"trips":3}
@@ -99,6 +101,9 @@
 {"from":4,"key":"4>19","seconds":{"basis":"model","v":170},"src":["eglink"],"status":"unbestätigt","to":19,"trips":1}
 {"from":4,"key":"4>2","seconds":{"flights":14,"src":["eglink"],"v":82},"src":["eglink"],"status":"unbestätigt","to":2,"trips":2}
 {"from":4,"key":"4>5","seconds":{"flights":1,"src":["eglink"],"v":130},"src":["eglink"],"status":"unbestätigt","to":5,"trips":1}
+{"from":52,"key":"52>3242","seconds":{"basis":"model","v":134},"src":["eglink"],"status":"unbestätigt","to":3242,"trips":7}
+{"from":53,"key":"53>3242","seconds":{"basis":"model","v":131},"src":["eglink"],"status":"unbestätigt","to":3242,"trips":18}
+{"from":559,"key":"559>3242","seconds":{"basis":"model","v":44},"src":["eglink"],"status":"unbestätigt","to":3242,"trips":19}
 {"from":55,"key":"55>22","seconds":{"flights":1,"src":["eglink"],"v":225},"src":["eglink"],"status":"unbestätigt","to":22,"trips":1}
 {"from":55,"key":"55>23","seconds":{"basis":"model","v":220},"src":["eglink"],"status":"unbestätigt","to":23,"trips":2}
 {"from":55,"key":"55>25","seconds":{"basis":"model","v":119},"src":["eglink"],"status":"unbestätigt","to":25,"trips":6}

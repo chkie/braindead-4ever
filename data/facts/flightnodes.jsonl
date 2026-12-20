@@ -62,5 +62,7 @@
 {"masters":{"src":["att"],"v":[10583]},"node":79,"pos":{"roots":2,"seen":["polestar","att"],"src":["polestar","att"],"v":[1449,-1140,-6110.5]},"side":{"src":["polestar"],"v":"B"},"src":["att"],"status":"unbestätigt","zone":1449}
 {"masters":{"src":["eglink","att"],"v":[16227]},"node":80,"pos":{"roots":1,"seen":["eglink","polestar","att"],"src":["eglink","polestar"],"v":[1413,-3768.1,-897.3]},"side":{"src":["polestar"],"v":"B"},"src":["eglink","att"],"status":"unbestätigt","zone":1413}
 {"node":84,"src":["att"],"status":"unbestätigt"}
+{"masters":{"src":["eglink"],"v":[41861]},"node":559,"pos":{"roots":1,"seen":["eglink"],"src":["eglink"],"v":[2482,-3306.2,5281.5]},"side":{"src":["eglink"],"v":"B"},"src":["eglink"],"status":"unbestätigt","zone":2482}
 {"masters":{"src":["eglink"],"v":[255993]},"node":3203,"pos":{"roots":1,"seen":["eglink","polestar"],"src":["eglink","polestar"],"v":[2548,-4779.1,-7924.4]},"side":{"src":["eglink"],"v":"H"},"src":["eglink"],"status":"unbestätigt","zone":2548}
+{"masters":{"src":["eglink"],"v":[260626]},"node":3242,"pos":{"roots":1,"seen":["eglink"],"src":["eglink"],"v":[2482,-2834.3,4389.4]},"side":{"src":["eglink"],"v":"B"},"src":["eglink"],"status":"unbestätigt","zone":2482}
 {"masters":{"src":["att"],"v":[257087]},"node":3276,"pos":{"roots":2,"seen":["polestar","att"],"src":["polestar","att"],"v":[2548,-4831.5,-9102]},"side":{"src":["att"],"v":"A"},"src":["eglink","att"],"status":"unbestätigt","zone":2548}
