@@ -63,6 +63,7 @@ read_globals = {
 			CompressionMethod = { other_fields = true },
 			FlightPathState = { other_fields = true },
 			InputDeviceInterfaceType = { other_fields = true }, -- Welle 9: gamepad UI (InputConstants, forever)
+			PlayerInteractionType = { other_fields = true }, -- Binder (PlayerInteractionManagerConstants, forever)
 			RegisterAddonMessagePrefixResult = { other_fields = true },
 			SendAddonMessageResult = { other_fields = true },
 		},
@@ -115,7 +116,16 @@ read_globals = {
 	StaticPopupDialogs = { fields = { BRAINDEADFOREVER_SKIP_CHAIN = { read_only = false, other_fields = true } } },
 	-- optional automation (UI/Auto.lua, A74); checked against Ketho GlobalAPI forever d1ee569 and
 	-- Gethe forever 17ed2c3 (1.60.1 70755)
-	C_GossipInfo = { fields = { "GetActiveQuests", "GetAvailableQuests", "SelectActiveQuest", "SelectAvailableQuest" } },
+	C_GossipInfo = {
+		fields = {
+			"GetActiveQuests",
+			"GetAvailableQuests",
+			"SelectActiveQuest",
+			"SelectAvailableQuest",
+			"GetOptions",
+			"SelectOptionByIndex",
+		},
+	},
 	UIErrorsFrame = { fields = { "AddMessage" } },
 	UiMapPoint = { fields = { "CreateFromCoordinates" } },
 	WorldMapFrame = {
@@ -219,6 +229,14 @@ read_globals = {
 	"C_TaxiMap",
 	"TakeTaxiNode",
 	"hooksecurefunc", -- secure post-hook on TakeTaxiNode (in the Forever API dump, Ketho forever d1ee569)
+	-- merchant and hearthstone automation (UI/Auto.lua; MerchantFrame, PlayerInteractionManager, Client, forever)
+	"C_MerchantFrame",
+	"CanMerchantRepair",
+	"GetRepairAllCost",
+	"RepairAllItems",
+	"GetMoney",
+	"GetFileIDFromPath",
+	"C_PlayerInteractionManager",
 	-- copy window and chat frames
 	"CLOSE",
 	"ChatFontNormal",
@@ -269,6 +287,5 @@ globals = {
 }
 files["spec/**/*.lua"] = {
 	std = "+busted",
-	globals = { "_G", "C_EncodingUtil", "C_Map", "C_QuestLog" }, -- tests swap single stand-ins
-	read_globals = { "Enum" },
+	globals = { "_G", "C_EncodingUtil", "C_Map", "C_QuestLog", "C_GossipInfo", "Enum" }, -- tests swap single stand-ins
 }

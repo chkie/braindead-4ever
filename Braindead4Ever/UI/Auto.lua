@@ -22,8 +22,8 @@ of the Ace3 libraries used as well as that of the covered work.
 -- SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Braindead4Ever-Ace3-Exception
 
 -- UI/Auto.lua: module "auto", the optional automation (requirement A74, plan "Optionale Automatik").
--- Each part has its own switch, off by default (UI.DEFAULTS): quests on the main settings page, the flight on
--- the page "Automation".
+-- Each part has its own switch, off by default (UI.DEFAULTS): quests on the main settings page, the flight,
+-- the merchant and the hearthstone on the page "Automation".
 -- Quests (`auto`): it acts only in dialogs the player opened himself and only on the quests the current part
 -- of the route takes or hands in
 -- (Route.DialogQuests: the current step and the next three open ones, without skipped quests):
@@ -39,7 +39,18 @@ of the Ace3 libraries used as well as that of the covered work.
 -- its companions is a flight (Route.Flights), it takes the flight to that step's flight point if the map shows
 -- it as reachable; otherwise the map stays open. TakeTaxiNode with the slot of C_TaxiMap.GetAllTaxiNodes, as
 -- Blizzard's flight point pins do (Blizzard_FlightMap/FM_FlightPathDataProvider.lua, Forever 1.60.1).
--- None of these calls needs a key press or is protected (brain chapter 11 §3.3, chapter 06 §5 and §6).
+-- Merchant (`autoVendor`): when the player opens a merchant of a merchant step of the current part
+-- (Route.Services: also the step just done by arriving at it), it sells Blizzard's junk
+-- (C_MerchantFrame.SellAllJunkItems, the call behind Blizzard's "sell all junk" button, Mainline/MerchantFrame.lua)
+-- and repairs (RepairAllItems as Blizzard's repair button, never from the guild bank); without enough money it
+-- tries the repair once more on the next PLAYER_MONEY of the same visit. Buying stays with the player.
+-- Hearthstone (`autoHome`): at the innkeeper (`target` NPC) of the open hearthstone step, after the quest lines,
+-- it chooses the gossip line with Blizzard's innkeeper symbol (Interface\GossipFrame\BinderGossipIcon, the name
+-- Blizzard's classic gossip frame builds from the option type, FrameXML/GossipFrame.lua 1.13.7) and on
+-- CONFIRM_BINDER confirms as Blizzard's dialog does (C_PlayerInteractionManager.ConfirmationInteraction and
+-- ClearInteraction, GameDialogDefs.lua, Forever 1.60.1), only when the dialog names the step's area; Blizzard's
+-- dialog then hides itself.
+-- None of these calls needs a key press or is protected (brain chapter 11 §3.3, chapter 06 §5, §6 and §9).
 -- The addon never closes, declines or hides a dialog: when the server ignores a call, the dialog stays as
 -- it was and the player goes on with mouse or gamepad (requirement A40). Each call runs at most once per
 -- quest within RETRY seconds, so repeated dialog events cannot loop. A blocked action right after an own
@@ -52,6 +63,7 @@ local A = {
 	RETRY = 10, -- seconds before the same call for the same quest may run again (chosen value)
 	QUIET = 10, -- seconds without a dialog event that end a dialog (chosen value)
 	FLY_DELAY = 0.2, -- seconds after TAXIMAP_OPENED (chosen value): the route has taken the map's events by then
+	BINDER_ICON = "Interface\\GossipFrame\\BinderGossipIcon",
 }
 ns.Auto = A
 
@@ -63,6 +75,8 @@ local loading = false -- between LOADING_SCREEN_ENABLED and LOADING_SCREEN_DISAB
 local lastCall = -math.huge
 local taxiOpen = false -- between TAXIMAP_OPENED and TAXIMAP_CLOSED
 local taxiSeq = 0 -- counts map openings, so a delayed check of an earlier opening does nothing
+local merchant = { open = false, act = false, repaired = false } -- the open merchant visit
+local binderIcon -- fileID of Blizzard's innkeeper symbol, false when the client cannot tell
 
 local function EndDialog()
 	open.gossip, open.quest, paused, last = false, false, false, nil
@@ -115,25 +129,145 @@ local function DialogQuest()
 	return q and q > 0 and q or nil
 end
 
+-- NPC ID of the dialog partner, nil when the client hides it.
+local function NpcID()
+	local kind, id = U.Ref("npc")
+	return kind == "c" and id or nil
+end
+
+local function BinderIcon()
+	if binderIcon == nil then
+		binderIcon = M.Optional("GetFileIDFromPath") and U.Num(GetFileIDFromPath(A.BINDER_ICON)) or false
+	end
+	return binderIcon
+end
+
+-- The open hearthstone step, or nil (switch off, paused, fight, loading screen, none).
+local function Home()
+	if UI.Get("autoHome") ~= true or paused or loading or InCombatLockdown() then
+		return nil
+	end
+	return ns.Route and ns.Route.Services().home or nil
+end
+
+-- Hearthstone: the one gossip line with the innkeeper symbol, at the step's innkeeper only.
+local function HomeLine()
+	local home = Home()
+	local npcs = home and home.npcs
+	if not (home and npcs) then
+		return
+	end
+	local id = NpcID()
+	local icon = id and npcs[id] and BinderIcon()
+	if not icon or not M.Optional("C_GossipInfo.GetOptions") or not M.Optional("C_GossipInfo.SelectOptionByIndex") then
+		return
+	end
+	local found
+	for _, info in ipairs(C_GossipInfo.GetOptions() or {}) do
+		if U.Num(info.icon) == icon then
+			if found then
+				return -- two such lines: the player chooses
+			end
+			found = info
+		end
+	end
+	local index = found and U.Num(found.orderIndex)
+	if index and Try("home", home.area) then
+		C_GossipInfo.SelectOptionByIndex(index) -- as Blizzard's gossip button (GossipFrameShared.lua)
+	end
+end
+
 function A.Gossip()
 	Touch("gossip")
 	local want = Wanted()
-	if not want then
+	if want then
+		for _, info in ipairs(C_GossipInfo.GetActiveQuests() or {}) do
+			local q = U.Num(info.questID)
+			if q and info.isComplete == true and want.turnin[q] and Try("active", q) then
+				C_GossipInfo.SelectActiveQuest(q) -- Blizzard passes the questID too (GossipFrameShared.lua)
+				return
+			end
+		end
+		for _, info in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
+			local q = U.Num(info.questID)
+			if q and want.accept[q] and Try("available", q) then
+				C_GossipInfo.SelectAvailableQuest(q)
+				return
+			end
+		end
+	end
+	HomeLine()
+end
+
+-- CONFIRM_BINDER: confirm only the hearthstone of the open step, in its area.
+function A.ConfirmBinder(areaName)
+	if UI.Get("autoHome") ~= true or loading or IsShiftKeyDown() or InCombatLockdown() then
 		return
 	end
-	for _, info in ipairs(C_GossipInfo.GetActiveQuests() or {}) do
-		local q = U.Num(info.questID)
-		if q and info.isComplete == true and want.turnin[q] and Try("active", q) then
-			C_GossipInfo.SelectActiveQuest(q) -- Blizzard passes the questID too (GossipFrameShared.lua)
-			return
-		end
+	local home = ns.Route and ns.Route.Services().home
+	local name = U.Str(areaName)
+	if home and home.name and name == home.name and Try("bind", home.area) then
+		local binder = Enum.PlayerInteractionType.Binder
+		C_PlayerInteractionManager.ConfirmationInteraction(binder)
+		C_PlayerInteractionManager.ClearInteraction(binder)
 	end
-	for _, info in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
-		local q = U.Num(info.questID)
-		if q and want.accept[q] and Try("available", q) then
-			C_GossipInfo.SelectAvailableQuest(q)
-			return
-		end
+end
+
+-- Merchant ------------------------------------------------------------------------------------------------
+
+-- Whether the open merchant belongs to a merchant step of the current part of the route.
+local function VendorWanted()
+	if UI.Get("autoVendor") ~= true or loading or IsShiftKeyDown() or InCombatLockdown() then
+		return false
+	end
+	local v = ns.Route and ns.Route.Services().vendor
+	if not v then
+		return false
+	end
+	if v.any then
+		return true
+	end
+	local id = NpcID()
+	return id ~= nil and v.npcs[id] == true
+end
+
+local function Repair()
+	if merchant.repaired or CanMerchantRepair() ~= true then
+		return
+	end
+	local cost, canRepair = GetRepairAllCost()
+	cost = U.Num(cost) or 0
+	if canRepair and cost > 0 and cost <= (U.Num(GetMoney()) or 0) then
+		merchant.repaired = true
+		lastCall = GetTime()
+		RepairAllItems() -- as Blizzard's repair button; the guild bank variant passes true
+	end
+end
+
+function A.Merchant()
+	merchant.open, merchant.act, merchant.repaired = true, false, false
+	if not VendorWanted() then
+		return
+	end
+	merchant.act = true
+	local MF = C_MerchantFrame
+	if MF.IsSellAllJunkEnabled() == true and (U.Num(MF.GetNumJunkItems()) or 0) > 0 then
+		lastCall = GetTime()
+		MF.SellAllJunkItems()
+	end
+	Repair()
+end
+
+-- The money of the sale arrived: repair now if it was too little before.
+function A.Money()
+	if
+		merchant.open
+		and merchant.act
+		and UI.Get("autoVendor") == true
+		and not IsShiftKeyDown()
+		and not InCombatLockdown()
+	then
+		Repair()
 	end
 end
 
@@ -260,6 +394,24 @@ function A.TaxiOpened()
 	)
 end
 
+local MERCHANT_FUNCS = {
+	"C_MerchantFrame.IsSellAllJunkEnabled",
+	"C_MerchantFrame.GetNumJunkItems",
+	"C_MerchantFrame.SellAllJunkItems",
+	"CanMerchantRepair",
+	"GetRepairAllCost",
+	"RepairAllItems",
+	"GetMoney",
+}
+local function MerchantReady()
+	for _, f in ipairs(MERCHANT_FUNCS) do
+		if not M.Optional(f) then
+			return false
+		end
+	end
+	return true
+end
+
 local function Blocked(_, _, addon, func)
 	if addon == ADDON and GetTime() - lastCall < 1 then
 		M.Disable("auto", L.WHY_BLOCKED:format(tostring(func)))
@@ -307,8 +459,33 @@ M.Define("auto", {
 		},
 	},
 	optional = {
-		funcs = { "GetTaxiMapID", "C_TaxiMap.GetAllTaxiNodes", "TakeTaxiNode" },
-		events = { "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "TAXIMAP_OPENED", "TAXIMAP_CLOSED" },
+		funcs = {
+			"GetTaxiMapID",
+			"C_TaxiMap.GetAllTaxiNodes",
+			"TakeTaxiNode",
+			"C_MerchantFrame.IsSellAllJunkEnabled",
+			"C_MerchantFrame.GetNumJunkItems",
+			"C_MerchantFrame.SellAllJunkItems",
+			"CanMerchantRepair",
+			"GetRepairAllCost",
+			"RepairAllItems",
+			"GetMoney",
+			"GetFileIDFromPath",
+			"C_GossipInfo.GetOptions",
+			"C_GossipInfo.SelectOptionByIndex",
+			"C_PlayerInteractionManager.ConfirmationInteraction",
+			"C_PlayerInteractionManager.ClearInteraction",
+		},
+		events = {
+			"ADDON_ACTION_BLOCKED",
+			"ADDON_ACTION_FORBIDDEN",
+			"TAXIMAP_OPENED",
+			"TAXIMAP_CLOSED",
+			"MERCHANT_SHOW",
+			"MERCHANT_CLOSED",
+			"PLAYER_MONEY",
+			"CONFIRM_BINDER",
+		},
 	},
 	events = {
 		GOSSIP_SHOW = function()
@@ -356,6 +533,28 @@ M.Define("auto", {
 		end,
 		TAXIMAP_CLOSED = function()
 			taxiOpen = false
+		end,
+		MERCHANT_SHOW = function()
+			if MerchantReady() then
+				A.Merchant()
+			end
+		end,
+		MERCHANT_CLOSED = function()
+			merchant.open, merchant.act = false, false
+		end,
+		PLAYER_MONEY = function()
+			if MerchantReady() then
+				A.Money()
+			end
+		end,
+		CONFIRM_BINDER = function(_, _, areaName)
+			if
+				Enum.PlayerInteractionType
+				and M.Optional("C_PlayerInteractionManager.ConfirmationInteraction")
+				and M.Optional("C_PlayerInteractionManager.ClearInteraction")
+			then
+				A.ConfirmBinder(areaName)
+			end
 		end,
 		ADDON_ACTION_BLOCKED = Blocked,
 		ADDON_ACTION_FORBIDDEN = Blocked,

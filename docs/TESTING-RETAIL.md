@@ -104,6 +104,8 @@ The route uses Forever quest IDs; the old Elwynn quests have the same IDs in Ret
 6. Forever client: the same with the gamepad interface. When the log is full, the dialog stays open and the gamepad buttons still work; no repeated pop-ups.
 7. Afterwards `/bd4 status` shows `auto` on; the taint log names no blocked call of Braindead 4ever.
 8. Flight (Forever, route in format 2): settings, Automation, "Take the route's flight" on. When the current step is a flight, talk to the flight master and open the flight map: the flight starts without a click. With another step current, with Shift held or in a fight the map stays open. Note whether the flight master opens the map at once or only after its gossip line.
+9. Merchant (Forever, route in format 2): settings, Automation, "Sell junk and repair" on. With grey items in the bags and damaged gear, open the merchant of a merchant step: the grey items are sold and the gear repaired without a click. At another merchant, with Shift held or in a fight nothing happens.
+10. Hearthstone (Forever, route in format 2): settings, Automation, "Set the hearthstone" on. At the innkeeper of an open hearthstone step the hearthstone line is chosen and the new home confirmed without a click; Blizzard's question closes by itself. At another innkeeper nothing is chosen; note whether the line was found (if not, the confirmation still comes after a click on the line).
 
 ## 5. Situations per screenshot
 

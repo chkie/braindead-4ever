@@ -366,6 +366,12 @@ L.PAGE_A11Y = "Accessibility"
 L.PAGE_AUTO = "Automation"
 L.OPT_AUTOFLY = "Take the route's flight"
 L.TIP_AUTOFLY = "When the current step is a flight, takes it as soon as you open the flight map; hold Shift to stop it."
+L.OPT_AUTOVENDOR = "Sell junk and repair"
+L.TIP_AUTOVENDOR =
+	"At the merchant of a merchant step, sells your grey items and repairs your gear; hold Shift to stop it."
+L.OPT_AUTOHOME = "Set the hearthstone"
+L.TIP_AUTOHOME =
+	"At the innkeeper of a hearthstone step, picks the hearthstone line and confirms the new home; hold Shift to stop it."
 L.OPT_TEXTSIZE = "Follow Blizzard text size"
 L.TIP_TEXTSIZE = "Matches the text to the text size from the game settings."
 L.PAGE_CREDITS = "Credits"

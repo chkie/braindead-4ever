@@ -739,6 +739,19 @@ function Route.Flights()
 	end) or {}
 end
 
+-- Merchant and innkeeper the automation may act for now (format 2, RT:Services): { vendor = { any } or
+-- { npcs }, home = { area, name, npcs } }; `name` is the area's name from the client (nil when it cannot
+-- tell), the name CONFIRM_BINDER and GetBindLocation give. Format 1 gives none.
+function Route.Services()
+	return Call(function()
+		local out = rt.format2 and rt:Services() or {}
+		if out.home then
+			out.home.name = AreaName(out.home.area)
+		end
+		return out
+	end) or {}
+end
+
 -- Quests the route still follows: set { [questID] = true } of the route's quests without the ones the
 -- player skipped and their follow-up quests. For Blizzard's quest tracker (UI/QuestWatch.lua).
 function Route.Quests()

@@ -51,6 +51,8 @@ local UI = {
 		lock = false, -- "Lock window": the header band no longer drags the step window (owner reading 16)
 		auto = false, -- optional automation of route quest dialogs, off by default (UI/Auto.lua, A74)
 		autoFly = false, -- take the flight of the current step at the flight map, off by default (UI/Auto.lua)
+		autoVendor = false, -- sell junk and repair at the merchant of a merchant step, off by default
+		autoHome = false, -- set the hearthstone at the innkeeper of a hearthstone step, off by default
 	},
 	-- Revision of the defaults in BraindeadForeverDB.ui.rev. UI.DB fills every default into the saved table, so
 	-- a value equal to an old default was never chosen: it takes the new default, any other value is the

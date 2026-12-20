@@ -1495,3 +1495,106 @@ describe("Runtime2 flights for the automation", function()
 		assert.are.same({}, rq:Flights())
 	end)
 end)
+
+describe("Runtime2 merchant and innkeeper for the automation", function()
+	local function vendor(npc)
+		return { 16, npc or 0, SRC, 0 }
+	end
+	local function target(npc)
+		return { 24, npc, SRC, 0 }
+	end
+	local function sethome(area)
+		return { 8, SRC, 0, area = area }
+	end
+
+	it("names the merchant of the current step, its vendor NPC before its target", function()
+		local rt = new({
+			{ "m", { 1, 10 }, { step("s1", nil, go(500, 500), vendor(), target(2848)), step("s2", nil, acc(A)) } },
+		})
+		assert.are.equal("s1", cur(rt))
+		assert.are.same({ vendor = { npcs = { [2848] = true } } }, rt:Services())
+		local rv = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, go(500, 500), vendor(271465), target(2848)), step("s2", nil, acc(A)) },
+			},
+		})
+		assert.are.same({ vendor = { npcs = { [271465] = true } } }, rv:Services())
+		local ra = new({ { "m", { 1, 10 }, { step("s1", nil, go(500, 500), vendor()), step("s2", nil, acc(A)) } } })
+		assert.are.same({ vendor = { any = true } }, ra:Services())
+	end)
+
+	it("counts the merchant step done by arriving at it (h-v1-18-1434 s94)", function()
+		local rt, w = new({
+			{ "m", { 1, 10 }, { step("s94", nil, go(100, 100), vendor(), target(2848)), step("s95", nil, acc(A)) } },
+		})
+		assert.are.equal("s94", cur(rt))
+		w.pos = { 100, 100 } -- at the merchant: the step is done before the merchant window opens
+		rt:Evaluate()
+		assert.are.equal("s95", cur(rt))
+		assert.are.same({ vendor = { npcs = { [2848] = true } } }, rt:Services())
+	end)
+
+	it("counter case: a merchant step behind a step with a counted part names none", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, go(100, 100), vendor(), target(2848)),
+					step("s2", nil, acc(A)),
+					step("s3", nil, acc(B)),
+				},
+			},
+		})
+		w.pos = { 100, 100 }
+		w.log[A] = {}
+		rt:Evaluate()
+		assert.are.equal("s3", cur(rt))
+		assert.are.same({}, rt:Services())
+	end)
+
+	it("names the innkeeper and area of the open hearthstone step, none once it is set", function()
+		local home
+		local rt, _, saved = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s29", nil, go(500, 500), sethome(380), target(3934)), step("s30", nil, acc(A)) },
+			},
+		}, {
+			world = function(w)
+				w.api.Home = function(area)
+					return home == area
+				end
+			end,
+		})
+		assert.are.equal("s29", cur(rt))
+		assert.are.same({ home = { area = 380, npcs = { [3934] = true } } }, rt:Services())
+		home = 380
+		rt:Evaluate()
+		assert.are.equal("s30", cur(rt))
+		assert.are.same({}, rt:Services())
+		assert.is_table(saved)
+	end)
+
+	it("counter case: a hearthstone step further ahead and a waiting question name none", function()
+		local rt = new({
+			{ "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, go(500, 500), sethome(380), target(3934)) } },
+		})
+		assert.are.same({}, rt:Services())
+		local rq = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { when = { dungeon(209) } }, go(500, 500), vendor(), target(2848)),
+					step("s2", nil, acc(B)),
+				},
+			},
+		})
+		assert.is_not_nil(rq:Current().question)
+		assert.are.same({}, rq:Services())
+	end)
+end)

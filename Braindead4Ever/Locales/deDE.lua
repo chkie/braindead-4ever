@@ -346,6 +346,12 @@ L.PAGE_AUTO = "Automatik"
 L.OPT_AUTOFLY = "Flug der Route nehmen"
 L.TIP_AUTOFLY =
 	"Ist der aktuelle Schritt ein Flug, fliegt das Addon los, sobald du die Flugkarte öffnest; Umschalt hält es an."
+L.OPT_AUTOVENDOR = "Plunder verkaufen und reparieren"
+L.TIP_AUTOVENDOR =
+	"Beim Händler eines Händlerschritts verkauft das Addon graue Gegenstände und repariert; Umschalt hält es an."
+L.OPT_AUTOHOME = "Ruhestein setzen"
+L.TIP_AUTOHOME =
+	"Beim Gastwirt eines Ruhesteinschritts wählt das Addon die Ruhestein-Zeile und bestätigt; Umschalt hält es an."
 L.OPT_TEXTSIZE = "Textgröße des Spiels nutzen"
 L.TIP_TEXTSIZE = "Passt die Schrift an die Textgröße aus den Spieleinstellungen an."
 L.PAGE_CREDITS = "Credits"

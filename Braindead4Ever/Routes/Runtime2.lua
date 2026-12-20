@@ -46,6 +46,7 @@ ns.Runtime2 = RT
 RT.UNDO_MAX = 20
 RT.LOOKAHEAD = 3 -- an event (flight path, hearthstone, trainer, landing) counts for the next 3 open steps too
 RT.FLY_RADIUS = 60 -- yards around the flight point that count as landed after a /reload in the air
+RT.VENDOR_BACK = 3 -- steps before the current one that may still be the merchant step (RT:Services, chosen value)
 RT.ENTRY_MARGIN = 1 -- turn-ins in modules planned up to this many levels above the character move the entry
 -- Level notice (owner 20.12.2026): a character this many levels under the level the route plans at the current
 -- step falls behind it, this many over it runs ahead. The planned level runs evenly through the module's level
@@ -1638,6 +1639,77 @@ function RT:Flights()
 			if node and not seen[node] and not self:Done(s, el) then
 				seen[node] = true
 				out[#out + 1] = node
+			end
+		end
+	end
+	return out
+end
+
+-- NPC IDs of the step's `target` elements, { [npc] = true }, or nil without one.
+local function targets(s)
+	local out
+	for _, el in ipairs(s.els) do
+		if el[1] == V.TARGET and el[2] then
+			out = out or {}
+			out[el[2]] = true
+		end
+	end
+	return out
+end
+
+-- Merchant and innkeeper steps the automation may act for now (docs/ROUTE-RUNTIME.md §Format 2); empty while
+-- a question waits.
+--   vendor: { any = true } or { npcs = { [npc] = true } }, from the current step, its companions (hidden ones
+--     too) and the steps right before the current one as long as each has no counted part and fell away or was
+--     done by arriving at its goal (at most VENDOR_BACK steps): a merchant step without a counted part ends within
+--     10 yards of its goal, before the player opens the merchant window. The NPC is the one of the `vendor`
+--     element, else the step's `target` NPCs; without either, any merchant.
+--   home: { area = areaID, npcs = { [npc] = true } or nil } for the open `sethome` element of the current step
+--     or a companion (only while the hearthstone of that step is not set).
+function RT:Services()
+	local out = {}
+	local cur = self.cur
+	if not cur or self.question then
+		return out
+	end
+	local list, back = {}, {} -- back: steps before the current one, for the merchant only
+	if cur <= #self.steps then
+		list[1] = cur
+		for _, k in ipairs(self:Companions(true)) do
+			list[#list + 1] = k
+		end
+	end
+	for k = math.min(cur, #self.steps + 1) - 1, math.max(1, cur - RT.VENDOR_BACK), -1 do
+		local s = self.steps[k]
+		if s.counted then
+			break -- a step with a counted part: the character went on from there
+		end
+		local st = self:State(k)
+		if st ~= "away" then
+			if st ~= "done" or not s.goal then
+				break
+			end
+			list[#list + 1] = k
+			back[k] = true
+		end
+	end
+	for _, k in ipairs(list) do
+		local s = self.steps[k]
+		for _, el in ipairs(s.els) do
+			local v = el[1]
+			if v == V.VENDOR then
+				local npc = el[2] ~= 0 and el[2] or nil
+				local npcs = npc and { [npc] = true } or targets(s)
+				if not npcs then
+					out.vendor = { any = true }
+				elseif not (out.vendor and out.vendor.any) then
+					out.vendor = out.vendor or { npcs = {} }
+					for id in pairs(npcs) do
+						out.vendor.npcs[id] = true
+					end
+				end
+			elseif v == V.SETHOME and not back[k] and el.area and not out.home and not self:Done(s, el) then
+				out.home = { area = el.area, npcs = targets(s) }
 			end
 		end
 	end

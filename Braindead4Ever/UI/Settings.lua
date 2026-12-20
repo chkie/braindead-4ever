@@ -146,6 +146,8 @@ local function Build()
 	if M.IsActive("auto") then
 		local auto = Settings.RegisterVerticalLayoutSubcategory(cat, L.PAGE_AUTO)
 		Check(auto, "autoFly", L.OPT_AUTOFLY, L.TIP_AUTOFLY)
+		Check(auto, "autoVendor", L.OPT_AUTOVENDOR, L.TIP_AUTOVENDOR)
+		Check(auto, "autoHome", L.OPT_AUTOHOME, L.TIP_AUTOHOME)
 	end
 
 	-- Display
