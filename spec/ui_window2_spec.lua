@@ -191,6 +191,53 @@ describe("Step window with a route in format 2", function()
 	end)
 end)
 
+describe("Step lines of the elements of format 2", function()
+	it("names spells, NPCs, skills, factions and areas from the client, with a fallback while it has none", function()
+		local ns = login({ { id = "s1", acc(A) } }, {
+			before = function(W)
+				W.creatures[3150] = "Hin Denburg"
+				W.areas[215] = "Mulgore"
+				_G.C_Spell = {
+					GetSpellName = function(id)
+						return id == 33388 and "Apprentice Riding" or nil
+					end,
+				}
+				_G.C_SkillInfo = {
+					GetSkillLineInfoByID = function(id)
+						return id == 762 and { skillID = 762, name = "Riding", rank = 0 } or nil
+					end,
+				}
+				_G.C_Reputation = {
+					GetFactionDataByID = function(id)
+						return id == 76 and { factionID = 76, name = "Orgrimmar", reaction = 4 } or nil
+					end,
+				}
+				_G.FACTION_STANDING_LABEL5 = "Friendly"
+			end,
+		})
+		local L = ns.L
+		local function line(el)
+			return (ns.StepText.Step({ key = "x", step = { el } }, false))
+		end
+		assert.are.equal(L.STEP_LEARN:format("Apprentice Riding"), line({ 13, 33388, SRC, 0 }))
+		assert.are.equal(L.STEP_LEARN:format(L.SPELL_FALLBACK:format(99)), line({ 13, 99, SRC, 0 }))
+		assert.are.equal(L.STEP_VENDOR_AT:format("Hin Denburg"), line({ 16, 3150, SRC, 0 }))
+		assert.are.equal(L.STEP_VENDOR, line({ 16, 0, SRC, 0 }))
+		assert.are.equal(L.STEP_KILL:format(L.NPC_FALLBACK), line({ 25, 4, SRC, 0 }))
+		assert.are.equal(L.STEP_SKILL:format("Riding", 75), line({ 34, 762, 75, SRC, 0 }))
+		assert.are.equal(L.STEP_SKILL:format(L.SKILL_FALLBACK:format(9), 1), line({ 34, 9, 1, SRC, 0 }))
+		assert.are.equal(L.STEP_REP:format("Orgrimmar", "Friendly"), line({ 35, 76, 5, SRC, 0 }))
+		assert.are.equal(L.STEP_REP:format(L.FACTION_FALLBACK:format(8), "Friendly"), line({ 35, 8, 5, SRC, 0 }))
+		assert.are.equal(L.STEP_AREA:format("Mulgore"), line({ 32, 215, SRC, 0 }))
+		assert.are.equal(L.STEP_TIMER:format(30), line({ 29, 30, SRC, 0 }))
+		assert.are.equal(L.STEP_FLY, line({ 33, 10, SRC, 0 }))
+		assert.are.equal(L.STEP_XP_PTS:format(12, 3000), line({ 11, 12, SRC, 0, pts = 3000 }))
+		-- path, pin and link have no line of their own; a step of only those says nothing
+		assert.are.equal("", line({ 27, MAP, { 40, 40, 45, 45 }, SRC, 0 }))
+		assert.are.equal("", line({ 31, "https://example.org", SRC, 0 }))
+	end)
+end)
+
 describe("Arrow and map with a route in format 2", function()
 	-- The player stands at -136.5 west, -8933.5 north (spec/helpers/ui.lua).
 	local P1, P2, GOAL = { -136.5, -8900 }, { -100, -8900 }, { -100, -8850 }
