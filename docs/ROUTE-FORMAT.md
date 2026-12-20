@@ -376,6 +376,8 @@ Format 2 extends some elements of format 1 and adds new ones. The column "counte
 
 NPC, item, spell, flight point and area values are game IDs; names come from the client at runtime.
 
+**When a step is done.** A step is done when its counted elements are done (counted elements of quests that fall away do not count). A step without counted elements is done when the character reaches its last `goto` that is not `via`, within its radius (`r`, default 10 yards); without such a `goto` the player checks it. An `opt` step without counted elements runs beside the next step of the module and never holds the route; a `hidden` step without counted elements and without such a `goto` counts as done. Details: docs/ROUTE-RUNTIME.md §Format 2.
+
 **Text table** (`data/routes/<faction>/TEXTS`): one line per text and language, `<key> <locale> "<text>"`, for example `hint-ring deDE "…"`. `key` is lowercase letters, digits and hyphens; every key a module names needs `deDE` and `enUS`. The block list (linter rule `sperrliste`) applies to the table.
 
 ## Building blocks and modes

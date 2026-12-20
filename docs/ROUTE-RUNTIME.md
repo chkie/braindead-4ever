@@ -2,7 +2,7 @@
 
 The logic behind the step window: which step is current, how the addon sees that a step is done, checking, skipping with follow-up quests, going back, undo, abandoned quests and the XP balance. The step window (Welle 5, `Braindead4Ever/UI/`) reads this interface only through the adapter `UI/Connect.lua`; this document is that interface.
 
-Status: built and tested offline (busted, Lua 5.1); not run in a client yet. Last update: 2026-11-01 (Welle 4: prerequisites from player data, explorer mode, dungeon hint, time forecast; Welle 5: window binding; Welle 5b: `Route.Quests`, riddle, area, forecast tooltip; Welle 7: replanning; Welle 9, 2026-11-03: hardcore-safe mode, `Route.TopLevel`; 2026-11-04: `Route.DialogQuests`, `Route.QuestDanger` for the optional automation).
+Status: built and tested offline (busted, Lua 5.1); not run in a client yet. Last update: 2026-11-01 (Welle 4: prerequisites from player data, explorer mode, dungeon hint, time forecast; Welle 5: window binding; Welle 5b: `Route.Quests`, riddle, area, forecast tooltip; Welle 7: replanning; Welle 9, 2026-11-03: hardcore-safe mode, `Route.TopLevel`; 2026-11-04: `Route.DialogQuests`, `Route.QuestDanger` for the optional automation; 2026-12-20: runtime for route data in format 2, §Format 2).
 
 | File | What it does |
 | --- | --- |
@@ -13,6 +13,7 @@ Status: built and tested offline (busted, Lua 5.1); not run in a client yet. Las
 | `Braindead4Ever/Routes/Forecast.lua` | Time forecast (Welle 4). Pure Lua. |
 | `Braindead4Ever/Routes/Hardcore.lua` | Hardcore-safe mode (Welle 9): which quests of a step are too high or elite. Pure Lua. |
 | `Braindead4Ever/Routes/Runtime.lua` | The rules below. Pure Lua: the client state comes in through a world table, so the tests run the same code. |
+| `Braindead4Ever/Routes/Runtime2.lua` | The rules for route data in format 2 (§Format 2). Pure Lua with the same kind of world table. |
 | `Braindead4Ever/Routes/Replan.lua` | Replanning (Welle 7): over the plan, switch points with alternative modules, reorder in the block. Adds methods to the runtime; pure Lua. |
 | `Braindead4Ever/Routes/Guide.lua` | Module `route`: picks the route, feeds game events in, saves progress, offers `ns.Route`. |
 | `Braindead4Ever/Routes/Explore.lua` | Module `explore`: own finds, finds of other players, the catalog; offers `ns.Explore`. |
@@ -324,7 +325,7 @@ Not built here (waits for the owner's decision on full zones, chapter 21 §6.3 t
 
 ## Not built here
 
-Arrival detection for steps with only a `goto` (the route data has none); guidance inside dungeons (after 1.0). Hint steps (`train`, `sethome`, `hs`, `fp`, `travel fly`) are detected as above; the route data of this version has none yet.
+Arrival detection for steps with only a `goto` in format 1 (format 2 has it, §Format 2); guidance inside dungeons (after 1.0). Hint steps (`train`, `sethome`, `hs`, `fp`, `travel fly`) are detected as above; the route data of this version has none yet.
 
 ## Window binding (Welle 5)
 
@@ -350,3 +351,110 @@ The windows (`Braindead4Ever/UI/`) read the logic only through the adapter `UI/C
 | `Route.DialogQuests`, `Route.QuestDanger` | optional automation (requirement A74): which quests a dialog may accept and hand in, and which the hardcore-safe mode leaves to the player |
 
 Since Welle 5b also: `show = "riddle"` of the player's zone as the line "Hint: …" in the step window (one at a time, the next after a completed step) and `show = "area"` as a circle on the world map with the tooltip "Area".
+
+## Format 2
+
+Route data with `format = 2` (version 1: Horde, levels 1 to 60) runs in `Routes/Runtime2.lua`; `Guide.lua` builds it instead of `Runtime.lua` and keeps one route (`speed`). The rules of the sections above apply to format 1 only. Format 2 has no replanning, no list `later`, no question after an abandoned quest, no dungeon hint and no time forecast: quest parts fall away by themselves, and the dungeon question comes at the dungeon.
+
+**Saved progress.** `BraindeadForeverCharDB.route.speed` with `v = 2`; a state of format 1, or of another race or class, starts at the entry.
+
+```lua
+speed = {
+  v = 2, race = 2, class = 1,
+  anchor = "<module>/<step id>",          -- current step, "_end" after the last one
+  marks = { ["<key>"] = "c" | "s" | "e" }, -- checked, skipped, event seen
+  open = { ["<key>"] = true | false | "<key>" }, -- companions: shown, ended, held for the step named
+  dungeon = { ["<area>" or "<area>.<part>"] = true | false }, -- answers of the dungeon question
+  picked = { ["<key>"] = n },             -- answers at a menu
+  kept = { [questID] = true },            -- quests kept at an abandon hint
+  flights = { [node] = false },           -- flight points recorded unknown
+  undo = { ... },                         -- up to 20 snapshots of the fields above
+}
+```
+
+**Filters.** `Routes.Steps` resolves the filter alternatives of modules, steps and elements for race and class. A condition with its own filter applies only to the characters it names; for the others it holds.
+
+**Conditions.** A condition the client cannot answer (function missing, or no value) holds, `when` and `unless` alike: a missing client function never hides a step. Every client function below is in Blizzard's UI source of Forever (1.60.1).
+
+| Condition | Value from |
+| --- | --- |
+| `quest log`, `done`, `complete`, `open` | `C_QuestLog` (in the log, flagged completed, `IsComplete`); `open`: neither in the log nor handed in |
+| `level` | `UnitLevel`; with points, `UnitXP` at the same level |
+| `zone` | `C_Map.GetBestMapForUnit` and its parent maps (`C_Map.GetMapInfo`) |
+| `area` | the area's name (`C_Map.GetAreaInfo`) equals the subzone, minimap, real or zone text |
+| `item` | `C_Item.GetItemCount` |
+| `gear` | `GetInventoryItemID`, `GetInventoryItemQuality` for the quality; an empty slot counts as 0; dps and armor stay unknown (the stat keys of `C_Item.GetItemStats` are not in Blizzard's source) |
+| `money` | `GetMoney` |
+| `cooldown` | `C_Container.GetItemCooldown`, `C_Spell.GetSpellCooldown`; the global cooldown counts as 0 |
+| `aura` | `C_UnitAuras.GetPlayerAuraBySpellID` |
+| `home` | `GetBindLocation` equals the area's name |
+| `skill` | rank from `C_SkillInfo.GetSkillLineInfoByID`, 0 without the skill line |
+| `rep` | `reaction` from `C_Reputation.GetFactionDataByID` |
+| `spell` | `C_SpellBook.IsSpellKnown`, else `IsPlayerSpell` |
+| `flight` | `C_TaxiMap.GetTaxiNodesForMap` on the player's continent (`isUndiscovered`); a point on another continent is unknown, so it counts as known |
+| `dungeon`, `picked` | the player's answer |
+| `rules`, `realm`, `play`, `phase` | fixed values of version 1: auction house on; self-found, group version, hardcore rules and hardcore realm off; a phase range holds when it reaches phase 4 |
+
+**Current step.** The route is one line. From the saved anchor it moves forward over every step that is done, skipped or falls away. A step is decided at its place: when the route reaches it and one of its conditions does not hold, or all of its quest parts fall away, it is passed and stays behind. While it is current it is checked again at every evaluation, so an accept behind a turn-in of the same step shows up once the turn-in is done. The client evaluates at most once per 0.1 s after quest, bag, zone, spell, money, equipment, skill, reputation, aura and cooldown events.
+
+**Quest parts.**
+
+- An accept falls away when the quest is in the log or handed in, and while a prerequisite group of the quest facts has no quest handed in, if the route hands in a quest of that group at or before the accept. Where the facts name a quest the route does later or never, the order of the route stands.
+- A turn-in, an objective, a `collect … for=<quest>` and an abandon fall away when the quest is not in the log. A quest the route never accepts (over every module of the faction, so a quest another class accepts is not one of them) begins at its turn-in, item or object and falls away only once it is handed in.
+- A step with quest parts falls away when all of them do and no other counted element is left. `turnin nowait` never holds the step.
+- An item that starts a quest the same step accepts (`collect <item> for=<quest>` and `accept <quest>`) counts as collected once the quest is taken: the game takes the item at the accept.
+
+**When an element is done** (format 2; the elements of format 1 as above)
+
+| Element | Done when |
+| --- | --- |
+| `complete <quest>.<n>` | the objective is finished (`C_QuestLog.GetQuestObjectives`), the quest is complete or handed in |
+| `learn` | the spell is known |
+| `skill`, `rep` | rank or standing reached |
+| `area` | the character is in the area |
+| `xp <level>+<points>` | level reached, at the same level the points |
+| `destroy` | none of the item left in the bags |
+| `equip` | the item is in the slot |
+| `bank take`, `bank put` | the items are in the bags, or none of them is |
+| `choose` | answered; without other counted elements it is the only one |
+| `fp <node>` | the flight point is known, or the event was seen |
+| `sethome <area>` | the hearthstone is bound there, or the event was seen |
+| `fly <node>` | the landing was seen (`PLAYER_CONTROL_GAINED` after `UnitOnTaxi`), or the character stands within 60 yards of the flight point (a `/reload` in the air misses the landing) |
+
+An event (`hs`, `sethome`, `fp`, `train`, the landing) marks every shown step that names it, the current step and its companions; if none does, the first of the next 3 open steps that names it. `fly` and `fp` with a flight point only take the event of that point.
+
+**Steps without counted elements.** Such a step is done when the character reaches its last `goto` that is not `via`, within its radius (`r`, default 10 yards). Without such a `goto` the player checks it; a hidden step without one counts as done, and an `opt` step without counted elements runs beside the next step of the module and never holds the route. The position has no event: while the current step or a shown companion waits for its goal or a landing, the module checks the position once per second outside a fight.
+
+**Companions** (`until=`, `pin`, `opt` without counted elements). From where the route reaches them they run beside the current step and never hold it. One ends when its own counted elements are done, every one of them fell away or, with none, the character reached its goal; when its `until=` target is finished; with `until=end` when the route leaves the module. A companion that ended stays ended while the route is in its module, also when its parts open again.
+
+- A target that fell away hands its end on: the companion stays until the next step the character does.
+- A companion the route opened whose span is already over stays with the step the route stopped at, so the window shows it once.
+- A companion the route passed because a companion beside it had not done its quest part yet comes back once that part is done and its own span still runs.
+- Companions that name each other as targets end by their own parts.
+- `after=<id>` waits until that step is finished. `pin` steps come first among the companions. `hidden` steps are not shown but count: their events, goals and quests work as for shown steps.
+
+**Dungeon question.** The first step with a dungeon condition without an answer, whose other conditions hold and whose parts do not all fall away, stops the route with a question (`Current().question = { kind = "dungeon", key, area, part, step }`). The key is the area ID, `<area>.<part>` for dungeons that share an area. The answer is saved per dungeon; changing it applies from the current step on.
+
+**Menu and jumps.** A `choose` answer is saved per step. `jump` forward passes the steps between; a jump back inside the module (`when picked`) opens the steps from its target again and clears the answers given there.
+
+**Entry.** At the first start with format 2 the route begins at the later of two steps: the first step of the first module whose level band reaches the character's level, and the first turn-in of the quest handed in furthest along the route (only in modules planned at most 1 level above the character). At login with a saved state and at a level-up the second rule is checked again; the entry only moves forward.
+
+**Player actions.**
+
+| Action | Effect |
+| --- | --- |
+| `Check` | marks the step done (not a `nocheck` step) |
+| `Skip` | marks the step skipped; its quests fall away or come back by the quest rules alone |
+| `Back` | reopens the nearest earlier step that is open by the game state (a mark of the player or a step the route passed) |
+| `Undo` | the state before the last check, skip, back, dungeon answer or menu answer |
+
+**Abandon steps.** An abandon is a work step when the route accepts the same quest again later, else a hint (`info.hintAbandon`): skipping it keeps the quest, and its later turn-ins come only when it is complete. Quests accepted in a step with the hint `gruppe-spaeter` that the game shows grey (`C_QuestLog.IsQuestTrivial`) while they are in the log and not complete come as `Current().trivial`; the window offers to abandon them.
+
+**Interface.** `Route.Format()` (1 or 2), `Route.Text(key)` (text of a hint or menu answer in the client's language, English as fallback), `Route.AnswerDungeon(yes, key)`, `Route.Choose(n, key)`. `Route.Current()` adds `companions`, `question`, `trivial`, `choose = { keys, picked }`, `gear` (an equipment step) and `hintAbandon`. `Route.DialogQuests()` takes the current step, its companions and the next 3 open steps, without parts that fall away. `Route.Quests()` gives every quest of the route, `Route.Skipped()` the number of skipped steps. `Route.Forecast()` gives nil and `Route.DungeonHint()` an empty list; replanning and the abandon question give nothing.
+
+**Window.**
+
+- The step window shows the companions under the current step, each with its own check box, the menu answers as buttons, a line for grey group quests and the dungeon question as a banner with "with" and "without".
+- Arrow and map follow the waypoints of the step in order. A point within its radius passes; the latest waypoint within its radius counts, so a shortcut skips the points before it. A round trip (`loop`) starts again at its first point. Points in map percent go through `C_Map.GetWorldPosFromMapPos` and are left out while the client cannot place them.
+- `pin` and `line` of the current step and its companions appear on the world map; the steps ahead show their goal.
+- Up to three item buttons, one per item the character has in the bags: Blizzard's quest items of the step's quests first, then `use` items, the current step before its companions, each item once. Equipment steps and the hearthstone get none. The key binding uses the first button.
