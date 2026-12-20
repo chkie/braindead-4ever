@@ -215,7 +215,7 @@ UTF-8, one module per file, `data/routes/<faction>/<module>.route`. `--` starts 
 | `travel <how> <uiMapID>` | change zone; `how` is walk, fly, boat, zeppelin, airship, tram, portal or hearth | `plan` or data |
 | `hs`, `sethome`, `fp`, `train` | use or set the hearthstone, get a flight path, visit the trainer | `plan` or data |
 | `xp <level>` | reach a level | `plan` or data |
-| `note "<text>"` | a hint in our own words, infinitive style | `plan` |
+| `note "<text>"` | a hint for the step, infinitive style | `plan` |
 
 Every element ends with `| src=<sources> status=<status>`, optionally `roots=<n>` on `goto`. `status` is `unbestätigt` or `bestätigt`; `bestätigt` needs `own` in `src`.
 
