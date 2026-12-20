@@ -400,7 +400,8 @@ speed = {
 **Quest parts.**
 
 - An accept falls away when the quest is in the log or handed in, and while a prerequisite group of the quest facts has no quest handed in, if the route hands in a quest of that group at or before the accept. Where the facts name a quest the route does later or never, the order of the route stands.
-- A turn-in, an objective, a `collect … for=<quest>` and an abandon fall away when the quest is not in the log. A quest the route never accepts (over every module of the faction, so a quest another class accepts is not one of them) begins at its turn-in, item or object and falls away only once it is handed in.
+- A turn-in, an objective and an abandon fall away when the quest is not in the log. A quest the route never accepts (over every module of the faction, so a quest another class accepts is not one of them) begins at its turn-in, item or object and falls away only once it is handed in.
+- A `collect … for=<quest>` stays while the quest is in the log, and also before the accept while the route still accepts the quest at or after the step (an item bought or gathered before the quest). It falls away once the quest is handed in, or when the route accepts it no more ahead or the quest is locked by a prerequisite the character passed. A `collect` for a quest the route never accepts nor hands in counts like one without a quest.
 - A step with quest parts falls away when all of them do and no other counted element is left. `turnin nowait` never holds the step.
 - An item that starts a quest the same step accepts (`collect <item> for=<quest>` and `accept <quest>`) counts as collected once the quest is taken: the game takes the item at the accept.
 

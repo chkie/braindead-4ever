@@ -946,6 +946,88 @@ describe("Runtime2 window over the real route", function()
 		assert.are.equal("s1", cur(rt))
 	end)
 
+	it("an item for a quest the route accepts later counts before the accept", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, collect(800001, 15, A)),
+					step("s2", nil, acc(A)),
+					step("s3", nil, tin(A)),
+				},
+			},
+		})
+		assert.are.equal("s1", cur(rt))
+	end)
+
+	it("counterpart: an item for a quest the route does not accept again falls away", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(A)),
+					step("s2", nil, acc(B)),
+					step("s3", nil, collect(800001, 15, A)),
+					step("s4", nil, acc(C)),
+				},
+			},
+		})
+		assert.is_true(rt:Away(rt.steps[3].els[1], rt.steps[3]))
+	end)
+
+	it("counterpart: an item for a quest handed in falls away", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, collect(800001, 15, A)),
+					step("s2", nil, acc(A)),
+					step("s3", nil, acc(B)),
+				},
+			},
+		}, {
+			world = function(w)
+				w.flagged[A] = true
+			end,
+		})
+		assert.are.equal("s3", cur(rt))
+		assert.is_true(rt:Away(rt.steps[1].els[1], rt.steps[1]))
+	end)
+
+	it("counterpart: an item for a quest locked by a predecessor the character passed falls away", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, tin(D)),
+					step("s2", nil, collect(800001, 15, A)),
+					step("s3", nil, acc(A)),
+					step("s4", nil, acc(B)),
+				},
+			},
+		}, {
+			quests = { [A] = { 5, 100, { { D } } } },
+		})
+		assert.is_true(rt:Away(rt.steps[2].els[1], rt.steps[2]))
+		w.flagged[D] = true
+		assert.is_false(rt:Away(rt.steps[2].els[1], rt.steps[2]))
+	end)
+
+	it("an item for a quest the route never accepts nor hands in counts like one without a quest", function()
+		local rt = new({
+			{ "m", { 1, 10 }, {
+				step("s1", nil, collect(800001, 1, E)),
+				step("s2", nil, acc(B)),
+			} },
+		})
+		assert.are.equal("s1", cur(rt))
+		assert.is_nil(rt:Away(rt.steps[1].els[1], rt.steps[1]))
+	end)
+
 	it("an until= target that fell away hands its end to the next step the character does", function()
 		local rt, w = new({
 			{

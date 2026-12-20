@@ -332,7 +332,7 @@ function RT.New(steps, quests, world, saved, opts)
 	end
 	-- Quests the route never accepts (case 7): over every module of the faction, so a
 	-- quest another class accepts is not counted as one without accept.
-	local acc, tin = {}, {}
+	local acc, tin, named = {}, {}, {}
 	for _, m in pairs(opts.all or self.modules) do
 		for _, st in ipairs(m.steps or {}) do
 			for _, el in ipairs(st) do
@@ -344,6 +344,8 @@ function RT.New(steps, quests, world, saved, opts)
 					for _, q in ipairs(questsOf(el)) do
 						tin[q] = true
 					end
+				elseif el[1] == V.COLLECT and el.quest then
+					named[el.quest] = true
 				end
 			end
 		end
@@ -352,6 +354,13 @@ function RT.New(steps, quests, world, saved, opts)
 	for q in pairs(tin) do
 		if not acc[q] then
 			self.unaccepted[q] = true
+		end
+	end
+	-- An item for a quest the route never accepts nor hands in counts like one without a quest.
+	self.collectOnly = {}
+	for q in pairs(named) do
+		if not acc[q] and not tin[q] then
+			self.collectOnly[q] = true
 		end
 	end
 	-- Abandon steps (case 11): a work step when the route accepts the same quest again later, else a hint.
@@ -620,7 +629,12 @@ function RT:Away(el, s)
 			end
 		end
 		return true
-	elseif v == V.TURNIN or v == V.COMPLETE or v == V.ABANDON or (v == V.COLLECT and el.quest) then
+	elseif
+		v == V.TURNIN
+		or v == V.COMPLETE
+		or v == V.ABANDON
+		or (v == V.COLLECT and el.quest and not self.collectOnly[el.quest])
+	then
 		local qs = v == V.COLLECT and { el.quest } or questsOf(el)
 		for _, q in ipairs(qs) do
 			if w.InLog(q) then
@@ -634,10 +648,25 @@ function RT:Away(el, s)
 			if v ~= V.ABANDON and self.unaccepted[q] and not w.IsFlagged(q) then
 				return false
 			end
+			-- an item the route has bought or gathered before the quest stays while an accept of it lies ahead
+			if v == V.COLLECT and s and not w.IsFlagged(q) and self:AcceptAhead(q, s.i) then
+				return false
+			end
 		end
 		return true
 	end
 	return nil
+end
+
+-- Whether the route still accepts q at or after step index at, for a character who can take it there (not locked
+-- by a predecessor the character passed without handing it in).
+function RT:AcceptAhead(q, at)
+	for _, k in ipairs(self.accepts[q] or {}) do
+		if k >= at then
+			return not self:Locked(q, at)
+		end
+	end
+	return false
 end
 
 -- Whether a counted element is done.
