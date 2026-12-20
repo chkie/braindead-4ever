@@ -200,10 +200,10 @@ local function Build()
 	end)
 	-- Replanning (Welle 7): "over the plan" and the switch point, yes and no
 	W.btnYes = Button(W, L.ADJUST, function()
-		SF.AnswerOffer(true)
+		SF.AnswerBanner(true)
 	end)
 	W.btnNo = Button(W, L.KEEP_ROUTE, function()
-		SF.AnswerOffer(false)
+		SF.AnswerBanner(false)
 	end)
 
 	-- Current step: check box in place of the nub, text, counter, detail
@@ -267,6 +267,13 @@ local function Build()
 	-- banner; also in the mini view
 	W.warn = FS(W, "line")
 	W.warn:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
+	-- Format 2 (docs/ROUTE-RUNTIME.md): the answers of a menu step as buttons, a gold line for group
+	-- quests the game shows grey, and the companion steps with their own check box below the current
+	-- step (pinned ones first, in the runtime's order). Buttons and rows are made when first needed.
+	W.choose = {}
+	W.trivial = FS(W, "line")
+	W.trivial:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
+	W.comp = {}
 
 	-- Next steps, dimmed, at most two lines each (T19); an optional step carries a gold tag line.
 	-- They sit in a scroll list (owner reading 14); rows are made when first needed (SF.Row).
@@ -552,6 +559,45 @@ local function ItemFollow(top)
 end
 SF.ItemFollow = ItemFollow
 
+-- Room of a row for its quest item buttons; key = step key of the row.
+local function ItemRoomFor(key)
+	local qi = ns.QuestItem
+	return qi and qi.RoomFor and M.IsActive("questitem") and qi.RoomFor(key) or 0
+end
+
+-- Answer button n of a menu step (format 2).
+function SF.ChooseButton(i)
+	local b = W.choose[i]
+	if not b then
+		b = Button(W, "", function()
+			SF.Choose(b.n, b.key)
+		end)
+		W.choose[i] = b
+	end
+	return b
+end
+
+-- Row of a companion step: its own check box and its text with the counter.
+function SF.CompRow(i)
+	local row = W.comp[i]
+	if row then
+		return row
+	end
+	row = {}
+	row.box = CreateFrame("Button", nil, W)
+	row.box:SetSize(SF.ICON, SF.ICON)
+	row.box.tex = row.box:CreateTexture(nil, "ARTWORK")
+	row.box.tex:SetAllPoints()
+	T.SetAtlas(row.box.tex, "box")
+	row.box:SetScript("OnClick", function()
+		Guard.Call("window", SF.CheckCompanion, row.key)
+	end)
+	row.text = FS(W, "line")
+	row.text:SetTextColor(T.RGB(HIGHLIGHT_FONT_COLOR))
+	W.comp[i] = row
+	return row
+end
+
 -- Anchors every visible part from top to bottom and sizes the window to its content.
 function SF.Layout()
 	local mini = UI.DB().mini == true
@@ -619,6 +665,27 @@ function SF.Layout()
 		Place(W.warn, x, y + 4)
 		y = y + 4 + Height(W.warn)
 	end
+	-- menu answers (format 2): buttons in rows like the banner's
+	local bx, rowH = x, 0
+	for _, b in ipairs(W.choose) do
+		if b:IsShown() then
+			local bw = FitButton(b)
+			if bx == x then
+				y = y + 6
+			elseif bx + bw > total - SF.RIGHT - room then
+				bx, y = x, y + rowH + 6
+			end
+			Place(b, bx, y)
+			bx, rowH = bx + bw + 6, 22
+		end
+	end
+	y = y + rowH
+	if W.trivial:IsShown() and not mini then
+		W.trivial:SetWidth(width - room)
+		Place(W.trivial, x, y + 4)
+		y = y + 4 + Height(W.trivial)
+	end
+	W.trivial:SetAlpha(mini and 0 or 1)
 	if room > 0 then
 		y = math.max(y, curTop + ns.QuestItem.SIZE + 4) -- the next steps start below the button
 	end
@@ -629,6 +696,27 @@ function SF.Layout()
 	W.glow:ClearAllPoints()
 	W.glow:SetPoint("LEFT", W, "TOPLEFT", 0, -(curTop + 10))
 	W.glow:SetPoint("RIGHT", W, "TOPRIGHT", 0, -(curTop + 10))
+
+	-- companion steps (format 2): a check box and the text, like the current step; quest item buttons
+	-- stand at the right of their row
+	local itemTops = { [view.info and view.info.key or ""] = curTop }
+	for _, row in ipairs(W.comp) do
+		if row.text:IsShown() then
+			y = y + SF.ROW_GAP + 4
+			local top = y
+			local r = ItemRoomFor(row.key)
+			row.text:SetWidth(width - r)
+			Place(row.text, x, y)
+			row.box:ClearAllPoints()
+			row.box:SetPoint("TOPLEFT", W, "TOPLEFT", SF.LEFT, -(y + 1))
+			y = y + Height(row.text)
+			if r > 0 then
+				y = math.max(y, top + ns.QuestItem.SIZE + 4)
+			end
+			itemTops[row.key] = top
+		end
+	end
+	SF.itemTops = itemTops
 
 	-- next steps in the scroll list; tops and bottoms of each row inside the list
 	local nx = SF.LEFT + SF.INDENT
@@ -735,6 +823,11 @@ function SF.Layout()
 		SF.grip:SetShown(not mini)
 	end
 	ItemFollow(curTop)
+end
+
+-- Tops of the rows the quest item buttons stand at, by step key (the current step and its companions).
+function SF.ItemTops()
+	return SF.itemTops or {}
 end
 
 -- Looks: background, scale, combat dim, mini toggle -----------------------------------------------
@@ -946,7 +1039,7 @@ local function RenderBanner(info)
 	W.btnShow:Hide()
 	W.btnYes:Hide()
 	W.btnNo:Hide()
-	view.rumor = nil
+	view.rumor, view.question = nil, nil
 	if pending then
 		local follow = C.AbandonPreview() or {}
 		local n = #follow
@@ -955,6 +1048,17 @@ local function RenderBanner(info)
 		W.btnReaccept:Show()
 		W.btnSkipChain:SetText(n > 0 and L.SKIP_FOLLOW or L.SKIP)
 		W.btnSkipChain:Show()
+		return true
+	end
+	-- Dungeon question (format 2): the route waits for the answer, so it shows also in a fight.
+	local question = info and info.question
+	view.question = question
+	if question and question.kind == "dungeon" then
+		SetLine(W.banner, L.DUNGEON_ASK:format(ST.Area(question.area) or LFG_TYPE_DUNGEON or "Dungeon"))
+		W.btnYes:SetText(L.DUNGEON_WITH)
+		W.btnNo:SetText(L.DUNGEON_WITHOUT)
+		W.btnYes:Show()
+		W.btnNo:Show()
 		return true
 	end
 	-- Replanning question (Welle 7): a new one never appears in a fight; one shown before stays.
@@ -1073,6 +1177,56 @@ function SF.DungeonMenu(row)
 	end)
 end
 
+-- Menu answers of the current step (format 2) while none is given; nil hides them.
+function SF.RenderChoose(info)
+	local c = info and info.choose
+	local keys = c and not c.picked and c.keys or {}
+	for i = 1, math.max(#keys, #W.choose) do
+		local key = keys[i]
+		local b = key and SF.ChooseButton(i) or W.choose[i]
+		if key then
+			b:SetText(ST.Text(key) or tostring(i))
+			b.n, b.key = i, info.key
+			b:Show()
+		else
+			b:Hide()
+		end
+	end
+end
+
+-- Line for group quests that turned grey (case 2): "<titles> is grey now: abandon it …", nil without.
+function SF.TrivialLine(list)
+	if not list or #list == 0 then
+		return nil
+	end
+	local names = {}
+	for _, q in ipairs(list) do
+		names[#names + 1] = ST.Quest(q)
+	end
+	return (#list == 1 and L.TRIVIAL_1 or L.TRIVIAL_N):format(ST.List(names))
+end
+
+-- Companion steps of the current step (format 2): one row each; a step the player may not check has no box.
+function SF.RenderCompanions(info)
+	local list = info and info.companions or {}
+	for i = 1, math.max(#list, #W.comp) do
+		local c = list[i]
+		local row = c and SF.CompRow(i) or W.comp[i]
+		if c then
+			local text, have, need = ST.Step(c, true)
+			row.key, row.info = c.key, c
+			row.text:SetText(text .. Counter(have, need, false))
+			row.text:Show()
+			row.box:SetShown(not c.nocheck)
+		else
+			row.key, row.info = nil, nil
+			row.text:SetText("")
+			row.text:Hide()
+			row.box:Hide()
+		end
+	end
+end
+
 -- Draws a step. mode: "open" (default) or "done" (the check feedback before the next step).
 -- Text of the hardcore warning (UI/Connect.lua C.Danger), or nil.
 function SF.Warning(danger)
@@ -1127,6 +1281,8 @@ function SF.Render(info, mode)
 		view.dist = dist and math.floor(dist + 0.5)
 		SetLine(W.detail, ST.Detail(view.target, dist, view.zone))
 		SetLine(W.warn, mode ~= "done" and SF.Warning(C.Danger(info)) or nil)
+		SF.RenderChoose(mode ~= "done" and info or nil)
+		SetLine(W.trivial, mode ~= "done" and SF.TrivialLine(info.trivial) or nil)
 		-- icon: check box (open), check (done), fail (abandoned)
 		W.box:SetShown(mode ~= "done" and not pending)
 		W.tick:Hide()
@@ -1145,6 +1301,8 @@ function SF.Render(info, mode)
 		W.step:Hide()
 		SetLine(W.detail, nil)
 		SetLine(W.warn, nil)
+		SF.RenderChoose(nil)
+		SetLine(W.trivial, nil)
 		W.box:Hide()
 		W.icon:Hide()
 		W.tick:Hide()
@@ -1152,6 +1310,7 @@ function SF.Render(info, mode)
 		view.target = nil
 	end
 
+	SF.RenderCompanions(info)
 	RenderNext(mode ~= "done" and info or nil)
 	local b = info and view.balance
 	SetLine(W.xp, info and ST.XP(b) or nil)
@@ -1271,6 +1430,28 @@ function SF.CheckCurrent()
 	end
 	W.tick:Show()
 	return C.Check()
+end
+
+-- Check box of a companion step.
+function SF.CheckCompanion(key)
+	if not key or C.Pending() or view.playing then
+		return false
+	end
+	return C.Check(key)
+end
+
+-- Yes and no of the banner: the dungeon question of format 2, else the replanning question.
+function SF.AnswerBanner(yes)
+	local q = view.question
+	if q and q.kind == "dungeon" then
+		return C.AnswerDungeon(yes == true, q.key)
+	end
+	return SF.AnswerOffer(yes)
+end
+
+-- Answer n of a menu step.
+function SF.Choose(n, key)
+	return C.Choose(n, key)
 end
 
 function SF.Undo()
@@ -1531,6 +1712,9 @@ function SF.Tick(elapsed)
 		return
 	end
 	acc = 0
+	if view.mode ~= "done" and view.info and Nav.Follow(view.info) then
+		SF.Retarget() -- a waypoint passed: the arrow and the map go on to the next point
+	end
 	local t = view.target
 	if not t or view.mode == "done" then
 		return
@@ -1546,6 +1730,24 @@ function SF.Tick(elapsed)
 	if yd ~= view.dist then
 		view.dist = yd
 		W.detail:SetText(ST.Detail(t, dist, view.zone))
+	end
+end
+
+-- New target of the current step (next waypoint): arrow, TomTom, map pins and the detail line follow.
+function SF.Retarget()
+	view.target = Nav.Target(view.info)
+	local dist = view.target and Nav.Vector(view.target)
+	view.dist = dist and math.floor(dist + 0.5)
+	SetLine(W.detail, ST.Detail(view.target, dist, view.zone))
+	SF.Layout()
+	if ns.Arrow then
+		ns.Arrow.SetTarget(view.target, view.info)
+	end
+	if ns.TomTom then
+		ns.TomTom.SetTarget(view.target, view.info)
+	end
+	if ns.MapPins then
+		ns.MapPins.Refresh()
 	end
 end
 

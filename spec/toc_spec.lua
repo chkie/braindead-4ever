@@ -37,6 +37,8 @@ local ALLOWED_NEW_GLOBALS = {
 	BINDING_NAME_BRAINDEADFOREVER_STATS = true,
 	-- Quest item button (M8): a secure button needs a name for its click binding, and the binding's name.
 	BraindeadForeverQuestItemButton = true,
+	BraindeadForeverQuestItemButton2 = true, -- buttons 2 and 3 for the companion steps (format 2)
+	BraindeadForeverQuestItemButton3 = true,
 	["BINDING_NAME_CLICK BraindeadForeverQuestItemButton:LeftButton"] = true,
 }
 

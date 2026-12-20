@@ -32,6 +32,7 @@ local R = ns.Routes
 local V = R.VERB
 
 local Nav = { continents = {} }
+Nav.RADIUS = 10 -- yards, as the route runtime counts a goto without a radius
 ns.Nav = Nav
 
 local PI2, atan2, abs, sqrt = math.pi * 2, math.atan2, math.abs, math.sqrt
@@ -47,24 +48,113 @@ function Nav.Continent(map)
 	return c or nil
 end
 
--- The step's target: its last "goto" that applies to the character. nil without one.
-function Nav.Target(info)
+-- The goto points of a step that apply to the character, in order, as world targets { map, wx, wy,
+-- radius, key, via }. A point in map percent (format 2, pct) goes through the client and is left out
+-- while the client cannot place it. loop: the waypoints form a round trip; only they count then.
+function Nav.Points(info)
 	local step = info and info.step
+	local pts = {}
 	if not step then
-		return nil
+		return pts
 	end
 	local _, _, race = UnitRace("player")
 	local _, _, class = UnitClass("player")
-	local found
+	local via = false
 	for _, el in ipairs(step) do
 		if el[1] == V.GOTO and (not (el.r or el.c) or R.Applies(el, race, class)) then
-			found = el
+			local t
+			if el.pct then
+				t = Nav.FromMap(el[2], el[3] / 100, el[4] / 100)
+			else
+				t = { map = el[2], wx = el[3], wy = el[4] }
+			end
+			if t then
+				t.radius, t.key, t.via = el[5], info.key, el.via == true
+				pts[#pts + 1] = t
+				via = via or t.via
+			end
 		end
 	end
-	if not found then
+	if info.loop and via then
+		local ring = {}
+		for _, t in ipairs(pts) do
+			if t.via then
+				ring[#ring + 1] = t
+			end
+		end
+		pts = ring
+	end
+	pts.walk = via -- waypoints to pass one after the other
+	pts.loop = info.loop == true and via
+	return pts
+end
+
+-- Waypoint reached per step key (session only): the arrow goes on to the next point.
+Nav.progress = {}
+
+-- The step's target: without waypoints its last goto (format 1 and plain steps); with waypoints the
+-- next one not yet passed, then the goal; nil after the last waypoint of a step without a goal (the
+-- step goes on with a zone change). nil without a goto.
+function Nav.Target(info)
+	local pts = Nav.Points(info)
+	if #pts == 0 then
 		return nil
 	end
-	return { map = found[2], wx = found[3], wy = found[4], radius = found[5], key = info.key }
+	if not pts.walk then
+		return pts[#pts]
+	end
+	return pts[Nav.progress[info.key] or 1]
+end
+
+-- The step's goal: its last goto that is not a waypoint, else its last waypoint. For map symbols of
+-- the steps ahead.
+function Nav.Goal(info)
+	local pts = Nav.Points(info)
+	for i = #pts, 1, -1 do
+		if not pts[i].via then
+			return pts[i]
+		end
+	end
+	return pts[#pts]
+end
+
+local function Within(t, pw, pn, inst)
+	local cont = t.inst
+	if cont == nil then
+		cont = Nav.Continent(t.map) or false
+		t.inst = cont
+	end
+	if not cont or cont ~= inst then
+		return false
+	end
+	local dx, dy, r = t.wx - pw, t.wy - pn, t.radius or Nav.RADIUS
+	return dx * dx + dy * dy <= r * r
+end
+
+-- Passes the waypoints the character stands at: the latest one within its radius from the current
+-- point on counts, so a shortcut skips the points before it. A round trip starts again at its first
+-- point. True when the target changed.
+function Nav.Follow(info)
+	local pts = info and Nav.Points(info)
+	if not (pts and pts.walk) then
+		return false
+	end
+	local pw, pn, inst = Nav.Player()
+	if not pw then
+		return false
+	end
+	local cur = Nav.progress[info.key] or 1
+	for j = #pts, cur, -1 do
+		if pts[j].via and Within(pts[j], pw, pn, inst) then
+			local nxt = j + 1
+			if nxt > #pts and pts.loop then
+				nxt = 1
+			end
+			Nav.progress[info.key] = nxt
+			return true
+		end
+	end
+	return false
 end
 
 -- A map position (0..1) as a world target { map, wx, wy, inst }, or nil when the client cannot place it.

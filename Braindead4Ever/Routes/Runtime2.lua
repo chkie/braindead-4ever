@@ -1150,6 +1150,11 @@ function RT:Info(i)
 	if s.choose then
 		info.choose = { keys = s.choose, picked = self.saved.picked[s.key] }
 	end
+	for _, c in ipairs(s.conds) do
+		if c[1] == C.GEAR then
+			info.gear = true -- an equipment step: the window gives its items no use button
+		end
+	end
 	return info
 end
 

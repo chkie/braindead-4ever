@@ -212,3 +212,17 @@ RETRIEVING_DATA = "Retrieving data"
 UNKNOWNOBJECT = "Unknown"
 ---@type string
 UNKNOWN = "Unknown"
+
+---Skill lines of Forever (Blizzard_APIDocumentationGenerated/SkillInfoDocumentation.lua, 1.60.1 build 71542);
+---not in the Retail annotations.
+C_SkillInfo = {}
+
+---@class SkillLineAttributes
+---@field skillID number
+---@field name string
+---@field rank number
+---@field maxRank number
+
+---@param ID number
+---@return SkillLineAttributes?
+function C_SkillInfo.GetSkillLineInfoByID(ID) end

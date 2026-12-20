@@ -809,6 +809,17 @@ function Route.Format()
 	return rt and (rt.format2 and 2 or 1) or nil
 end
 
+-- Text of a key of the route data in the client's language (format 2: hint, menu answers), English when
+-- the client's language has none; nil without one.
+function Route.Text(key)
+	local texts = rt and rt.data and rt.data.texts
+	if type(texts) ~= "table" or type(key) ~= "string" then
+		return nil
+	end
+	local own, en = texts[GetLocale()], texts.enUS
+	return (own and own[key]) or (en and en[key]) or nil
+end
+
 -- Answer to the dungeon question of format 2 (Current().question): yes = with the dungeon. key: the
 -- question's key, default the open one. True if answered.
 function Route.AnswerDungeon(yes, key)

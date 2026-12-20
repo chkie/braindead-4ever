@@ -204,6 +204,23 @@ function Frame:CreateTexture(_, layer, _, sublevel)
 	return t
 end
 
+-- Line (Blizzard_GamepadTargeting/GroupTargeting.lua, FM_FlightPathDataProvider.lua forever): start and end
+-- point relative to a region with an offset, thickness.
+function Frame:CreateLine(_, layer)
+	local l = NewWidget("Line", nil, nil, self)
+	l.layer = layer
+	function l.SetThickness(me, v)
+		me.thickness = v
+	end
+	function l.SetStartPoint(me, point, rel, x, y)
+		me.start = { point, rel, x or 0, y or 0 }
+	end
+	function l.SetEndPoint(me, point, rel, x, y)
+		me.stop = { point, rel, x or 0, y or 0 }
+	end
+	return l
+end
+
 -- For the UI stand-ins in spec/helpers/ui.lua.
 M.Frame = Frame
 M.NewWidget = NewWidget

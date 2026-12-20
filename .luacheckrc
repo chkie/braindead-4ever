@@ -71,7 +71,13 @@ read_globals = {
 	-- interface (UI/, Welle 5): checked against the Forever inventories (Ketho BlizzardInterfaceResources
 	-- branch forever: GlobalAPI, FrameXML, Frames, Mixins, GlobalStrings; wow-ui-source forever)
 	C_CVar = { fields = { "GetCVar" } },
-	C_Item = { fields = { "GetItemNameByID" } },
+	-- format 2 (E.5): use buttons and names, checked against wow-ui-source forever 1.60.1 (71542),
+	-- Blizzard_APIDocumentationGenerated (Item, Container, Spell, SkillInfo, Reputation)
+	C_Item = { fields = { "GetItemCount", "GetItemIconByID", "GetItemNameByID", "IsItemInRange" } },
+	C_Container = { fields = { "GetItemCooldown" } },
+	C_Spell = { fields = { "GetSpellName" } },
+	C_SkillInfo = { fields = { "GetSkillLineInfoByID" } },
+	C_Reputation = { fields = { "GetFactionDataByID" } },
 	-- M4: NPC names from the creature cache (TooltipInfoDocumentation.lua forever, Ketho forever d1ee569)
 	C_TooltipInfo = { fields = { "GetHyperlink" } },
 	C_Minimap = { fields = { "GetViewRadius" } },

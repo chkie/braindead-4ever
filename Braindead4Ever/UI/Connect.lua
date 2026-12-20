@@ -123,6 +123,23 @@ function C.ResolveAbandon(choice)
 	return call("ResolveAbandon", choice) == true
 end
 
+-- Format 2 (version 1): route format, texts of the route data, the dungeon question and menu answers.
+function C.Format()
+	return call("Format")
+end
+
+function C.Text(key)
+	return call("Text", key)
+end
+
+function C.AnswerDungeon(yes, key)
+	return call("AnswerDungeon", yes, key) == true
+end
+
+function C.Choose(n, key)
+	return call("Choose", n, key) == true
+end
+
 -- Whether a skip postpones a class chain (it comes back at the next zone change, KQ-1105).
 function C.SkipPostpones(key)
 	return call("SkipPostpones", key) == true

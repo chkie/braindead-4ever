@@ -1,0 +1,378 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Step window, arrow, map and quest item buttons with a route in format 2 (docs/ROUTE-RUNTIME.md): companion
+-- steps with their own check box (pinned first), the dungeon question in the banner, menu answers as buttons,
+-- the line for grey group quests, waypoints, round trips and map percent for the arrow, extra pins and paths
+-- on the map, up to three quest item buttons. Each rule has its good case and a counter case. Invented IDs
+-- from 900001; the map is Elwynn Forest (1429), whose frame the stand-ins know.
+local wow = require("spec.helpers.wow")
+local S = require("spec.helpers.uisession")
+
+local A, B, C, D = 900001, 900002, 900003, 900004
+local SRC = 32
+local MAP = 1429
+
+local function acc(q)
+	return { 1, q, SRC, 0 }
+end
+local function comp(q)
+	return { 2, q, SRC, 0 }
+end
+local function go(west, north, r, via)
+	return { 5, MAP, west, north, r, SRC, 0, via = via or nil }
+end
+local function use(item)
+	return { 14, item, SRC, 0 }
+end
+
+local function data(steps, texts)
+	return {
+		format = 2,
+		faction = "Horde",
+		compose = { speed = { starts = { { key = "m1" } }, inserts = {}, core = {} } },
+		modules = {
+			m1 = { kind = "start", mode = "speed", levels = { 1, 60 }, label = "", version = 1, steps = steps },
+		},
+		quests = {},
+		maps = { [MAP] = 0 },
+		texts = texts or {},
+	}
+end
+
+-- An Orc Warrior on the given steps. opts: log (quest IDs in the log at the login), bag (item -> count),
+-- trivial (quest -> true), texts, before(world).
+local function login(steps, opts)
+	opts = opts or {}
+	local d = data(steps, opts.texts)
+	return S.login({
+		before = function(W)
+			W.player.faction = { "Horde", "" }
+			W.player.race = { "-", "-", 2 }
+			W.player.class = { "-", "-", 1 }
+			W.titles[A], W.titles[B], W.titles[C], W.titles[D] = "Alpha", "Bravo", "Charlie", "Delta"
+			for _, q in ipairs(opts.log or {}) do
+				W.questLog[#W.questLog + 1] = { questID = q, objectives = {} }
+			end
+			W.bag = opts.bag or {}
+			W.trivialQ = opts.trivial or {}
+			_G.C_Item.GetItemCount = function(id)
+				return W.bag[id] or 0
+			end
+			_G.C_Item.GetItemIconByID = function(id)
+				return 100000 + id
+			end
+			_G.C_Item.IsItemInRange = function()
+				return true
+			end
+			_G.C_Container = {
+				GetItemCooldown = function()
+					return 0, 0, 1
+				end,
+			}
+			_G.C_QuestLog.IsQuestTrivial = function(q)
+				return W.trivialQ[q] == true
+			end
+			if opts.before then
+				opts.before(W)
+			end
+		end,
+		loaded = function(ns)
+			ns.RouteData.Horde = function()
+				return d
+			end
+		end,
+	})
+end
+
+local function shown(f)
+	return rawget(f, "shown") == true
+end
+
+local function cur(ns)
+	local c = ns.Route.Current()
+	return c and c.id
+end
+
+local function topOf(region)
+	local _, _, _, _, y = region:GetPoint(1)
+	return -(y or 0)
+end
+
+describe("Step window with a route in format 2", function()
+	it("shows companion steps below the current step, pinned first, each with its own check box", function()
+		local ns = login({
+			{ id = "s1", till = "s4", comp(A) },
+			{ id = "s2", pin = true, comp(B) },
+			{ id = "s3", till = "s4", hide = true, comp(C) },
+			{ id = "s4", acc(D) },
+		}, { log = { A, B, C } })
+		local W = ns.StepFrame.frame
+		assert.are.equal("s4", cur(ns))
+		assert.is_true(shown(W.comp[1].text))
+		assert.matches("Bravo", W.comp[1].text.text, 1, true) -- pinned first
+		assert.matches("Alpha", W.comp[2].text.text, 1, true)
+		assert.is_true(W.comp[3] == nil or not shown(W.comp[3].text)) -- hidden step: no row
+		assert.is_true(topOf(W.comp[1].text) > topOf(W.step))
+		assert.is_true(topOf(W.comp[2].text) > topOf(W.comp[1].text))
+		assert.is_true(shown(W.comp[2].box))
+		W.comp[2].box.scripts.OnClick(W.comp[2].box) -- checks s1 only
+		wow.advance(0.2)
+		assert.are.equal("s4", cur(ns))
+		assert.matches("Bravo", W.comp[1].text.text, 1, true)
+		assert.is_false(shown(W.comp[2].text))
+		assert.are.equal("c", _G.BraindeadForeverCharDB.route.speed.marks["m1/s1"])
+		assert.are.same({}, wow.errors)
+	end)
+
+	it("counter case: a companion the player may not check has no box, and its text still shows", function()
+		local ns = login(
+			{ { id = "s1", till = "s2", nocheck = true, comp(A) }, { id = "s2", acc(D) } },
+			{ log = { A } }
+		)
+		local W = ns.StepFrame.frame
+		assert.are.equal("s2", cur(ns))
+		assert.is_true(shown(W.comp[1].text))
+		assert.is_false(shown(W.comp[1].box))
+	end)
+
+	it("asks the dungeon question in the banner with the area name from the client and follows the answer", function()
+		local ns = login({
+			{ id = "s1", acc(A) },
+			{ id = "s2", when = { { 16, 1581 } }, acc(B) },
+			{ id = "s3", when = { { 16, 1581, neg = true } }, acc(C) },
+			{ id = "s4", acc(D) },
+		}, { log = { A } })
+		local W = ns.StepFrame.frame
+		assert.are.equal("s2", cur(ns))
+		assert.are.equal(ns.L.DUNGEON_ASK:format("The Deadmines"), W.banner.text)
+		assert.are.equal(ns.L.DUNGEON_WITH, W.btnYes.text)
+		assert.are.equal(ns.L.DUNGEON_WITHOUT, W.btnNo.text)
+		assert.is_true(shown(W.btnYes) and shown(W.btnNo))
+		W.btnNo.scripts.OnClick(W.btnNo)
+		wow.advance(0.2)
+		assert.are.equal("s3", cur(ns))
+		assert.is_false(shown(W.banner))
+		assert.is_false(shown(W.btnYes))
+		ns.StepFrame.Undo()
+		wow.advance(0.2)
+		assert.are.equal("s2", cur(ns))
+		W.btnYes.scripts.OnClick(W.btnYes)
+		wow.advance(0.2)
+		assert.are.equal("s2", cur(ns)) -- with the dungeon: its step stays and asks no more
+		assert.is_false(shown(W.banner))
+	end)
+
+	it("offers the answers of a menu step as buttons; an answer is remembered and the route goes on", function()
+		local ns = login({ { id = "s1", { 37, { "left-way", "right-way" }, SRC, 0 } }, { id = "s2", acc(B) } }, {
+			texts = { enUS = { ["left-way"] = "Over the hills", ["right-way"] = "Along the river" } },
+		})
+		local W = ns.StepFrame.frame
+		assert.are.equal("s1", cur(ns))
+		assert.are.equal(ns.L.STEP_CHOOSE, W.step.text)
+		assert.are.equal("Over the hills", W.choose[1].text)
+		assert.are.equal("Along the river", W.choose[2].text)
+		assert.is_true(shown(W.choose[1]) and shown(W.choose[2]))
+		assert.is_true(topOf(W.choose[1]) > topOf(W.step))
+		W.choose[2].scripts.OnClick(W.choose[2])
+		wow.advance(0.2)
+		assert.are.equal("s2", cur(ns))
+		assert.are.equal(2, _G.BraindeadForeverCharDB.route.speed.picked["m1/s1"])
+		assert.is_false(shown(W.choose[1]))
+	end)
+
+	it("names group quests that turned grey; counter case: one still green gets no line", function()
+		local steps = { { id = "s1", acc(A), { 30, "gruppe-spaeter", SRC, 0 } }, { id = "s2", acc(B) } }
+		local ns = login(steps, { log = { A }, trivial = { [A] = true } })
+		local W = ns.StepFrame.frame
+		assert.are.equal("s2", cur(ns))
+		assert.are.equal(ns.L.TRIVIAL_1:format(ns.StepText.Quest(A)), W.trivial.text)
+		assert.is_true(shown(W.trivial))
+		ns = login(steps, { log = { A } })
+		assert.is_false(shown(ns.StepFrame.frame.trivial))
+	end)
+end)
+
+describe("Arrow and map with a route in format 2", function()
+	-- The player stands at -136.5 west, -8933.5 north (spec/helpers/ui.lua).
+	local P1, P2, GOAL = { -136.5, -8900 }, { -100, -8900 }, { -100, -8850 }
+
+	local function target(ns)
+		local t = ns.StepFrame.View().target
+		return t and { t.wx, t.wy }
+	end
+
+	it("leads along the waypoints one after the other to the goal; a shortcut skips the points before", function()
+		local steps = {
+			{ id = "s1", go(P1[1], P1[2], 10, true), go(P2[1], P2[2], 10, true), go(GOAL[1], GOAL[2], 10), acc(A) },
+		}
+		local ns = login(steps)
+		assert.are.same(P1, target(ns))
+		S.place(P1[1], P1[2] + 3)
+		ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+		assert.are.same(P2, target(ns))
+		S.place(P2[1], P2[2])
+		ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+		assert.are.same(GOAL, target(ns))
+		S.place(GOAL[1], GOAL[2])
+		ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+		assert.are.same(GOAL, target(ns)) -- the goal is no waypoint: the arrow stays on it
+		-- shortcut: straight to the second waypoint
+		ns = login(steps)
+		S.place(P2[1] + 2, P2[2])
+		ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+		assert.are.same(GOAL, target(ns))
+	end)
+
+	it(
+		"counter cases: off the waypoint nothing moves on; after the last waypoint without a goal the arrow goes",
+		function()
+			local ns = login({ { id = "s1", go(P1[1], P1[2], 10, true), go(P2[1], P2[2], 10, true), acc(A) } })
+			S.place(P1[1], P1[2] + 30)
+			ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+			assert.are.same(P1, target(ns))
+			S.place(P1[1], P1[2])
+			ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+			S.place(P2[1], P2[2])
+			ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+			assert.is_nil(target(ns))
+		end
+	)
+
+	it("a round trip starts again at its first waypoint; its plain goto does not count", function()
+		local ns = login({
+			{
+				id = "s1",
+				loop = true,
+				go(P1[1], P1[2], 0),
+				go(P2[1], P2[2], 10, true),
+				go(GOAL[1], GOAL[2], 10, true),
+				comp(A),
+			},
+		}, { log = { A } })
+		assert.are.same(P2, target(ns))
+		S.place(P2[1], P2[2])
+		ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+		assert.are.same(GOAL, target(ns))
+		S.place(GOAL[1], GOAL[2])
+		ns.StepFrame.Tick(0.6) -- the window's OnUpdate
+		assert.are.same(P2, target(ns))
+	end)
+
+	it("places a goto in map percent through the client's map frame", function()
+		local ns = login({ { id = "s1", { 5, MAP, 48.17, 42.94, 10, SRC, 0, pct = true }, acc(A) } })
+		local t = ns.StepFrame.View().target
+		assert.is_true(math.abs(t.wx - -136.5) < 1 and math.abs(t.wy - -8933.5) < 1)
+		assert.are.equal(0, t.inst)
+	end)
+
+	it("draws the extra pins and paths of the step; a step ahead shows its symbol at its goal", function()
+		local ns = login({
+			{
+				id = "s1",
+				go(P1[1], P1[2], 10),
+				acc(A),
+				{ 28, MAP, -120, -8920, SRC, 0 },
+				{ 27, MAP, { 40, 40, 45, 45, 50, 40 }, SRC, 0 },
+			},
+			{ id = "s2", go(P2[1], P2[2], 10, true), go(GOAL[1], GOAL[2], 10), acc(B) },
+		})
+		local MP = ns.MapPins
+		local kinds = {}
+		for _, p in ipairs(MP.Collect()) do
+			kinds[p.kind] = { p.wx, p.wy }
+		end
+		assert.are.same({ -120, -8920 }, kinds.mark)
+		assert.are.same(P1, kinds.pin)
+		assert.are.same(GOAL, kinds.giver) -- the goal of the step ahead, not its waypoint
+		local map = _G.WorldMapFrame
+		assert.are.equal(2, MP.DrawLines(map, MAP))
+		local canvas = map:GetCanvas()
+		local w, h = canvas:GetWidth(), canvas:GetHeight()
+		local drawn = {}
+		for _, f in ipairs(wow.frames) do
+			if f.type == "Line" and shown(f) then
+				drawn[#drawn + 1] = f
+			end
+		end
+		assert.are.equal(2, #drawn)
+		assert.are.same({ "TOPLEFT", 0.40 * w, -0.40 * h }, { drawn[1].start[1], drawn[1].start[3], drawn[1].start[4] })
+		assert.are.same({ 0.45 * w, -0.45 * h }, { drawn[1].stop[3], drawn[1].stop[4] })
+		-- counter case: a map the path does not fall on draws nothing
+		assert.are.equal(0, MP.DrawLines(map, 1436))
+	end)
+end)
+
+describe("Quest item buttons with a route in format 2", function()
+	local function btn(i)
+		return _G["BraindeadForeverQuestItemButton" .. (i == 1 and "" or i)]
+	end
+
+	local function items()
+		local out = {}
+		for i = 1, 3 do
+			local b = btn(i)
+			out[i] = shown(b) and b:GetAttribute("item") or false
+		end
+		return out
+	end
+
+	local STEPS = {
+		{ id = "s1", till = "s3", comp(A), use(5001) },
+		{ id = "s2", till = "s3", comp(B), use(5002), use(5003) },
+		{ id = "s3", comp(C), use(5004), use(6948) },
+	}
+	local BAG = { [5001] = 1, [5002] = 1, [5003] = 1, [5004] = 2, [6948] = 1 }
+
+	it("up to three: the current step's first, then the companions' in the order of their rows", function()
+		local ns = login(STEPS, { log = { A, B, C }, bag = BAG })
+		local W = ns.StepFrame.frame
+		assert.are.equal("s3", cur(ns))
+		assert.are.same({ "item:5004", "item:5001", "item:5002" }, items()) -- 5003 would be the fourth
+		assert.are.equal(_G.BraindeadForeverQuestItemButton, ns.QuestItem.button) -- the key binding's button
+		assert.are.equal(2, btn(1).count.text) -- bag count of a use item
+		assert.are.equal(105004, btn(1).icon.file)
+		-- each button at its row
+		local function rowTop(b)
+			local _, rel, _, _, y = b:GetPoint(1)
+			assert.are.equal(W, rel)
+			return -y
+		end
+		assert.are.equal(topOf(W.step) + 1, rowTop(btn(1)))
+		assert.are.equal(topOf(W.comp[1].text) + 1, rowTop(btn(2)))
+		assert.are.equal(topOf(W.comp[2].text) + 1, rowTop(btn(3)))
+		-- the rows leave room for their buttons
+		assert.are.equal(W.step:GetWidth(), W.comp[1].text:GetWidth())
+	end)
+
+	it("counter cases: no button without the item in the bags, for the hearthstone or an equipment step", function()
+		local bag = { [5001] = 1, [5002] = 1, [6948] = 1 }
+		login(STEPS, { log = { A, B, C }, bag = bag })
+		assert.are.same({ "item:5001", "item:5002", false }, items())
+		local equip = {
+			{ id = "s1", acc(A), use(5001), { 20, 5001, 16, SRC, 0 } },
+			{ id = "s2", when = { { 9, 16, 3, ">=", 2 } }, acc(B), use(5002) },
+		}
+		local ns = login(equip, { bag = bag })
+		assert.are.equal("s1", cur(ns))
+		assert.are.same({ false, false, false }, items())
+		local info = ns.Route.Runtime():Info(2) -- gear condition
+		assert.is_true(info.gear)
+		assert.are.same({}, ns.QuestItem.Items(info))
+		info.gear = nil
+		assert.are.equal(5002, ns.QuestItem.Items(info)[1].id)
+	end)
+
+	it("in a fight the buttons stay as they were when it began", function()
+		local ns = login(STEPS, { log = { A, B, C }, bag = BAG })
+		S.combat(true)
+		wow.world.bag[5004] = nil
+		ns.StepFrame.Refresh()
+		wow.advance(0.2)
+		assert.are.same({ "item:5004", "item:5001", "item:5002" }, items())
+		for _, name in ipairs(wow.blocked) do
+			assert.is_nil(name:find("^Protected:"))
+		end
+		S.combat(false)
+		wow.advance(0.2)
+		assert.are.same({ "item:5001", "item:5002", "item:5003" }, items())
+	end)
+end)

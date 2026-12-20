@@ -30,6 +30,8 @@ of the Ace3 libraries used as well as that of the covered work.
 -- Hint level 2 (Welle 5b): the area of a find as a circle in Blizzard's atlases (gold ring of the
 -- scouting map over a faint gold disc), sized in map units and scaling with the terrain, tooltip "Area"
 -- with one sentence like design v2 view 4; hover only, clicks go through to the map.
+-- Format 2: the arrow's next waypoint as the goal pin, the extra pins of the current step and its companions
+-- (pin) as Blizzard's untracked waypoint, their paths (line) as gold lines over the map.
 -- Minimap: Waypoint-MapPin-Minimap-Tracked for the goal, off by default ("Standard" scope).
 -- Pins without an XML template: own pool in WorldMapFrame.pinPools like HereBeDragons-Pins (brain
 -- chapter 07 §4, pattern E). Blizzard's user waypoint is only set with "use Blizzard navigation", so
@@ -42,7 +44,9 @@ local V = R.VERB
 
 local P = {
 	TEMPLATE = ADDON .. "PinTemplate",
-	SIZE = { pin = 30, giver = 28, turnin = 22, check = 19, trainer = 22, innkeeper = 22, flightmaster = 22 },
+	SIZE = { pin = 30, mark = 22, giver = 28, turnin = 22, check = 19, trainer = 22, innkeeper = 22, flightmaster = 22 },
+	LINE = 0.003, -- thickness of a path in parts of the canvas width (scales with the terrain like an area)
+	LINE_ALPHA = 0.8,
 	AREA_ALPHA = 0.18, -- the gold disc under the ring (chosen value)
 	MINI_SIZE = 20,
 	MINI_EVERY = 0.1,
@@ -50,6 +54,7 @@ local P = {
 ns.MapPins = P
 
 local points = {} -- world points: { map, wx, wy, kind, title }
+local lines = {} -- paths of the current step and its companions (format 2 line): { { map, x, y, ... } }
 -- Trainer, innkeeper and flight master of a hint step (A35): Blizzard's tracking symbols.
 local SERVICE = { [V.TRAIN] = "trainer", [V.SETHOME] = "innkeeper", [V.FP] = "flightmaster" }
 local provider
@@ -57,8 +62,32 @@ local mini -- minimap pin frame
 
 -- Points ----------------------------------------------------------------------------------------------
 
-local function Goto(info)
-	return Nav.Target(info)
+-- Goal of a step for its symbols: the next waypoint of the current step (what the arrow shows), the goal
+-- of a step ahead.
+local function Goto(info, current)
+	if current then
+		return Nav.Target(info)
+	end
+	return Nav.Goal(info)
+end
+
+-- Extra map pins (format 2 pin) and paths (line) of a step.
+local function Extras(info, title)
+	for _, el in ipairs(info.step or {}) do
+		if el[1] == V.PIN then
+			local t
+			if el.pct then
+				t = Nav.FromMap(el[2], el[3] / 100, el[4] / 100)
+			else
+				t = { map = el[2], wx = el[3], wy = el[4] }
+			end
+			if t then
+				points[#points + 1] = { map = t.map, wx = t.wx, wy = t.wy, kind = "mark", title = title }
+			end
+		elseif el[1] == V.LINE and type(el[3]) == "table" then
+			lines[#lines + 1] = { map = el[2], xy = el[3] }
+		end
+	end
 end
 
 local function Add(t, kind, title)
@@ -72,16 +101,22 @@ function P.Collect()
 	for i = #points, 1, -1 do
 		points[i] = nil
 	end
+	for i = #lines, 1, -1 do
+		lines[i] = nil
+	end
 	local cur = C.Current()
 	if not cur then
 		return points
+	end
+	for _, info in ipairs({ cur, unpack(cur.companions or {}) }) do
+		Extras(info, (ns.StepText.Step(info, false)))
 	end
 	local list = { cur }
 	for _, n in ipairs(C.Upcoming(UI.Get("ahead") or 3)) do
 		list[#list + 1] = n
 	end
 	for i, info in ipairs(list) do
-		local t = Goto(info)
+		local t = Goto(info, i == 1)
 		if t then
 			local title = (ns.StepText.Step(info, false))
 			if i == 1 then
@@ -109,6 +144,10 @@ end
 
 function P.Points()
 	return points
+end
+
+function P.Lines()
+	return lines
 end
 
 -- World map provider -----------------------------------------------------------------------------------
@@ -203,13 +242,59 @@ local function SetupMap()
 	return true
 end
 
+-- Paths (format 2 line) as Blizzard's line objects on one frame over the canvas; a point on another map
+-- goes through world coordinates. Gold like the area ring.
+local lineFrame, linePool = nil, {}
+function P.DrawLines(map, shown)
+	local used = 0
+	if shown and #lines > 0 then
+		local canvas = map:GetCanvas()
+		if not lineFrame then
+			lineFrame = CreateFrame("Frame", nil, canvas)
+			lineFrame:SetAllPoints(canvas)
+		end
+		local w, h = canvas:GetWidth() or 0, canvas:GetHeight() or 0
+		for _, ln in ipairs(lines) do
+			local prev
+			for k = 1, #ln.xy - 1, 2 do
+				local x, y = ln.xy[k] / 100, ln.xy[k + 1] / 100
+				if ln.map ~= shown then
+					local t = Nav.FromMap(ln.map, x, y)
+					x, y = nil, nil
+					if t then
+						x, y = Nav.MapXY(t, shown)
+					end
+				end
+				if x and prev then
+					used = used + 1
+					local l = linePool[used] or lineFrame:CreateLine(nil, "OVERLAY")
+					linePool[used] = l
+					l:SetThickness(w * P.LINE)
+					l:SetColorTexture(T.RGB(NORMAL_FONT_COLOR))
+					l:SetAlpha(P.LINE_ALPHA)
+					l:SetStartPoint("TOPLEFT", lineFrame, prev[1] * w, -prev[2] * h)
+					l:SetEndPoint("TOPLEFT", lineFrame, x * w, -y * h)
+					l:Show()
+				end
+				prev = x and { x, y } or nil
+			end
+		end
+	end
+	for i = used + 1, #linePool do
+		linePool[i]:Hide()
+	end
+	return used
+end
+
 -- Draws every point that falls on the shown map.
 function P.Draw(map)
 	map:RemoveAllPinsByTemplate(P.TEMPLATE)
 	if not UI.Get("pins") or UI.Paused() then
+		P.DrawLines(map, nil)
 		return
 	end
 	local shown = map:GetMapID()
+	P.DrawLines(map, shown)
 	if not shown then
 		return
 	end

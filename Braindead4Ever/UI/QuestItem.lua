@@ -36,6 +36,11 @@ of the Ace3 libraries used as well as that of the covered work.
 -- pinned to the same spot on UIParent. Otherwise the window would become protected with it (a frame a
 -- protected frame is anchored to may not move, size or hide in a fight) and could not lay out its text.
 -- Icon, count, cooldown and range dot are no protected changes and follow at any time.
+-- Format 2: up to three buttons, one per item of the shown rows that the character has
+-- in the bags, at the right of its row: the current step's items first (the key binding uses the first
+-- button), then those of the companion steps in the order of their rows. An item comes from Blizzard
+-- (quest item of a quest of the step) or from a use element of the step; the hearthstone and equipment
+-- steps get none.
 local _, ns = ...
 local L, UI, T, U, R = ns.L, ns.UI, ns.Theme, ns.Util, ns.Routes
 local M, Guard = ns.Modules, ns.Guard
@@ -57,72 +62,175 @@ ns.QuestItem = QI
 -- Name on Blizzard's key binding page, set when the file loads (UI/Bindings.lua does the same).
 _G["BINDING_NAME_" .. QI.BINDING] = L.BINDING_QUESTITEM
 
-local B -- the button
-local applied -- the item the button holds: { quest, id, link, icon, charges }
-local attached = false -- anchored to the step window (only out of combat)
-local anchor = {} -- last anchor: top, scale
+QI.MAX = 3 -- buttons at most: the items of the current step first, then those of its companions
+QI.HEARTHSTONE = 6948
+
+local slots = {} -- one per button: { i, B, applied = item held, attached, anchor = { top, x, scale } }
+QI.slots = slots
 local demo -- developer preview: a fixed item, no attribute
+local wanted -- what the buttons should hold, from the last layout (QI.RoomFor)
 
 local function Window()
 	local sf = ns.StepFrame
 	return sf and sf.frame and M.IsActive("window") and sf or nil
 end
 
--- Is the step window up? Paused or switched off by key, the button goes too.
+-- Is the step window up? Paused or switched off by key, the buttons go too.
 local function Visible()
 	local sf = Window()
 	return sf ~= nil and not UI.Paused() and not sf.hidden
 end
 
--- The quest item of a step: the first quest of the step in the log with an item Blizzard's tracker
--- would show. Nil without one.
-function QI.Find(info)
-	local step = info and info.step
-	if not step then
+-- Blizzard's quest item of quest q, shown as the tracker shows it; nil without one.
+local function Special(q)
+	local idx = U.Num(C_QuestLog.GetLogIndexForQuestID(q))
+	if not idx then
 		return nil
 	end
-	for _, el in ipairs(step) do
-		local v = el[1]
-		if v == V.ACCEPT or v == V.COMPLETE or v == V.TURNIN then
-			local q = el[2]
-			local idx = U.Num(C_QuestLog.GetLogIndexForQuestID(q))
-			if idx then
-				local link, icon, charges, always = GetQuestLogSpecialItemInfo(idx)
-				link = U.Str(link)
-				local id = link and tonumber(link:match("item:(%d+)"))
-				if id and (always == true or not C_QuestLog.IsComplete(q)) then
-					return { quest = q, id = id, link = link, icon = icon, charges = U.Num(charges) }
-				end
-			end
-		end
+	local link, icon, charges, always = GetQuestLogSpecialItemInfo(idx)
+	link = U.Str(link)
+	local id = link and tonumber(link:match("item:(%d+)"))
+	if id and (always == true or not C_QuestLog.IsComplete(q)) then
+		return { quest = q, id = id, link = link, icon = icon, charges = U.Num(charges) }
 	end
 	return nil
 end
 
--- What the button should hold now.
-local function Want()
-	if not Visible() then
+-- The item of a use element (format 2) while the character has it in the bags; nil otherwise.
+local function Bag(id)
+	local count = C_Item and C_Item.GetItemCount and U.Num(C_Item.GetItemCount(id)) or nil
+	if not count or count < 1 then
 		return nil
 	end
-	if demo then
-		return demo
-	end
-	return QI.Find(ns.Connect.Current())
+	local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or nil
+	return { id = id, icon = icon or 134400, charges = count, bag = true }
 end
 
--- Room the step text leaves for the button (UI/StepFrame.lua lays out with it): when the button is
--- wanted or still stands there (in a fight it stays until the fight ends).
-function QI.Room()
-	if not B or not M.IsActive("questitem") then
+-- The quest items of a step in its order: Blizzard's items of its quests, then the items of its use
+-- elements in the bags. None for an equipment step (equip element or gear condition), never the hearthstone.
+function QI.Items(info)
+	local out, seen = {}, {}
+	local step = info and info.step
+	if not step or info.gear then
+		return out
+	end
+	for _, el in ipairs(step) do
+		if el[1] == V.EQUIP then
+			return out
+		end
+	end
+	local function add(it)
+		if it and it.id ~= QI.HEARTHSTONE and not seen[it.id] then
+			seen[it.id] = true
+			out[#out + 1] = it
+		end
+	end
+	for _, el in ipairs(step) do
+		local v = el[1]
+		if v == V.ACCEPT or v == V.COMPLETE or v == V.TURNIN then
+			add(Special(el[2]))
+		end
+	end
+	for _, el in ipairs(step) do
+		if el[1] == V.USE then
+			add(Bag(el[2]))
+		end
+	end
+	return out
+end
+
+-- The first quest item of a step, nil without one.
+function QI.Find(info)
+	return QI.Items(info)[1]
+end
+
+-- What the buttons should hold now: up to MAX items, the current step's first (the key binding uses the
+-- first button), then those of the companion steps in the order of their rows; an item only once. Each
+-- carries key (its step) and col (its place in the row, from the right); list.cur is the current step.
+local function Want()
+	local out, seen = {}, {}
+	if not Visible() then
+		return out
+	end
+	if demo then
+		out[1] = demo
+		return out
+	end
+	local cur = ns.Connect.Current()
+	if not cur then
+		return out
+	end
+	out.cur = cur.key
+	local rows = { cur }
+	for _, c in ipairs(cur.companions or {}) do
+		rows[#rows + 1] = c
+	end
+	for _, info in ipairs(rows) do
+		local col = 0
+		for _, it in ipairs(QI.Items(info)) do
+			if #out < QI.MAX and not seen[it.id] then
+				seen[it.id] = true
+				col = col + 1
+				it.key, it.col = info.key, col
+				out[#out + 1] = it
+			end
+		end
+	end
+	return out
+end
+
+local function Same(key, other, cur)
+	return (key or cur) == (other or cur)
+end
+
+-- Room a row leaves at its right for its buttons (UI/StepFrame.lua lays out with it): the buttons wanted
+-- for its step or still standing there (in a fight they stay until the fight ends). key nil: the current
+-- step, asked first in every layout; the rows of the companions use that answer.
+function QI.RoomFor(key)
+	if not slots[1] or not M.IsActive("questitem") then
 		return 0
 	end
-	QI.want = Want()
-	return (QI.want or B:IsShown()) and QI.ROOM or 0
+	if key == nil or not wanted then
+		wanted = Want()
+	end
+	local cur = wanted.cur
+	local n = 0
+	for _, w in ipairs(wanted) do
+		if Same(w.key, key, cur) then
+			n = math.max(n, w.col or 1)
+		end
+	end
+	for _, sl in ipairs(slots) do
+		local a = sl.applied
+		if a and sl.B:IsShown() and Same(a.key, key, cur) then
+			n = math.max(n, a.col or 1)
+		end
+	end
+	return n * QI.ROOM
 end
 
--- Log index of the quest the button holds, nil when it left the log.
-local function Index()
-	local q = applied and applied.quest
+function QI.Room()
+	return QI.RoomFor(nil)
+end
+
+-- Place of a button in the window: top of its row (+1 like the check box) and its offset from the right.
+local function Pos(w, cur, sf)
+	local top
+	if Same(w.key, nil, cur) then
+		top = QI.top or (sf.HEADER + 10)
+	else
+		top = sf.ItemTops and sf.ItemTops()[w.key]
+	end
+	if not top then
+		return nil
+	end
+	return top + 1, -(sf.RIGHT + ((w.col or 1) - 1) * QI.ROOM)
+end
+
+-- Log index of the quest whose Blizzard item a button holds, nil for a bag item or when it left the log.
+local function Index(sl)
+	local a = sl.applied
+	local q = a and not a.bag and a.quest
 	return q and U.Num(C_QuestLog.GetLogIndexForQuestID(q)) or nil
 end
 
@@ -134,36 +242,65 @@ local function SetRGB(region, color, r, g, b)
 	end
 end
 
--- Key text of the binding, or Blizzard's range dot (ActionButtonMixin:UpdateHotkeys).
-function QI.HotKey()
-	local key = GetBindingKey(QI.BINDING)
-	-- (key, 1) as Blizzard's action buttons call it (Blizzard_ActionBar/Shared/ActionButton.lua forever);
-	-- the pinned annotations know only (key, prefix, abbreviate)
-	---@diagnostic disable-next-line: param-type-mismatch
-	local text = key and U.Str(GetBindingText(key, 1)) or nil
-	QI.keyText = text
-	B.hotkey:SetText(text or RANGE_INDICATOR or L.BULLET)
+local function Each(fn, sl)
+	if sl then
+		fn(sl)
+		return
+	end
+	for _, s in ipairs(slots) do
+		if s.applied then
+			fn(s)
+		end
+	end
+end
+
+-- Key text of the binding on the first button, or Blizzard's range dot (ActionButtonMixin:UpdateHotkeys).
+local function HotKey(sl)
+	local text
+	if sl.i == 1 then
+		local key = GetBindingKey(QI.BINDING)
+		-- (key, 1) as Blizzard's action buttons call it (Blizzard_ActionBar/Shared/ActionButton.lua forever);
+		-- the pinned annotations know only (key, prefix, abbreviate)
+		---@diagnostic disable-next-line: param-type-mismatch
+		text = key and U.Str(GetBindingText(key, 1)) or nil
+		QI.keyText = text
+	end
+	sl.keyText = text
+	sl.B.hotkey:SetText(text or RANGE_INDICATOR or L.BULLET)
+end
+
+function QI.HotKey(sl)
+	Each(HotKey, sl)
 end
 
 -- Range like Blizzard's tracker: IsQuestLogSpecialItemInRange 0 = too far (red), 1 = in range, nil =
--- the item has no range. Asked only out of combat: whether addon code may call it in a fight is open
--- (probe check qitem.range, brain chapter 05 §4 for C_Item.IsItemInRange); in a fight the dot goes and
--- a key text stays in its normal color. Colorblind mode adds a second channel: the icon turns gray
--- while too far (design rule B3).
-function QI.Range()
-	if not B or not applied then
+-- the item has no range; a bag item asks C_Item.IsItemInRange with the target. Asked only out of combat:
+-- whether addon code may call them in a fight is open (probe check qitem.range, brain chapter 05 §4); in
+-- a fight the dot goes and a key text stays in its normal color. Colorblind mode adds a second channel:
+-- the icon turns gray while too far (design rule B3).
+local function Range(sl)
+	local a = sl.applied
+	if not a then
 		return
 	end
-	local idx = Index()
+	local B = sl.B
 	local valid
-	if idx and not demo and not InCombatLockdown() then
-		valid = U.Num(IsQuestLogSpecialItemInRange(idx))
-	elseif demo then
+	if demo then
 		valid = demo.range
+	elseif not InCombatLockdown() then
+		local idx = Index(sl)
+		if idx then
+			valid = U.Num(IsQuestLogSpecialItemInRange(idx))
+		elseif a.bag and C_Item and C_Item.IsItemInRange then
+			local r = C_Item.IsItemInRange(a.id, "target")
+			valid = r == true and 1 or r == false and 0 or nil
+		end
 	end
-	QI.range = valid
+	if sl.i == 1 then
+		QI.range = valid
+	end
 	local far = valid == 0
-	if QI.keyText then
+	if sl.keyText then
 		B.hotkey:Show()
 		if far then
 			SetRGB(B.hotkey, RED_FONT_COLOR, 1, 0.1, 0.1)
@@ -183,15 +320,25 @@ function QI.Range()
 	B.icon:SetDesaturated(far and T.Colorblind() or false)
 end
 
--- Cooldown (QuestObjectiveItemButtonMixin:UpdateCooldown).
-function QI.Cooldown()
-	if not B or not applied then
+function QI.Range(sl)
+	Each(Range, sl)
+end
+
+-- Cooldown (QuestObjectiveItemButtonMixin:UpdateCooldown); a bag item through C_Container.GetItemCooldown.
+local function Cooldown(sl)
+	local a = sl.applied
+	if not a then
 		return
 	end
-	local idx = Index()
+	local B = sl.B
 	local start, duration, enable
-	if idx and not demo then
-		start, duration, enable = GetQuestLogSpecialItemCooldown(idx)
+	if not demo then
+		local idx = Index(sl)
+		if idx then
+			start, duration, enable = GetQuestLogSpecialItemCooldown(idx)
+		elseif a.bag and C_Container and C_Container.GetItemCooldown then
+			start, duration, enable = C_Container.GetItemCooldown(a.id)
+		end
 	end
 	start, duration, enable = U.Num(start), U.Num(duration), U.Num(enable) or enable
 	if start and duration then
@@ -209,96 +356,126 @@ function QI.Cooldown()
 	end
 end
 
--- Icon, charges, key text, cooldown and range of the item the button holds. No protected call.
-function QI.Paint()
-	if not B or not applied then
+function QI.Cooldown(sl)
+	Each(Cooldown, sl)
+end
+
+-- Icon, charges, key text, cooldown and range of the item a button holds. No protected call.
+local function Paint(sl)
+	local a = sl.applied
+	if not a then
 		return
 	end
-	B.icon:SetTexture(applied.icon)
-	local n = applied.charges
+	local B = sl.B
+	B.icon:SetTexture(a.icon)
+	local n = a.charges
 	if n and n > 1 then
 		B.count:SetText(n)
 		B.count:Show()
 	else
 		B.count:Hide()
 	end
-	QI.HotKey()
-	QI.Cooldown()
-	QI.Range()
+	HotKey(sl)
+	Cooldown(sl)
+	Range(sl)
 end
 
--- Out of combat only (UI.OutOfCombat): item attribute, place at the current step, scale, visibility.
+function QI.Paint(sl)
+	Each(Paint, sl)
+end
+
+-- Out of combat only (UI.OutOfCombat): item attribute, place at its row, scale, visibility of every button.
 function QI.Apply()
-	if not B or not QI.ready then
+	if not slots[1] or not QI.ready then
 		return
 	end
 	local w = Want()
-	local item = (w and w.id and not w.demo) and ("item:" .. w.id) or nil
-	if B:GetAttribute("item") ~= item then
-		B:SetAttribute("item", item) -- nil when empty: no click uses an old item
-	end
-	applied = w
 	local sf = Window()
-	if not (w and sf) then
-		B:Hide()
-		B:ClearAllPoints() -- a hidden button anchored to the window would still bind it in a fight
-		attached, anchor = false, {}
-		return
+	for i, sl in ipairs(slots) do
+		local B, want = sl.B, w[i]
+		local item = (want and want.id and not want.demo) and ("item:" .. want.id) or nil
+		if B:GetAttribute("item") ~= item then
+			B:SetAttribute("item", item) -- nil when empty: no click uses an old item
+		end
+		sl.applied = want
+		local top, x
+		if want and sf then
+			top, x = Pos(want, w.cur, sf)
+		end
+		if not (top and sf) then
+			B:Hide()
+			B:ClearAllPoints() -- a hidden button anchored to the window would still bind it in a fight
+			sl.attached, sl.anchor = false, {}
+		else
+			local W = sf.frame
+			local scale = W:GetScale() or 1
+			local an = sl.anchor
+			if not sl.attached or an.top ~= top or an.x ~= x or an.scale ~= scale then
+				B:SetScale(scale)
+				B:ClearAllPoints()
+				B:SetPoint("TOPRIGHT", W, "TOPRIGHT", x, -top)
+				sl.anchor = { top = top, x = x, scale = scale }
+				sl.attached = true
+			end
+			B:Show()
+			Paint(sl)
+		end
 	end
-	local W = sf.frame
-	local scale = W:GetScale() or 1
-	local top = (QI.top or (sf.HEADER + 10)) + 1
-	if not attached or anchor.top ~= top or anchor.scale ~= scale then
-		B:SetScale(scale)
-		B:ClearAllPoints()
-		B:SetPoint("TOPRIGHT", W, "TOPRIGHT", -sf.RIGHT, -top)
-		anchor.top, anchor.scale = top, scale
-		attached = true
-	end
-	B:Show()
-	QI.Paint()
 end
 
--- A fight starts (PLAYER_REGEN_DISABLED, before the lockdown): the button keeps its spot but is
+-- A fight starts (PLAYER_REGEN_DISABLED, before the lockdown): the buttons keep their spots but are
 -- pinned to UIParent, so the step window stays free to lay out in the fight.
 function QI.Detach()
-	if not B or not attached then
-		return
-	end
-	attached = false
-	local l, r, t = UI.Rect(B)
-	local k = (B:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
-	B:ClearAllPoints()
-	if l and r and t and k > 0 then
-		B:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", r / k, t / k)
-	else
-		B:Hide() -- no rectangle yet: better gone than at a wrong place for the whole fight
+	for _, sl in ipairs(slots) do
+		if sl.attached then
+			local B = sl.B
+			sl.attached = false
+			local l, r, t = UI.Rect(B)
+			local k = (B:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+			B:ClearAllPoints()
+			if l and r and t and k > 0 then
+				B:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", r / k, t / k)
+			else
+				B:Hide() -- no rectangle yet: better gone than at a wrong place for the whole fight
+			end
+		end
 	end
 end
 
 -- Called by the step window after every layout and refresh; top = top of the current step.
 function QI.Follow(top)
-	if not B then
+	if not slots[1] then
 		return
 	end
 	if top then
 		QI.top = top
 	end
-	local w = QI.want
-	if w == nil then
-		w = Want()
+	local w = wanted or Want()
+	wanted = nil
+	local sf = Window()
+	local scale = sf and sf.frame:GetScale()
+	local need = false
+	for i, sl in ipairs(slots) do
+		local want, held = w[i], sl.applied
+		local top1, x
+		if want and sf then
+			top1, x = Pos(want, w.cur, sf)
+		end
+		local an = sl.anchor
+		local moved = sl.attached and (an.top ~= top1 or an.x ~= x or an.scale ~= scale)
+		if
+			(want and want.id) ~= (held and held.id)
+			or (want ~= nil) ~= sl.B:IsShown()
+			or moved
+			or (want and not sl.attached)
+		then
+			need = true
+		end
 	end
-	QI.want = nil
-	local id = w and w.id
-	local held = applied and applied.id
-	local top1 = (QI.top or 0) + 1
-	local moved = attached and (anchor.top ~= top1 or anchor.scale ~= (Window() and Window().frame:GetScale()))
-	if id ~= held or (w ~= nil) ~= B:IsShown() or moved or (w and not attached) then
+	if need then
 		UI.OutOfCombat("questitem", QI.Apply)
 	end
-	if applied then
-		QI.Paint()
-	end
+	QI.Paint()
 end
 
 -- Developer preview (Probe/Preview.lua): a fixed icon without an item attribute; nil ends it.
@@ -313,9 +490,24 @@ function QI.SetDemo(d)
 	UI.OutOfCombat("questitem", QI.Apply)
 end
 
-local function Build()
-	B = CreateFrame("Button", QI.NAME, UIParent, "SecureActionButtonTemplate")
-	QI.button = B
+local function Tooltip(sl)
+	GameTooltip:SetOwner(sl.B, "ANCHOR_LEFT")
+	local idx = Index(sl)
+	local a = sl.applied
+	if idx and GameTooltip.SetQuestLogSpecialItem then
+		GameTooltip:SetQuestLogSpecialItem(idx)
+	elseif a and a.link then
+		GameTooltip:SetHyperlink(a.link)
+	elseif a and a.id and a.id > 0 then
+		GameTooltip:SetHyperlink("item:" .. a.id)
+	end
+	GameTooltip:Show()
+end
+
+local function BuildOne(i)
+	local B = CreateFrame("Button", i == 1 and QI.NAME or (QI.NAME .. i), UIParent, "SecureActionButtonTemplate")
+	local sl = { i = i, B = B, attached = false, anchor = {} }
+	slots[i] = sl
 	B:SetFrameStrata("MEDIUM")
 	B.icon = B:CreateTexture(nil, "BORDER")
 	B.icon:SetAllPoints()
@@ -334,44 +526,52 @@ local function Build()
 	B.cooldown = CreateFrame("Cooldown", nil, B, "CooldownFrameTemplate")
 	B.cooldown:SetAllPoints()
 	B:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-	B:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		local idx = Index()
-		if idx and GameTooltip.SetQuestLogSpecialItem then
-			GameTooltip:SetQuestLogSpecialItem(idx)
-		elseif applied and applied.link then
-			GameTooltip:SetHyperlink(applied.link)
-		end
-		GameTooltip:Show()
+	B:SetScript("OnEnter", function()
+		Tooltip(sl)
 	end)
 	B:SetScript("OnLeave", function()
 		GameTooltip:Hide()
 	end)
-	local acc = 0
+	sl.acc = 0
 	B:SetScript("OnUpdate", function(_, elapsed) -- only while shown
-		acc = acc + elapsed
-		if acc >= QI.RANGE_EVERY then
-			acc = 0
-			Guard.Call("questitem", QI.Range)
+		sl.acc = sl.acc + elapsed
+		if sl.acc >= QI.RANGE_EVERY then
+			sl.acc = 0
+			Guard.Call("questitem", Range, sl)
 		end
 	end)
+end
+
+local function Build()
+	for i = 1, QI.MAX do
+		BuildOne(i)
+	end
+	QI.button = slots[1].B
 	QI.Poke = function() -- next frame asks the range again (new target)
-		acc = QI.RANGE_EVERY
+		for _, sl in ipairs(slots) do
+			sl.acc = QI.RANGE_EVERY
+		end
 	end
 end
 
--- Protected set-up of the button, out of combat (a login in a fight waits for its end).
+-- Protected set-up of the buttons, out of combat (a login in a fight waits for its end).
 local function Setup()
-	B:SetSize(QI.SIZE, QI.SIZE)
-	B:RegisterForClicks("AnyUp", "AnyDown") -- a key binding fires on key down (ActionButtonUseKeyDown)
-	B:SetAttribute("type", "item")
-	B:Hide()
+	for _, sl in ipairs(slots) do
+		local B = sl.B
+		B:SetSize(QI.SIZE, QI.SIZE)
+		B:RegisterForClicks("AnyUp", "AnyDown") -- a key binding fires on key down (ActionButtonUseKeyDown)
+		B:SetAttribute("type", "item")
+		B:Hide()
+	end
 	QI.ready = true
 	QI.Apply()
 end
 
 local function Init()
-	applied, attached, anchor, demo = nil, false, {}, nil
+	demo, wanted = nil, nil
+	for i = #slots, 1, -1 do
+		slots[i] = nil
+	end
 	Build()
 	UI.OutOfCombat("questitemSetup", Setup)
 	UI.OnChange("combat", QI, function(_, _, fighting)
@@ -402,15 +602,23 @@ M.Define("questitem", {
 		},
 		events = { "BAG_UPDATE_COOLDOWN", "PLAYER_TARGET_CHANGED", "UPDATE_BINDINGS" },
 	},
-	optional = { funcs = { "CooldownFrame_Set" } },
+	optional = {
+		funcs = {
+			"CooldownFrame_Set",
+			"C_Item.GetItemCount",
+			"C_Item.GetItemIconByID",
+			"C_Item.IsItemInRange",
+			"C_Container.GetItemCooldown",
+		},
+	},
 	init = Init,
 	disable = function()
 		UI.OutOfCombat("questitem", function()
-			if B then
-				B:SetAttribute("item", nil)
-				B:Hide()
+			for _, sl in ipairs(slots) do
+				sl.B:SetAttribute("item", nil)
+				sl.B:Hide()
+				sl.applied = nil
 			end
-			applied = nil
 		end)
 	end,
 	events = {
@@ -423,10 +631,8 @@ M.Define("questitem", {
 			end
 		end,
 		UPDATE_BINDINGS = function()
-			if applied then
-				QI.HotKey()
-				QI.Range()
-			end
+			QI.HotKey()
+			QI.Range()
 		end,
 	},
 })

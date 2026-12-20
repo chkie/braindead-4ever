@@ -36,13 +36,58 @@ local ST = {
 ns.StepText = ST
 
 -- Index of the sources bit field per verb (docs/ROUTE-FORMAT.md §Compiled form); status follows it.
-local SRC_AT =
-	{ [1] = 3, [2] = 3, [3] = 3, [4] = 4, [5] = 6, [6] = 4, [7] = 2, [8] = 2, [9] = 2, [10] = 2, [11] = 3, [12] = 3 }
+local SRC_AT = {
+	[1] = 3,
+	[2] = 3,
+	[3] = 3,
+	[4] = 4,
+	[5] = 6,
+	[6] = 4,
+	[7] = 2,
+	[8] = 2,
+	[9] = 2,
+	[10] = 2,
+	[11] = 3,
+	[12] = 3,
+	-- format 2 (docs/ROUTE-FORMAT.md §Compiled form 2)
+	[V.LEARN] = 3,
+	[V.USE] = 3,
+	[V.CAST] = 3,
+	[V.VENDOR] = 3,
+	[V.DESTROY] = 3,
+	[V.ABANDON] = 3,
+	[V.BANK] = 4,
+	[V.EQUIP] = 4,
+	[V.STABLE] = 2,
+	[V.DEATHSKIP] = 2,
+	[V.DIALOG] = 3,
+	[V.TARGET] = 3,
+	[V.KILL] = 3,
+	[V.SCAN] = 3,
+	[V.LINE] = 4,
+	[V.PIN] = 5,
+	[V.TIMER] = 3,
+	[V.HINT] = 3,
+	[V.LINK] = 3,
+	[V.AREA] = 3,
+	[V.FLY] = 3,
+	[V.SKILL] = 4,
+	[V.REP] = 4,
+	[V.JUMP] = 3,
+	[V.CHOOSE] = 3,
+}
 ST.SRC_AT = SRC_AT
 -- Order in texts. The game data projects show as one "open game data": the interface names no other addon
 -- (owner 04.11.2026); credits and licences stay in NOTICE and CREDITS.md, as the licences ask.
-local SOURCE_ORDER = { "att", "eglink", "polestar", "own", "plan" }
-local SOURCE_KEY = { polestar = "SRC_OPEN", att = "SRC_OPEN", eglink = "SRC_OPEN", own = "SRC_OWN", plan = "SRC_PLAN" }
+local SOURCE_ORDER = { "att", "eglink", "polestar", "own", "plan", "route" }
+local SOURCE_KEY = {
+	polestar = "SRC_OPEN",
+	att = "SRC_OPEN",
+	eglink = "SRC_OPEN",
+	own = "SRC_OWN",
+	plan = "SRC_PLAN",
+	route = "SRC_PLAN",
+}
 
 local function bit(v, b)
 	return v % (b * 2) >= b
@@ -129,6 +174,37 @@ local TRAVEL_KEY = {
 	"TRAVEL_HEARTH",
 }
 
+-- Names from the client for format 2: spell, NPC (UI/NpcNames.lua), skill line, faction and standing.
+function ST.Spell(id)
+	local name = C_Spell and C_Spell.GetSpellName and Str(C_Spell.GetSpellName(id))
+	return name or L.SPELL_FALLBACK:format(id)
+end
+
+function ST.NpcName(id)
+	local names = ns.NpcNames
+	local name = id and id > 0 and names and names.Name and names.Name(id) or nil
+	return name
+end
+
+function ST.SkillLine(id)
+	local info = C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID and C_SkillInfo.GetSkillLineInfoByID(id)
+	return type(info) == "table" and Str(info.name) or L.SKILL_FALLBACK:format(id)
+end
+
+function ST.Faction(id)
+	local data = C_Reputation and C_Reputation.GetFactionDataByID and C_Reputation.GetFactionDataByID(id)
+	return type(data) == "table" and Str(data.name) or L.FACTION_FALLBACK:format(id)
+end
+
+function ST.Standing(n)
+	return Str(_G["FACTION_STANDING_LABEL" .. tostring(n)]) or tostring(n)
+end
+
+-- Text of a key of the route data (hint, menu answer), nil without one.
+function ST.Text(key)
+	return ns.Connect.Text(key)
+end
+
 -- Name of the quest giver or turn-in NPC (M4), nil while the client language has none.
 local function Npc(kind, q)
 	local names = ns.NpcNames
@@ -169,9 +245,65 @@ local function Phrase(el, withObjective, prev)
 	elseif v == V.TRAIN then
 		return L.STEP_TRAIN
 	elseif v == V.XP then
+		if el.pts then
+			return L.STEP_XP_PTS:format(el[2], el.pts)
+		end
 		return L.STEP_XP:format(el[2])
 	elseif v == V.NOTE then
 		return Str(el[2])
+	end
+	return ST.Phrase2(el)
+end
+
+-- Elements of format 2 (docs/ROUTE-FORMAT.md §Compiled form 2). Line, pin, link, jump and menu answers
+-- have no text line: the map shows line and pin, the window shows the answers as buttons.
+local BANK_KEY = { "STEP_BANK_TAKE", "STEP_BANK_PUT" }
+function ST.Phrase2(el)
+	local v = el[1]
+	local npc
+	if v == V.LEARN then
+		return L.STEP_LEARN:format(ST.Spell(el[2]))
+	elseif v == V.USE then
+		return L.STEP_USE:format(ST.Item(el[2]))
+	elseif v == V.CAST then
+		return L.STEP_CAST:format(ST.Spell(el[2]))
+	elseif v == V.VENDOR then
+		npc = ST.NpcName(el[2])
+		return npc and L.STEP_VENDOR_AT:format(npc) or L.STEP_VENDOR
+	elseif v == V.DESTROY then
+		return L.STEP_DESTROY:format(ST.Item(el[2]))
+	elseif v == V.ABANDON then
+		return L.STEP_ABANDON:format(ST.Quest(el[2]))
+	elseif v == V.BANK then
+		local names = {}
+		for _, id in ipairs(type(el[3]) == "table" and el[3] or {}) do
+			names[#names + 1] = ST.Item(id)
+		end
+		return L[BANK_KEY[el[2]] or "STEP_BANK_PUT"]:format(ST.List(names))
+	elseif v == V.EQUIP then
+		return L.STEP_EQUIP:format(ST.Item(el[2]))
+	elseif v == V.STABLE then
+		return L.STEP_STABLE
+	elseif v == V.DEATHSKIP then
+		return L.STEP_DEATHSKIP
+	elseif v == V.DIALOG then
+		npc = ST.NpcName(el[2])
+		return npc and L.STEP_DIALOG_AT:format(npc) or L.STEP_DIALOG
+	elseif v == V.TARGET or v == V.KILL or v == V.SCAN then
+		npc = ST.NpcName(el[2]) or L.NPC_FALLBACK
+		return (v == V.TARGET and L.STEP_TARGET or v == V.KILL and L.STEP_KILL or L.STEP_SCAN):format(npc)
+	elseif v == V.TIMER then
+		return L.STEP_TIMER:format(el[2] or 0)
+	elseif v == V.HINT then
+		return ST.Text(el[2])
+	elseif v == V.AREA then
+		return L.STEP_AREA:format(ST.Area(el[2]) or L.ZONE_FALLBACK)
+	elseif v == V.FLY then
+		return L.STEP_FLY
+	elseif v == V.SKILL then
+		return L.STEP_SKILL:format(ST.SkillLine(el[2]), el[3] or 0)
+	elseif v == V.REP then
+		return L.STEP_REP:format(ST.Faction(el[2]), ST.Standing(el[3]))
 	end
 end
 
@@ -193,7 +325,15 @@ function ST.Step(info, withObjective)
 		end
 	end
 	if #parts == 0 then
-		parts[1] = L.STEP_GOTO
+		local fallback = ""
+		for _, el in ipairs(step) do
+			if el[1] == V.GOTO then
+				fallback = L.STEP_GOTO
+			elseif el[1] == V.CHOOSE and fallback == "" then
+				fallback = L.STEP_CHOOSE
+			end
+		end
+		parts[1] = fallback
 	end
 	return table.concat(parts, L.JOIN), have, need, quest
 end
