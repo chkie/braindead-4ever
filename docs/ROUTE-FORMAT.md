@@ -46,7 +46,7 @@ Only these sources may provide data (decision FD-1101 of 2026-11-01):
 | `plan` | route logic written by the team | GPL-3.0-or-later | travel steps, notes, planned levels; never IDs or coordinates |
 | `route` | the Horde route of Braindead 4ever for levels 1 to 60 in format 2 | – | format 2 modules: quests, their order, waypoints, step conditions, dungeon switches; quest XP, prerequisites and minimum levels still come from the sources above |
 
-RestedXP, Leveldon, QuestieDB, warcraft.wiki.gg and Warcraft Tavern may be used for comparison only; their data never goes into a file. All other sources are excluded. Credits and licence texts: `NOTICE`.
+No other addon, database or website is a source; their data never goes into a file. Credits and licence texts: `NOTICE`.
 
 No names or texts from the game go into the repository: quest and item names come from the client at runtime (`C_QuestLog.GetTitleForQuestID`), in the player's language.
 

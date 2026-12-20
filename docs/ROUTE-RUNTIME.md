@@ -287,7 +287,7 @@ The warning is a gold line under the step, also in the mini view; the route itse
 
 ## Replanning (Welle 7)
 
-Owner guideline 7: "three levels ground, the route checks again". Method and sources: brain chapter 21 §6 (three stages after the addons RestedXP, Journey and Polestar #86), budget chapter 12. The route is optimized offline; in the client only stage 1 computes, stage 2 chooses between variants built offline, and every zone change is the player's choice. Every threshold below is a chosen value, to be measured in the client.
+Owner guideline 7: "three levels ground, the route checks again". The route is optimized offline; in the client only stage 1 computes, stage 2 chooses between variants built offline, and every zone change is the player's choice. Every threshold below is a chosen value, to be measured in the client.
 
 | Value | Chosen | Where |
 | --- | --- | --- |

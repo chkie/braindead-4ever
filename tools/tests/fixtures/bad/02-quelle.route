@@ -11,7 +11,7 @@
 #text Prüfroute Wald von Elwynn
 
 @a1 lv=1
-  accept 900001 | src=restedxp status=unbestätigt
+  accept 900001 | src=fremd status=unbestätigt
   goto 1429 -150.0,-8900.0 r=10 | src=eglink,polestar status=unbestätigt roots=2
 @t1 lv=1
   turnin 900001 | src=polestar status=unbestätigt
