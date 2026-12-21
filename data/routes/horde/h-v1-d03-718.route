@@ -1,0 +1,486 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d03-718
+#kind    core
+#faction Horde
+#mode    speed
+#levels  22-22
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=s29
+  when dungeon 718
+  hint vd03-s1
+@s2
+  when dungeon 718
+  goto 1413 -2672.76,-544.77
+  accept 870
+  target 3448 | src=route,eglink status=unbestätigt
+@s3 until=next
+  when dungeon 718
+  area 386
+@s4
+  when dungeon 718
+  when quest log 870
+  goto 1413 -1943.16,89.64
+  complete 870.1
+@s5
+  when dungeon 718
+  when quest complete 870
+  goto 1413 -2672.76,-544.77
+  turnin 870
+  accept 877
+  target 3448 | src=route,eglink status=unbestätigt
+@s6 opt
+  when dungeon 718
+  when quest done 870
+  goto 1413 -2672.76,-544.77
+  accept 877
+  target 3448 | src=route,eglink status=unbestätigt
+@s7 until=next
+  when dungeon 718
+  area 388
+@s8
+  when dungeon 718
+  when quest log 877
+  goto 1413 -3012.23,-1275.8
+  complete 877.1
+@s9
+  when dungeon 718
+  when quest complete 877
+  goto 1413 -2672.76,-544.77
+  turnin 877
+  accept 880
+  target 3448 | src=route,eglink status=unbestätigt
+@s10 opt
+  when dungeon 718
+  when quest done 877
+  goto 1413 -2672.76,-544.77
+  accept 880
+  target 3448 | src=route,eglink status=unbestätigt
+@s11 until=next
+  when dungeon 718
+  area 388
+@s12 loop
+  when dungeon 718
+  when quest log 880
+  goto 1413 -3010.2,-1319.04 r=0
+  goto 1413 -2107.32,-1069.06 r=0
+  goto 1413 -3010.2,-1319.04 r=40 via
+  goto 1413 -2959.54,-1292.69 r=40 via
+  goto 1413 -2953.46,-1239.31 r=40 via
+  goto 1413 -2998.04,-1192.02 r=40 via
+  goto 1413 -3050.74,-1225.13 r=40 via
+  goto 1413 -3066.95,-1260.93 r=40 via
+  goto 1413 -3052.76,-1319.71 r=40 via
+  complete 880.1
+  kill 3461 | src=route,eglink status=unbestätigt
+@s13
+  when dungeon 718
+  when quest complete 880
+  goto 1413 -2672.76,-544.77
+  turnin 880
+  accept 1489
+  target 3448 | src=route,eglink status=unbestätigt
+@s14 opt
+  when dungeon 718
+  when quest done 880
+  goto 1413 -2672.76,-544.77
+  accept 1489
+  target 3448 | src=route,eglink status=unbestätigt
+@s15 until=s17
+  when dungeon 718
+  area 392
+@s16
+  when dungeon 718
+  when quest done 865
+  goto 1413 -3697.24,-929.2
+  accept 1491
+  target 3446 | src=route,eglink status=unbestätigt
+@s17
+  when dungeon 718
+  goto 1413 -3770.2,-928.53
+  accept 959
+  target 3665 | src=route,eglink status=unbestätigt
+@s18
+  when dungeon 718
+  when area 392
+  goto 1413 -3664.82,-1050.14
+  sethome 392
+  target 6791 | src=route,eglink status=unbestätigt
+@s19 until=s26
+  when dungeon 718
+  travel 1456
+@s20 until=next
+  when dungeon 718
+  goto 1456 219.09,-1051.44 r=10
+@s21
+  when dungeon 718
+  goto 1456 278.48,-995.29
+  accept 962
+  target 3419 | src=route,eglink status=unbestätigt
+@s22 until=s26
+  when dungeon 718
+  goto 1456 -212.71,-1065.01 r=80
+@s23
+  when dungeon 718
+  when quest log 1489
+  goto 1456 -303.83,-1048.66
+  turnin 1489
+  accept 1490
+  target 5769 | src=route,eglink status=unbestätigt
+@s24 opt
+  when dungeon 718
+  when quest done 1489
+  goto 1456 -303.83,-1048.66
+  accept 1490
+  target 5769 | src=route,eglink status=unbestätigt
+@s25
+  when dungeon 718
+  when quest log 1490
+  goto 1456 -272.93,-1069.67
+  turnin 1490
+  accept 914
+  target 5770 | src=route,eglink status=unbestätigt
+@s26 opt
+  when dungeon 718
+  when quest done 1490
+  goto 1456 -272.93,-1069.67
+  accept 914
+  target 5770 | src=route,eglink status=unbestätigt
+@s27 until=s29
+  when dungeon 718
+  goto 1413 -2053.62,-882.58 r=100
+@s28 until=next
+  when dungeon 718
+  goto 1413 -2134.68,-764.35 r=0
+  goto 1413 -2134.68,-764.35 r=30 via
+  goto 1413 -2122.52,-734.62 r=20 via
+  goto 1414 -2061.94,-781.68 r=20 via
+  goto 1414 -2028.82,-828.29 r=10 via
+  goto 1414 -2021.46,-816.03 r=10
+  danger 19 | src=eglink status=unbestätigt
+@s29
+  when dungeon 718
+  accept 1486
+  target 5767 | src=route,eglink status=unbestätigt
+  goto 1414 -2036.18,-796.4
+  accept 1487
+  target 5768 | src=route,eglink status=unbestätigt
+  goto 1414 -2039.86,-801.31
+@s30 opt until=s38
+  when dungeon 718
+  when rules hardcore
+  unless skill 182 <1
+  when quest log 962
+  complete 962.1
+@s31 until=s38
+  when dungeon 718
+  when rules hardcore
+  unless skill 182 >=1
+  when quest log 962
+  complete 962.1
+@s32 opt until=s38
+  when dungeon 718
+  unless rules hardcore
+  unless skill 182 <1
+  when quest log 962
+  complete 962.1
+@s33 until=s38
+  when dungeon 718
+  unless rules hardcore
+  unless skill 182 >=1
+  when quest log 962
+  complete 962.1
+@s34 until=s38
+  when dungeon 718
+  when rules hardcore
+  when quest log 1486
+  complete 1486.1
+@s35 until=s38
+  when dungeon 718
+  unless rules hardcore
+  when quest log 1486
+  complete 1486.1
+@s36 until=s38
+  when dungeon 718
+  when quest log 1491
+  complete 1491.1
+@s37 loop
+  when dungeon 718
+  when quest log 959
+  goto 1414 -2058.26,-749.79 r=0
+  goto 1414 -2003.06,-659.01 r=0
+  goto 1414 -2072.98,-698.27 r=0
+  goto 1414 -2124.5,-730.16 r=0
+  goto 1414 -2058.26,-749.79 r=30 via
+  goto 1414 -2003.06,-659.01 r=30 via
+  goto 1414 -2072.98,-698.27 r=30 via
+  goto 1414 -2124.5,-730.16 r=30 via
+  complete 959.1
+  kill 3655 | src=route,eglink status=unbestätigt
+@s38
+  when dungeon 718
+  goto 1414 -2028.82,-636.93 r=20 via
+  goto 1414 -2050.9,-585.41 r=20 via
+  goto 1414 -2168.66,-607.49 r=30 via
+  goto 1414 -2216.5,-742.43 r=30
+  danger 17 | src=eglink status=unbestätigt
+@s39 opt until=s48
+  when dungeon 718
+  when rules hardcore
+  unless skill 182 <1
+  when quest log 962
+  complete 962.1
+@s40 opt until=s48
+  when dungeon 718
+  when rules hardcore
+  unless skill 182 >=1
+  when quest log 962
+  complete 962.1
+@s41 opt until=s48
+  when dungeon 718
+  unless rules hardcore
+  unless skill 182 <1
+  when quest log 962
+  complete 962.1
+@s42 opt until=s48
+  when dungeon 718
+  unless rules hardcore
+  unless skill 182 >=1
+  when quest log 962
+  complete 962.1
+@s43 opt until=s48
+  when dungeon 718
+  when rules hardcore
+  when quest log 1491
+  complete 1491.1
+@s44 opt until=s48
+  when dungeon 718
+  unless rules hardcore
+  when quest log 1491
+  complete 1491.1
+@s45 until=s48
+  when dungeon 718
+  when quest log 1487
+  complete 1487.1
+  kill 3636 | src=route,eglink status=unbestätigt
+  complete 1487.2
+  kill 5755 | src=route,eglink status=unbestätigt
+  complete 1487.3
+  kill 5761 | src=route,eglink status=unbestätigt
+  complete 1487.4
+  kill 5056 | src=route,eglink status=unbestätigt
+  complete 1486.1
+@s46
+  when dungeon 718
+  when quest log 914
+  complete 914.1
+  kill 3669 | src=route,eglink status=unbestätigt
+  complete 914.2
+  kill 3671 | src=route,eglink status=unbestätigt
+  complete 914.3
+  kill 3670 | src=route,eglink status=unbestätigt
+  complete 914.4
+  kill 3673 | src=route,eglink status=unbestätigt
+@s47 after=s46 until=next
+  when dungeon 718
+  target 3678 | src=route,eglink status=unbestätigt
+  dialog
+@s48
+  when dungeon 718
+  collect 10441 1
+  accept 6981
+  use 10441
+  kill 3654 | src=route,eglink status=unbestätigt
+@s49 opt until=s56
+  when dungeon 718
+  when quest log 1491
+  complete 1491.1
+@s50 opt until=s57
+  when dungeon 718
+  when rules hardcore
+  unless skill 182 <1
+  when quest log 962
+  complete 962.1
+@s51 opt until=s57
+  when dungeon 718
+  when rules hardcore
+  unless skill 182 >=1
+  when quest log 962
+  complete 962.1
+@s52 opt until=s57
+  when dungeon 718
+  unless rules hardcore
+  unless skill 182 <1
+  when quest log 962
+  complete 962.1
+@s53 opt until=s57
+  when dungeon 718
+  unless rules hardcore
+  unless skill 182 >=1
+  when quest log 962
+  complete 962.1
+@s54 opt nocheck
+  when dungeon 718
+  when quest log 1487
+  when quest log 1486
+  complete 1487.1
+  kill 3636 | src=route,eglink status=unbestätigt
+  complete 1487.2
+  kill 5755 | src=route,eglink status=unbestätigt
+  complete 1487.3
+  kill 5761 | src=route,eglink status=unbestätigt
+  complete 1487.4
+  kill 5056 | src=route,eglink status=unbestätigt
+  complete 1486.1
+@s55
+  when dungeon 718
+  when quest log 1487
+  complete 1487.1
+  kill 3636 | src=route,eglink status=unbestätigt
+  complete 1487.2
+  kill 5755 | src=route,eglink status=unbestätigt
+  complete 1487.3
+  kill 5761 | src=route,eglink status=unbestätigt
+  complete 1487.4
+  kill 5056 | src=route,eglink status=unbestätigt
+@s56
+  when dungeon 718
+  when quest log 1486
+  complete 1486.1
+  kill 3636 | src=route,eglink status=unbestätigt
+  kill 5755 | src=route,eglink status=unbestätigt
+  kill 5761 | src=route,eglink status=unbestätigt
+  kill 5056 | src=route,eglink status=unbestätigt
+@s57
+  when dungeon 718
+  when quest log 1491
+  complete 1491.1
+  kill 3638 | src=route,eglink status=unbestätigt
+  kill 3640 | src=route,eglink status=unbestätigt
+  kill 5763 | src=route,eglink status=unbestätigt
+@s58 opt
+  when dungeon 718
+  when rules hardcore
+  unless skill 182 <1
+  when quest log 962
+  complete 962.1
+@s59
+  when dungeon 718
+  when rules hardcore
+  unless skill 182 >=1
+  when quest log 962
+  complete 962.1
+@s60 opt
+  when dungeon 718
+  unless rules hardcore
+  unless skill 182 <1
+  when quest log 962
+  complete 962.1
+@s61
+  when dungeon 718
+  unless rules hardcore
+  unless skill 182 >=1
+  when quest log 962
+  complete 962.1
+@s62 until=s66
+  when dungeon 718
+  unless cooldown item 6948 >0
+  unless area 392
+  when home 392
+  hs
+  use 6948
+@s63 until=s66
+  when dungeon 718
+  area 392
+@s64
+  when dungeon 718
+  when quest complete 1491
+  goto 1413 -3697.24,-929.2
+  turnin 1491
+  target 3446 | src=route,eglink status=unbestätigt
+@s65
+  when dungeon 718
+  when quest complete 959
+  goto 1413 -3770.2,-928.53
+  turnin 959
+  target 3665 | src=route,eglink status=unbestätigt
+@s66
+  when dungeon 718
+  when quest log 6981
+  goto 1413 -3760.07,-902.18
+  complete 6981.1
+  dialog
+  target 3442 | src=route,eglink status=unbestätigt
+@s67 until=next
+  when dungeon 718
+  goto 1413 -2493.4,-708.95 r=20 via
+  goto 1413 -2404.23,-721.11 r=20 via
+  goto 1413 -2356.6,-685.98 r=20 via
+  goto 1413 -2259.32,-602.2 r=50
+  danger 17 | src=eglink status=unbestätigt
+@s68
+  when dungeon 718
+  when quest log 6981
+  goto 1413 -2259.32,-602.2
+  turnin 6981
+  accept 3369
+  target 8418 | src=route,eglink status=unbestätigt
+@s69
+  when dungeon 718
+  when quest done 6981
+  goto 1413 -2259.32,-602.2
+  accept 3369
+  target 8418 | src=route,eglink status=unbestätigt
+@s70
+  when dungeon 718
+  when quest complete 1487
+  when quest complete 1486
+  turnin 1486
+  target 5767 | src=route,eglink status=unbestätigt
+  goto 1414 -2036.18,-796.4
+  turnin 1487
+  target 5768 | src=route,eglink status=unbestätigt
+  goto 1414 -2039.86,-801.31
+@s71 opt
+  when dungeon 718
+  when quest complete 1487
+  goto 1414 -2039.86,-801.31
+  turnin 1487
+  target 5768 | src=route,eglink status=unbestätigt
+@s72 opt
+  when dungeon 718
+  when quest complete 1486
+  goto 1414 -2036.18,-796.4
+  turnin 1486
+  target 5767 | src=route,eglink status=unbestätigt
+@s73 until=s77
+  when dungeon 718
+  travel 1456
+@s74
+  when dungeon 718
+  when quest complete 914
+  goto 1456 -272.93,-1069.67
+  turnin 914
+  target 5770 | src=route,eglink status=unbestätigt
+@s75
+  when dungeon 718
+  when quest log 3369
+  goto 1456 -303.83,-1048.66
+  turnin 3369
+  target 5769 | src=route,eglink status=unbestätigt
+@s76 until=next
+  when dungeon 718
+  when quest complete 962
+  goto 1456 219.09,-1051.44 r=10
+@s77
+  when dungeon 718
+  when quest complete 962
+  goto 1456 276.6,-996.12
+  turnin 962
+  target 3419 | src=route,eglink status=unbestätigt
