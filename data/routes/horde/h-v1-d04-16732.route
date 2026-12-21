@@ -1,0 +1,221 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d04-16732
+#kind    core
+#faction Horde
+#mode    speed
+#levels  33-33
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=s3
+  when dungeon 16732
+  area 16732 inside
+@s2 until=s3
+  when dungeon 16732
+  complete 672.1
+  kill 2559 | src=route,eglink status=unbestätigt
+  kill 2560 | src=route,eglink status=unbestätigt
+  complete 97539.1
+  kill 2563 | src=route,eglink status=unbestätigt
+@s3 until=next
+  when dungeon 16732
+  goto 1437 -2521.39,-2314.95 r=80 via
+  travel 1437
+@s4
+  when dungeon 16732
+  when quest open 95682,95697
+  goto 1437 -2465.56,-3187.96
+  vendor
+  target 8305 | src=route,eglink status=unbestätigt
+@s5
+  when dungeon 16732
+  goto 1437 -2511.05,-2426.3 r=80 via
+  goto 1437 -2443.23,-2863.72 r=80 via
+  goto 1437 -2503.2,-3180.68 r=80 via
+  goto 1437 -2515.19,-3779.62 r=40 via
+  goto 1437 -2366.31,-3699.68
+  danger 32 | src=eglink status=unbestätigt
+  turnin 95663
+  accept 95682
+  target 13155
+@s6
+  when dungeon 16732
+  when quest log 95682,95697
+  goto 1437 -2362.18,-3696.93 r=20 via
+  area 16732 inside
+@s7 until=s9
+  when dungeon 16732
+  when quest log 95682
+  complete 95682.1
+  kill 275045
+  complete 95682.2
+  kill 275044
+  complete 95682.3
+  kill 275046
+@s8 until=s9
+  when dungeon 16732
+  when quest log 95697
+  complete 95697.1
+  kill 260800
+  kill 260801
+  kill 260802
+@s9
+  when dungeon 16732
+  when quest open 95664
+  unless quest log 95664
+  collect 270866 1 for=95664
+  accept 95664
+  use 270866
+  kill 260326
+@s10
+  when dungeon 16732
+  when quest log 95682
+  complete 95682.1
+  kill 275045
+  complete 95682.2
+  kill 275044
+  complete 95682.3
+  kill 275046
+@s11
+  when dungeon 16732
+  when quest log 95697
+  complete 95697.1
+  kill 260800
+  kill 260801
+  kill 260802
+@s12
+  when dungeon 16732
+  unless zone 1417
+  unless zone 1424
+  unless zone 1416
+  unless zone 1458
+  travel 1437
+@s13
+  when dungeon 16732
+  when quest complete 95682
+  goto 1437 -2366.31,-3699.68
+  turnin 95682
+  target 13155
+@s14
+  when dungeon 16732
+  unless zone 1424
+  unless zone 1416
+  unless zone 1458
+  goto 1437 -2515.19,-3779.62 r=40 via
+  goto 1437 -2503.2,-3180.68 r=80 via
+  goto 1437 -2443.23,-2863.72 r=80 via
+  goto 1437 -2511.05,-2426.3 r=80 via
+  goto 1437 -2521.39,-2314.95 r=80 via
+  goto 1417 -2514.03,-2506.45 r=80 via
+  danger 32 | src=eglink status=unbestätigt
+  travel 1417
+@s15 until=s18
+  when dungeon 16732
+  goto 1417 -3267.15,-1644.37 r=150
+@s16 until=s18
+  when dungeon 16732
+  scan 2606 | src=route,eglink status=unbestätigt
+@s17 until=next
+  when dungeon 16732
+  use 253711
+  collect 253711 1 for=92707
+  accept 92707
+  kill 218032 | src=route,eglink status=unbestätigt
+@s18 loop
+  when dungeon 16732
+  goto 1417 -3447.87,-1580.53 r=0
+  goto 1417 -3447.87,-1580.53 r=50 via
+  goto 1417 -3509.07,-1698.13 r=50 via
+  goto 1417 -3408.27,-1796.53 r=50 via
+  goto 1417 -3325.47,-1921.33 r=50 via
+  goto 1417 -3249.87,-1794.13 r=50 via
+  goto 1417 -3199.47,-1887.73 r=50 via
+  goto 1417 -3073.47,-1870.93 r=50 via
+  goto 1417 -3145.47,-1758.13 r=50 via
+  goto 1417 -3260.67,-1662.13 r=50 via
+  complete 677.3
+  kill 2555 | src=route,eglink status=unbestätigt
+  complete 677.2
+  kill 2556 | src=route,eglink status=unbestätigt
+  complete 677.1
+  kill 2554 | src=route,eglink status=unbestätigt
+@s19 loop
+  when dungeon 16732
+  goto 1417 -3377.5,-1335.9 r=0
+  goto 1417 -3377.5,-1335.9 r=60 via
+  goto 1417 -3277.7,-1341.4 r=60 via
+  goto 1417 -3433.1,-1255.9 r=60 via
+  goto 1417 -3356.1,-994.9 r=60 via
+  goto 1417 -3099.2,-1140.1 r=60 via
+  goto 1417 -3031.6,-1354.7 r=60 via
+  complete 672.1
+  kill 2559 | src=route,eglink status=unbestätigt
+  kill 2560 | src=route,eglink status=unbestätigt
+  complete 97539.1
+  kill 2563 | src=route,eglink status=unbestätigt
+@s20
+  when dungeon 16732
+  goto 1417 -3556.59,-1004.29
+  turnin 671
+  turnin 672
+  accept 674
+  target 2706 | src=route,eglink status=unbestätigt
+@s21
+  when dungeon 16732
+  goto 1417 -3509.4,-1019
+  turnin 97539
+  accept 92519
+  target 12920 | src=route,eglink status=unbestätigt
+@s22
+  when dungeon 16732
+  goto 1417 -3481.71,-947.41
+  turnin 674
+  accept 675
+  target 2792 | src=route,eglink status=unbestätigt
+@s23
+  when dungeon 16732
+  goto 1417 -3556.59,-1004.29
+  turnin 675
+  target 2706 | src=route,eglink status=unbestätigt
+@s24 opt
+  when dungeon 16732
+  when quest log 92707
+  goto 1417 -3539.31,-947.41
+  turnin 677
+  turnin 92707
+  target 2771 | src=route,eglink status=unbestätigt
+@s25
+  when dungeon 16732
+  goto 1417 -3539.31,-947.41
+  turnin 677
+  target 2771 | src=route,eglink status=unbestätigt
+@s26 until=s27 << class=HUNTER
+  when dungeon 16732
+  unless spell 17265
+  goto 1417 -3527.79,-928.21
+  stable
+  target 9976 | src=route,eglink status=unbestätigt
+@s27 loop << class=HUNTER
+  when dungeon 16732
+  when zone 1417
+  goto 1417 -3360.75,-1034.05 r=0
+  goto 1417 -3101.91,-1068.13 r=0
+  goto 1417 -3334.47,-1372.69 r=0
+  goto 1417 -3360.75,-1034.05 r=40 via
+  goto 1417 -3101.91,-1068.13 r=40 via
+  goto 1417 -3334.47,-1372.69 r=40 via
+  learn 17265
+  link "https://www.wow-petopia.com/classic/training.php"
+  scan 2563 | src=route,eglink status=unbestätigt
+@s28 << class=HUNTER
+  when dungeon 16732
+  when spell 17265
+  when zone 1417
+  goto 1417 -3527.79,-928.21
+  stable
+  target 9976 | src=route,eglink status=unbestätigt

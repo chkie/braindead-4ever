@@ -1,0 +1,1861 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-04-1441
+#kind    core
+#faction Horde
+#mode    speed
+#levels  28-30
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 opt until=end << class=ROGUE
+  when zone 1454
+  goto 1454 -4313.46,1676.24
+  fly 22 | src=route,plan status=unbestätigt
+  target 3310 | src=route,eglink status=unbestätigt
+@s2 opt until=end << class=ROGUE
+  when zone 1440
+  goto 1440 994.16,3373.73
+  fly 22 | src=route,plan status=unbestätigt
+  target 11901 | src=route,eglink status=unbestätigt
+@s3
+  unless zone 1456
+  when zone 1442
+  goto 1442 1041.99,967.8
+  fly 22 | src=route,plan status=unbestätigt
+  target 4312 | src=route,eglink status=unbestätigt
+@s4 << class=WARRIOR or class=PALADIN or class=HUNTER,SHAMAN or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  unless zone 1456
+  when zone 1413
+  unless dungeon 2797
+  goto 1413 -2595.75,-437.35
+  fly 22 | src=route,plan status=unbestätigt
+  target 3615 | src=route,eglink status=unbestätigt
+@s5 opt << class=WARRIOR or class=PALADIN or class=HUNTER,SHAMAN or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  when dungeon 2797
+  when zone 1440
+  goto 1440 994.16,3373.73
+  fly 22 | src=route,plan status=unbestätigt
+  target 11901 | src=route,eglink status=unbestätigt
+@s6
+  when quest complete 6561
+  when dungeon 2797
+  goto 1456 -224.81,-1087.91
+  turnin 6561
+  target 9087 | src=route,eglink status=unbestätigt
+@s7 << class=WARRIOR or class=PALADIN or class=SHAMAN
+  when play auction
+  unless money <30195
+  when gear 16 quality <7
+  when gear 16 dps <21.0
+  when item 12249 <1
+  when quest open 4821,4841,1149
+  goto 1456 -47.58,-1248.36
+  vendor
+  target 3019 | src=route,eglink status=unbestätigt
+@s8 << class=WARRIOR or class=PALADIN or class=SHAMAN
+  when play selffound
+  unless money <30195
+  when gear 16 quality <7
+  when gear 16 dps <21.0
+  when item 12249 <1
+  when quest open 4821,4841,1149
+  goto 1456 -47.58,-1248.36
+  vendor
+  target 3019 | src=route,eglink status=unbestätigt
+@s9 << class=ROGUE
+  when play auction
+  unless money <20353
+  when gear 17 quality <7
+  when gear 17 dps <16.5
+  when gear 16 dps <16.5
+  when quest open 4821,4841,1149
+  goto 1456 -36.52,-1244.05
+  collect 2526 1 for=5881.1
+  target 3021 | src=route,eglink status=unbestätigt
+@s10 << class=ROGUE
+  when play selffound
+  unless money <20353
+  when gear 17 quality <7
+  when gear 17 dps <16.5
+  when gear 16 dps <16.5
+  when quest open 4821,4841,1149
+  goto 1456 -36.52,-1244.05
+  collect 2526 1 for=5881.1
+  target 3021 | src=route,eglink status=unbestätigt
+@s11 opt until=s179 << class=ROGUE
+  when item 2526 >=1
+  when gear 17 quality <7
+  when gear 17 dps <16.5
+  when gear 16 dps <16.5
+  unless level <29
+  use 2526
+@s12
+  goto 1456 -56.35,-1209.05
+  turnin 1195
+  accept 1196
+  target 4721 | src=route,eglink status=unbestätigt
+@s13
+  when quest complete 97538
+  goto 1456 -48.2,-1177.7
+  turnin 97538
+  target 3024 | src=route,eglink status=unbestätigt
+@s14 << class=DRUID
+  unless level <26
+  unless level >28
+  goto 1456 -284.83,-1071.34
+  learn 1850
+  target 3036 | src=route,eglink status=unbestätigt
+@s15 opt << class=DRUID
+  unless level <28
+  unless level >30
+  goto 1456 -284.83,-1071.34
+  learn 3029
+  target 3036 | src=route,eglink status=unbestätigt
+@s16 opt << class=DRUID
+  unless level <30
+  goto 1456 -284.83,-1071.34
+  learn 783
+  target 3036 | src=route,eglink status=unbestätigt
+@s17
+  goto 1456 -125.55,-1413.07
+  accept 1131
+  target 3441 | src=route,eglink status=unbestätigt
+@s18 << class=HUNTER
+  unless level <26
+  unless level >28
+  goto 1456 -100.5,-1454.75
+  learn 3045
+  target 3040 | src=route,eglink status=unbestätigt
+@s19 opt << class=HUNTER
+  unless level <28
+  unless level >30
+  goto 1456 -100.5,-1454.75
+  learn 14319
+  target 3040 | src=route,eglink status=unbestätigt
+@s20 opt << class=HUNTER
+  unless level <30
+  goto 1456 -100.5,-1454.75
+  learn 5384
+  target 3040 | src=route,eglink status=unbestätigt
+@s21 << class=HUNTER
+  unless level <30
+  goto 1456 -47.69,-1434.64
+  learn 24559
+  target 10086 | src=route,eglink status=unbestätigt
+@s22 << class=WARRIOR
+  unless level <26
+  unless level >28
+  goto 1456 -84.43,-1444.94
+  learn 6178
+  target 3043 | src=route,eglink status=unbestätigt
+@s23 opt << class=WARRIOR
+  unless level <28
+  unless level >30
+  goto 1456 -84.43,-1444.94
+  learn 7887
+  target 3043 | src=route,eglink status=unbestätigt
+@s24 opt << class=WARRIOR
+  unless level <30
+  goto 1456 -81.09,-1457.74
+  learn 7369
+  accept 1718
+  target 3041 | src=route,eglink status=unbestätigt
+@s25
+  when quest open 1131,4821,4841,1149
+  goto 1456 38.32,-1300.48
+  sethome 1638
+  target 6746 | src=route,eglink status=unbestätigt
+@s26 until=s44
+  goto 1456 222.96,-1079.42 r=40 via
+  goto 1456 219.09,-1051.44 r=10
+@s27
+  when quest complete 1086
+  goto 1456 278.59,-995.43
+  turnin 1086
+  target 3419 | src=route,eglink status=unbestätigt
+@s28 opt << class=PRIEST
+  unless level <26
+  unless level >28
+  goto 1456 252.49,-956.04
+  learn 992
+  target 3044 | src=route,eglink status=unbestätigt
+@s29 opt << class=PRIEST
+  unless level <28
+  unless level >30
+  goto 1456 252.49,-956.04
+  learn 8104
+  target 3044 | src=route,eglink status=unbestätigt
+@s30 << class=PRIEST
+  unless level <30
+  goto 1456 252.49,-956.04
+  learn 602
+  target 3044 | src=route,eglink status=unbestätigt
+@s31 << class=PALADIN
+  unless level <26
+  unless level >28
+  goto 1456 253.9,-950.2
+  learn 10298
+  target 246344 | src=route,eglink status=unbestätigt
+@s32 opt << class=PALADIN
+  unless level <28
+  unless level >30
+  goto 1456 253.9,-950.2
+  learn 5614
+  target 246344 | src=route,eglink status=unbestätigt
+@s33 opt << class=PALADIN
+  unless level <30
+  goto 1456 253.9,-950.2
+  learn 1042
+  target 246344 | src=route,eglink status=unbestätigt
+@s34 opt << class=MAGE
+  unless level <26
+  unless level >28
+  goto 1456 279.32,-950.76
+  learn 120
+  target 3047 | src=route,eglink status=unbestätigt
+@s35 opt << class=MAGE
+  unless level <28
+  unless level >30
+  goto 1456 279.32,-950.76
+  learn 759
+  target 3047 | src=route,eglink status=unbestätigt
+@s36 << class=MAGE
+  unless level <30
+  goto 1456 279.32,-950.76
+  learn 8412
+  target 3047 | src=route,eglink status=unbestätigt
+@s37 << class=MAGE
+  unless level <30
+  goto 1456 282.03,-967.67
+  learn 3566
+  target 5957 | src=route,eglink status=unbestätigt
+@s38 << class=PALADIN
+  unless level <26
+  unless level >28
+  goto 1456 253.9,-950.2
+  learn 10298
+  target 246344 | src=route,eglink status=unbestätigt
+@s39 opt << class=PALADIN
+  unless level <28
+  unless level >30
+  goto 1456 253.9,-950.2
+  learn 5614
+  target 246344 | src=route,eglink status=unbestätigt
+@s40 opt << class=PALADIN
+  unless level <30
+  goto 1456 253.9,-950.2
+  learn 1042
+  target 246344 | src=route,eglink status=unbestätigt
+@s41 opt << class=SHAMAN
+  unless level <26
+  unless level >28
+  goto 1456 269.92,-980.4
+  learn 943
+  target 3031 | src=route,eglink status=unbestätigt
+@s42 opt << class=SHAMAN
+  unless level <28
+  unless level >30
+  goto 1456 269.92,-980.4
+  learn 8053
+  target 3031 | src=route,eglink status=unbestätigt
+@s43 << class=SHAMAN
+  unless level <30
+  goto 1456 269.92,-980.4
+  learn 556
+  target 3031 | src=route,eglink status=unbestätigt
+@s44 hidden
+@s45 until=next
+  unless skill 129 <1
+  skill 129 115
+@s46
+  unless skill 129 <1
+  goto 1456 206.88,-997.45
+  learn 3278
+  target 2798 | src=route,eglink status=unbestätigt
+@s47 until=next
+  unless skill 129 <1
+  skill 129 150
+@s48
+  unless skill 129 <1
+  goto 1456 206.88,-997.45
+  learn 7928
+  target 2798 | src=route,eglink status=unbestätigt
+@s49 << class=HUNTER
+  when gear 18 quality <7
+  when gear 18 dps <12.9
+  unless money <19467
+  goto 1456 26.31,-1167.93
+  vendor
+  target 3015 | src=route,eglink status=unbestätigt
+@s50 << class=HUNTER
+  when item 3030 <1400
+  goto 1456 26.31,-1167.93
+  collect 3030 1800 for=5881.1
+  target 3015 | src=route,eglink status=unbestätigt
+@s51 opt
+  when dungeon 2797
+  abandon 6561
+@s52 opt
+  when dungeon 2797
+  abandon 6565
+@s53 opt
+  when dungeon 2797
+  abandon 6563
+@s54 opt
+  when dungeon 2797
+  abandon 6921
+@s55
+  unless zone 1413
+  when quest open 4542
+  goto 1456 26.1,-1196.66
+  fly 77 | src=route,plan status=unbestätigt
+  target 2995 | src=route,eglink status=unbestätigt
+@s56
+  goto 1413 -1947.22,-2285.86
+  accept 1153
+  target 3433 | src=route,eglink status=unbestätigt
+@s57
+  unless aura 16618
+  when item 5075 >=10
+  unless spell 783 << class=DRUID
+  unless spell 2645 << class=SHAMAN
+  unless spell 5118 << class=HUNTER
+  goto 1413 -1891.48,-2391.93
+  target 3430 | src=route,eglink status=unbestätigt
+@s58 opt << class=HUNTER,SHAMAN or class=DRUID
+  when item 5075 >=4
+  when spell 783 << class=DRUID
+  when spell 2645 << class=SHAMAN
+  when spell 5118 << class=HUNTER
+  goto 1413 -1891.48,-2391.93
+  target 3430 | src=route,eglink status=unbestätigt
+@s59 until=next << class=SHAMAN
+  goto 1413 -1819.54,-3608.73 r=25 via
+  goto 1413 -1797.24,-3609.41 r=25 via
+  goto 1413 -1776.98,-3617.51 r=15
+@s60 << class=SHAMAN
+  goto 1413 -1776.98,-3617.51
+  turnin 1534
+  accept 220
+  target 5899 | src=route,eglink status=unbestätigt
+@s61 until=next
+  goto 1413 -2327.22,-4122.2 r=50
+@s62
+  unless level <28
+  goto 1413 -2336.34,-4218.82
+  accept 857
+  target 3421 | src=route,eglink status=unbestätigt
+@s63 until=next
+  goto 1413 -2343.43,-4095.18 r=8 via
+  goto 1413 -2348.5,-4102.61 r=8 via
+  goto 1413 -2380.92,-4095.18 r=8 via
+  goto 1413 -2396.12,-4091.13 r=8 via
+  goto 1413 -2385.99,-4081.67 r=6
+  danger 30 | src=eglink status=unbestätigt
+@s64
+  when quest log 857
+  goto 1413 -2355.59,-4079.64
+  complete 857.1
+@s65 until=next
+  goto 1413 -2385.99,-4081.67 r=8 via
+  goto 1413 -2396.12,-4091.13 r=8 via
+  goto 1413 -2380.92,-4095.18 r=8 via
+  goto 1413 -2348.5,-4102.61 r=8 via
+  goto 1413 -2343.43,-4095.18 r=8 via
+  goto 1413 -2317.08,-4105.31 r=20
+  danger 30 | src=eglink status=unbestätigt
+@s66
+  when quest complete 857
+  goto 1413 -2336.34,-4218.82
+  turnin 857
+  target 3421 | src=route,eglink status=unbestätigt
+@s67 until=next
+  goto 1413 -1848.92,-4565.41 r=80
+@s68
+  when quest log 5881
+  goto 1441 -1835.61,-4602.03
+  turnin 5881
+  target 12576 | src=route,eglink status=unbestätigt
+@s69
+  goto 1441 -1851.89,-4616.99
+  accept 4542
+  target 10079 | src=route,eglink status=unbestätigt
+@s70
+  when quest log 4542
+  goto 1441 -1840.01,-4663.63 r=30
+@s71 until=next
+  goto 1441 -2125.57,-4922.93 r=0
+  goto 1441 -2132.17,-4890.37 r=50 via
+  danger 27 | src=eglink status=unbestätigt
+  line 1441 39.51,33.43 39.34,32.31 38.81,31.73 37.34,29.29 36.57,29.47 35.84,28.59 35.19,28.11 34.25,29.49 33.89,29.77 33.81,30.12 33.27,30.86 32.73,30.68 32.29,30.52 31.55,30.61 30.69,32.43 29.51,33.89 29.24,33.96 28.64,33.43 28.24,33.37 27.34,34.02 25.29,34.23 24.56,32.76 22.05,30.61 20.83,28.26 20.45,27.87 19.96,27.67 19.46,27.04 18.98,26.71 18.63,26.19 18.7,24.42 18.47,23.06 18.72,22.53 18.32,22.1 19.14,22.81 19.06,23.8 18.6,25.14
+  collect 12564 1 for=4881
+  accept 4881
+  use 12564
+  scan 10617 | src=route,eglink status=unbestätigt
+@s72 until=next
+  goto 1441 -2489.45,-5382.59 r=30
+@s73
+  when quest open 4821,4841,1149
+  goto 1441 -2453.37,-5430.69 r=25
+@s74
+  goto 1441 -2444.13,-5452.69
+  turnin 4542
+  accept 4841
+  target 10537 | src=route,eglink status=unbestätigt
+@s75
+  goto 1441 -2457.33,-5456.8
+  accept 5147
+@s76
+  goto 1441 -2461.73,-5480.27
+  turnin 1196
+  accept 1197
+  target 4722 | src=route,eglink status=unbestätigt
+@s77
+  goto 1441 -2466.5,-5477.6
+  accept 98069
+  accept 98070
+  target 4877 | src=route,eglink status=unbestätigt
+@s78
+  when quest open 4821,4841,1149
+  when area 484
+  goto 1441 -2419.93,-5456.21
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR
+  target 4878 | src=route,eglink status=unbestätigt
+@s79 << class=HUNTER
+  unless money <27172
+  when gear 18 quality <7
+  when gear 18 dps <14.2
+  when quest open 4821,4841,1149
+  when area 484
+  goto 1441 -2408.49,-5453.28
+  vendor
+  target 9551 | src=route,eglink status=unbestätigt
+@s80
+  goto 1441 -2400.13,-5442.13
+  accept 4821
+  target 10539 | src=route,eglink status=unbestätigt
+@s81
+  goto 1441 -2408.93,-5401.07
+  accept 4767
+  target 10377 | src=route,eglink status=unbestätigt
+@s82
+  when quest open 4821,4841,1149
+  when area 484
+  goto 1441 -2419.49,-5407.23
+  fp 30 | src=route,plan status=unbestätigt
+  target 4317 | src=route,eglink status=unbestätigt
+@s83 until=s86
+  complete 4841.1
+  kill 4094 | src=route,eglink status=unbestätigt
+  complete 4841.2
+  kill 4093 | src=route,eglink status=unbestätigt
+  complete 4841.3
+  kill 4096 | src=route,eglink status=unbestätigt
+@s84 until=s86
+  when quest log 1197
+  goto 1441 -2374.61,-5058.45 r=20
+@s85 after=s84 until=s86
+  goto 1441 -2388.69,-5032.05 r=12 via
+  goto 1441 -2331.49,-4998.91 r=12 via
+  goto 1441 -2286.17,-4979.84 r=12 via
+  goto 1441 -2281.77,-4889.79 r=20
+  danger 28 | src=eglink status=unbestätigt
+@s86 after=s84
+  goto 1441 -2281.77,-4889.79
+  complete 1197.1
+  kill 7404 | src=route,eglink status=unbestätigt
+@s87 until=next
+  goto 1441 -2125.57,-4922.93 r=0
+  goto 1441 -2125.57,-4922.93 r=50 via
+  danger 27 | src=eglink status=unbestätigt
+  line 1441 39.51,33.43 39.34,32.31 38.81,31.73 37.34,29.29 36.57,29.47 35.84,28.59 35.19,28.11 34.25,29.49 33.89,29.77 33.81,30.12 33.27,30.86 32.73,30.68 32.29,30.52 31.55,30.61 30.69,32.43 29.51,33.89 29.24,33.96 28.64,33.43 28.24,33.37 27.34,34.02 25.29,34.23 24.56,32.76 22.05,30.61 20.83,28.26 20.45,27.87 19.96,27.67 19.46,27.04 18.98,26.71 18.63,26.19 18.7,24.42 18.47,23.06 18.72,22.53 18.32,22.1 19.14,22.81 19.06,23.8 18.6,25.14
+  collect 12564 1 for=4881
+  accept 4881
+  use 12564
+  scan 10617 | src=route,eglink status=unbestätigt
+@s88 loop
+  goto 1441 -2330.61,-5047.89 r=0
+  goto 1441 -2330.61,-5047.89 r=50 via
+  goto 1441 -2245.25,-4988.35 r=50 via
+  goto 1441 -2211.81,-4977.2 r=50 via
+  goto 1441 -2149.33,-4921.76 r=50 via
+  goto 1441 -2179.25,-4991.28 r=50 via
+  goto 1441 -2182.77,-5017.39 r=50 via
+  goto 1441 -2163.41,-5049.95 r=50 via
+  goto 1441 -2212.25,-5080.16 r=50 via
+  goto 1441 -2239.09,-5111.55 r=50 via
+  goto 1441 -2242.61,-5179.31 r=50 via
+  goto 1441 -2295.85,-5155.84 r=50 via
+  goto 1441 -2318.29,-5113.31 r=50 via
+  goto 1441 -2375.93,-5161.12 r=50 via
+  goto 1441 -2412.45,-5170.21 r=50 via
+  goto 1441 -2442.37,-5251.76 r=50 via
+  goto 1441 -2511.45,-5198.08 r=50 via
+  goto 1441 -2570.41,-5243.55 r=50 via
+  goto 1441 -2606.49,-5176.37 r=50 via
+  goto 1441 -2551.49,-5152.61 r=50 via
+  goto 1441 -2506.17,-5148.51 r=50 via
+  goto 1441 -2452.49,-5149.39 r=50 via
+  goto 1441 -2388.25,-5091.89 r=50 via
+  complete 4841.1
+  kill 4094 | src=route,eglink status=unbestätigt
+  complete 4841.2
+  kill 4093 | src=route,eglink status=unbestätigt
+  complete 4841.3
+  kill 4096 | src=route,eglink status=unbestätigt
+@s89 until=next
+  goto 1441 -2834.41,-5267.89 r=12 via
+  goto 1441 -2796.57,-5215.97 r=10 via
+  goto 1441 -2807.13,-5183.71 r=10
+  danger 30 | src=eglink status=unbestätigt
+@s90
+  goto 1441 -2807.13,-5183.71
+  accept 1149
+  timer 7
+  target 2986 | src=route,eglink status=unbestätigt
+@s91
+  goto 1441 -1605.05,-4970.75
+  complete 1149.1
+@s92
+  goto 1441 -2807.13,-5183.71
+  turnin 1149
+  accept 1150
+  target 2986 | src=route,eglink status=unbestätigt
+@s93 until=next
+  goto 1441 -2913.17,-5444.77 r=20 via
+  danger 29 | src=eglink status=unbestätigt
+  complete 4821.1
+@s94 loop
+  line 1441 51.89,43.02 53.41,46.19 54.05,44.96
+  line 1441 53.47,46.65 52.61,48.28 53.64,48.5 52.61,48.28 51.48,48.06
+  line 1441 62.21,47.76 63.05,48.92 62.63,48.38 62.96,47.64 64.01,47.52 63.92,46.63 63.1,45.53
+  line 1441 65.83,51.44 65.87,51.01 65.44,50.11 64.91,50.3 65.44,50.11 66.11,49.91 66.32,49.13
+  line 1441 59.79,58.16 59.53,58.57 58.87,58.69 57.66,57.7 58.87,58.69 58.93,57.68 58.94,56.55 58.97,54.98 59.32,53.69 59.79,58.16
+  goto 1441 -2716.49,-5228.59 r=40 via
+  goto 1441 -2783.37,-5321.57 r=40 via
+  goto 1441 -2811.53,-5285.49 r=40 via
+  goto 1441 -2786.01,-5335.07 r=40 via
+  goto 1441 -2748.17,-5382.88 r=40 via
+  goto 1441 -2793.49,-5389.33 r=40 via
+  goto 1441 -2698.45,-5376.43 r=40 via
+  goto 1441 -3059.69,-5367.63 r=40 via
+  goto 1441 -3170.57,-5367.63 r=40 via
+  goto 1441 -3189.05,-5385.81 r=40 via
+  goto 1441 -3249.77,-5360.59 r=40 via
+  goto 1441 -3245.81,-5334.48 r=40 via
+  goto 1441 -3209.73,-5302.21 r=40 via
+  goto 1441 -3329.85,-5475.57 r=40 via
+  goto 1441 -3312.69,-5436.56 r=40 via
+  goto 1441 -3289.37,-5442.13 r=40 via
+  goto 1441 -3342.17,-5430.69 r=40 via
+  goto 1441 -3351.41,-5407.81 r=40 via
+  goto 1441 -3064.09,-5672.69 r=40 via
+  goto 1441 -3023.61,-5688.24 r=40 via
+  goto 1441 -2970.37,-5659.2 r=40 via
+  goto 1441 -3026.25,-5658.61 r=40 via
+  goto 1441 -3026.69,-5625.47 r=40 via
+  goto 1441 -3028.01,-5579.41 r=40 via
+  goto 1441 -3043.41,-5541.57 r=40 via
+  goto 1441 -3064.09,-5672.69 r=40 via
+  goto 1441 -3064.09,-5672.69 r=0
+  complete 1153.1
+  scan 4113 | src=route,eglink status=unbestätigt
+  scan 4116 | src=route,eglink status=unbestätigt
+  scan 14427 | src=route,eglink status=unbestätigt
+@s95 loop
+  goto 1441 -2736.29,-5587.04 r=0
+  goto 1441 -2089.05,-5612.56 r=0
+  goto 1441 -2913.17,-5444.77 r=0
+  goto 1441 -2736.29,-5587.04 r=20 via
+  goto 1441 -2089.05,-5612.56 r=20 via
+  goto 1441 -2913.17,-5444.77 r=20 via
+  complete 4821.1
+@s96 until=next
+  goto 1441 -2489.45,-5382.59 r=30
+@s97
+  goto 1441 -2444.13,-5452.69
+  turnin 4841
+  accept 5064
+  target 10537 | src=route,eglink status=unbestätigt
+@s98
+  when quest complete 1197
+  goto 1441 -2461.73,-5480.27
+  turnin 1197
+  target 4722 | src=route,eglink status=unbestätigt
+@s99
+  goto 1441 -2400.13,-5442.13
+  turnin 4821
+  accept 4865
+  target 10539 | src=route,eglink status=unbestätigt
+@s100 << class=HUNTER
+  unless money <27172
+  when gear 18 quality <7
+  when gear 18 dps <14.2
+  when quest open 4767
+  when area 484
+  goto 1441 -2408.49,-5453.28
+  vendor
+  target 9551 | src=route,eglink status=unbestätigt
+@s101 << class=HUNTER
+  when area 484
+  goto 1441 -2408.49,-5453.28
+  collect 3030 1800 for=4767.1
+  target 9551 | src=route,eglink status=unbestätigt
+@s102
+  when area 484
+  when quest open 4767
+  goto 1441 -2419.93,-5456.21
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR
+  target 4878 | src=route,eglink status=unbestätigt
+@s103 << class=MAGE
+  goto 1441 -2419.93,-5456.21
+  collect 17031 1 for=4767.1
+  target 4878 | src=route,eglink status=unbestätigt
+@s104 opt << class=MAGE
+  when quest open 4767
+  when spell 3566
+  goto 1441 -2460.41,-5477.33
+  sethome 484
+  target 11116 | src=route,eglink status=unbestätigt
+@s105
+  goto 1441 -1647.29,-5429.23 r=12 via
+  goto 1441 -1693.93,-5471.47 r=12 via
+  goto 1441 -1634.09,-5471.47 r=12
+  danger 28 | src=eglink status=unbestätigt
+@s106 until=s109
+  hint v04-s106
+@s107 until=s109
+  complete 98070.2
+  kill 4101 | src=route,eglink status=unbestätigt
+  complete 98070.1
+  kill 4100 | src=route,eglink status=unbestätigt
+  complete 98070.3
+  kill 4104 | src=route,eglink status=unbestätigt
+@s108 until=s110
+  complete 98069.1
+@s109
+  goto 1441 -1584.37,-5606.11 r=15 via
+  goto 1441 -1607.69,-5598.19 r=15 via
+  goto 1441 -1572.93,-5586.75
+  link "https://www.youtube.com/watch?v=EVy-6OjB5bs&t=27300s"
+  complete 1150.1
+  kill 4490 | src=route,eglink status=unbestätigt
+@s110
+  goto 1441 -1578.6,-5604.2
+  complete 98070.2
+  kill 4101 | src=route,eglink status=unbestätigt
+  complete 98070.1
+  kill 4100 | src=route,eglink status=unbestätigt
+  complete 98070.3
+  kill 4104 | src=route,eglink status=unbestätigt
+@s111
+  goto 1441 -1617.5,-5499.7
+  complete 98069.1
+@s112 until=next
+  line 1441 14.34,30.13 15.08,31.63 15.67,31.56 16.59,30.34 17.19,29.6 17.82,27.5 18.48,26.74 18.64,25.9 18.68,24.68 18.57,24.07 18.11,23.65 17.66,22.98 17.24,22.32 17.54,21.49 17.87,20.78 17.96,20.18 17.66,19.46 17.28,18.93 16.7,18.61 16.2,18.53 15.69,18.65 14.49,20.04 12.89,19.97 11.88,20.9 11.5,21.61 11.2,22.29 11.16,23.21 11.49,24.07 11.55,24.44 11.91,25.02 13.01,26.31 13.36,26.97 13.75,28.54 14.34,30.13
+  complete 1131.1
+  scan 4548 | src=route,eglink status=unbestätigt
+@s113 until=s116
+  goto 1441 -1067.37,-4918.24 r=20 via
+  goto 1441 -1051.09,-4916.19 r=12 via
+  goto 1441 -1051.09,-4916.19 r=20
+  danger 28 | src=eglink status=unbestätigt
+@s114 after=s113 until=s117
+  complete 4767.1
+@s115 after=s113 until=s116
+  goto 1441 -1013.25,-5126.8 r=15 via
+  goto 1441 -1028.21,-5147.92 r=15 via
+  goto 1441 -1049.77,-5147.92 r=15 via
+  goto 1441 -1089.81,-5129.15 r=15 via
+  goto 1441 -1157.57,-5171.97 r=25 via
+  goto 1441 -1220.49,-5156.72 r=20
+  danger 29 | src=eglink status=unbestätigt
+@s116 after=s113
+  goto 1441 -1220.49,-5156.72
+  accept 4770
+  target 10427 | src=route,eglink status=unbestätigt
+  scan 5934 | src=route,eglink status=unbestätigt
+@s117 after=s113
+  goto 1441 -919.97,-4991.87 r=40 via
+  goto 1441 -1100.81,-4924.69
+  danger 31 | src=eglink status=unbestätigt
+  complete 4770.1
+@s118 after=s113 loop
+  goto 1441 -1045.37,-5113.89 r=0
+  goto 1441 -930.97,-4936.72 r=50 via
+  goto 1441 -854.41,-4990.4 r=50 via
+  goto 1441 -903.25,-5167.87 r=50 via
+  goto 1441 -960.45,-5043.79 r=50 via
+  goto 1441 -1045.37,-5113.89 r=50 via
+  complete 4767.1
+@s119 until=s125
+  line 1441 14.34,30.13 15.08,31.63 15.67,31.56 16.59,30.34 17.19,29.6 17.82,27.5 18.48,26.74 18.64,25.9 18.68,24.68 18.57,24.07 18.11,23.65 17.66,22.98 17.24,22.32 17.54,21.49 17.87,20.78 17.96,20.18 17.66,19.46 17.28,18.93 16.7,18.61 16.2,18.53 15.69,18.65 14.49,20.04 12.89,19.97 11.88,20.9 11.5,21.61 11.2,22.29 11.16,23.21 11.49,24.07 11.55,24.44 11.91,25.02 13.01,26.31 13.36,26.97 13.75,28.54 14.34,30.13
+  complete 1131.1
+  scan 4548 | src=route,eglink status=unbestätigt
+@s120
+  when quest log 1131
+  goto 1441 -1359.97,-4901.52
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR or class=ROGUE
+  target 3689 | src=route,eglink status=unbestätigt
+@s121 opt
+  when quest log 4881
+  goto 1441 -1368.33,-4906.8
+  turnin 4881
+  accept 4966
+  target 10638 | src=route,eglink status=unbestätigt
+@s122 opt
+  when quest log 4966
+  goto 1441 -1368.33,-4906.8
+  complete 4966.1
+  kill 10720 | src=route,eglink status=unbestätigt
+@s123 opt
+  when quest complete 4966
+  goto 1441 -1368.33,-4906.8
+  turnin 4966
+@s124
+  goto 1441 -1381.09,-4915.89
+  turnin 4865
+  accept 5062
+  turnin 4770
+  target 10428 | src=route,eglink status=unbestätigt
+@s125
+  goto 1441 -1376.25,-4921.47
+  accept 5151
+  target 10941 | src=route,eglink status=unbestätigt
+  hint gruppe-spaeter
+@s126
+  when play group
+  goto 1441 -1435.65,-4686.21
+  complete 5151.1
+  kill 10992 | src=route,eglink status=unbestätigt
+@s127 until=s132
+  collect 12564 1 for=4881
+  accept 4881
+  use 12564
+  scan 10617 | src=route,eglink status=unbestätigt
+@s128 loop
+  line 1441 14.34,30.13 15.08,31.63 15.67,31.56 16.59,30.34 17.19,29.6 17.82,27.5 18.48,26.74 18.64,25.9 18.68,24.68 18.57,24.07 18.11,23.65 17.66,22.98 17.24,22.32 17.54,21.49 17.87,20.78 17.96,20.18 17.66,19.46 17.28,18.93 16.7,18.61 16.2,18.53 15.69,18.65 14.49,20.04 12.89,19.97 11.88,20.9 11.5,21.61 11.2,22.29 11.16,23.21 11.49,24.07 11.55,24.44 11.91,25.02 13.01,26.31 13.36,26.97 13.75,28.54 14.34,30.13
+  goto 1441 -1200.3,-4617.7 r=0
+  goto 1441 -1200.3,-4617.7 r=50 via
+  goto 1441 -1209.5,-4538.4 r=50 via
+  goto 1441 -1132.9,-4505.8 r=50 via
+  goto 1441 -1053.2,-4554.6 r=50 via
+  goto 1441 -977.2,-4563.4 r=50 via
+  goto 1441 -920.3,-4635 r=50 via
+  goto 1441 -979.5,-4719.8 r=50 via
+  goto 1441 -1088.5,-4871.3 r=50 via
+  goto 1441 -1195.6,-4825.6 r=50 via
+  goto 1441 -1256.3,-4693.3 r=50 via
+  complete 1131.1
+  scan 4548 | src=route,eglink status=unbestätigt
+@s129
+  when quest log 4881
+  goto 1441 -1368.33,-4906.8
+  turnin 4881
+  accept 4966
+  target 10638 | src=route,eglink status=unbestätigt
+@s130
+  when quest log 4966
+  goto 1441 -1368.33,-4906.8
+  complete 4966.1
+  kill 10720 | src=route,eglink status=unbestätigt
+@s131
+  when quest complete 4966
+  goto 1441 -1368.33,-4906.8
+  turnin 4966
+@s132
+  when quest complete 5151
+  goto 1441 -1376.25,-4921.47
+  turnin 5151
+  target 10941 | src=route,eglink status=unbestätigt
+@s132g opt
+  when quest log 5151
+  unless quest complete 5151
+  unless play group
+  abandon 5151
+@s133
+  unless level >32
+  line 1441 39.51,33.43 39.34,32.31 38.81,31.73 37.34,29.29 36.57,29.47 35.84,28.59 35.19,28.11 34.25,29.49 33.89,29.77 33.81,30.12 33.27,30.86 32.73,30.68 32.29,30.52 31.55,30.61 30.69,32.43 29.51,33.89 29.24,33.96 28.64,33.43 28.24,33.37 27.34,34.02 25.29,34.23 24.56,32.76 22.05,30.61 20.83,28.26 20.45,27.87 19.96,27.67 19.46,27.04 18.98,26.71 18.63,26.19 18.7,24.42 18.47,23.06 18.72,22.53 18.32,22.1 19.14,22.81 19.06,23.8 18.6,25.14
+  goto 1441 -2125.57,-4922.93 r=0
+  goto 1441 -1239.41,-4614.93 r=0
+  goto 1441 -1239.41,-4614.93 r=40 via
+  goto 1441 -1257.01,-4627.55 r=40 via
+  goto 1441 -1246.01,-4643.09 r=40 via
+  goto 1441 -1256.13,-4682.99 r=40 via
+  goto 1441 -1253.05,-4734.91 r=40 via
+  goto 1441 -1268.45,-4750.16 r=40 via
+  goto 1441 -1289.57,-4759.84 r=40 via
+  goto 1441 -1311.57,-4778.32 r=40 via
+  goto 1441 -1333.13,-4784.19 r=40 via
+  goto 1441 -1349.85,-4795.63 r=40 via
+  goto 1441 -1403.53,-4864.56 r=40 via
+  goto 1441 -1513.97,-4927.63 r=40 via
+  goto 1441 -1546.09,-4970.75 r=40 via
+  goto 1441 -1636.29,-4964.59 r=40 via
+  goto 1441 -1675.89,-4945.52 r=40 via
+  goto 1441 -1693.49,-4947.28 r=40 via
+  goto 1441 -1719.89,-4962.83 r=40 via
+  goto 1441 -1731.77,-4960.77 r=40 via
+  goto 1441 -1783.69,-4917.95 r=40 via
+  goto 1441 -1821.53,-4864.56 r=40 via
+  goto 1441 -1854.09,-4861.92 r=40 via
+  goto 1441 -1897.21,-4871.89 r=40 via
+  goto 1441 -1920.97,-4850.19 r=40 via
+  goto 1441 -1940.33,-4831.71 r=40 via
+  goto 1441 -1981.69,-4791.23 r=40 via
+  goto 1441 -2010.29,-4805.31 r=40 via
+  goto 1441 -2042.41,-4831.12 r=40 via
+  goto 1441 -2076.29,-4825.84 r=40 via
+  goto 1441 -2140.97,-4897.41 r=40 via
+  goto 1441 -2171.77,-4947.28 r=40 via
+  goto 1441 -2152.5,-4931
+  danger 29 | src=eglink status=unbestätigt
+  collect 12564 1 for=4881
+  accept 4881
+  use 12564
+  scan 10617 | src=route,eglink status=unbestätigt
+@s134 loop
+  unless level >33
+  goto 1441 -2042.85,-5103.92 r=0
+  goto 1441 -2042.85,-5103.92 r=35 via
+  goto 1441 -2095.21,-5086.32 r=35 via
+  goto 1441 -2045.05,-5029.41 r=35 via
+  goto 1441 -1971.57,-4941.12 r=35 via
+  goto 1441 -1901.61,-4930.27 r=35 via
+  goto 1441 -1914.81,-4966.64 r=35 via
+  goto 1441 -1968.05,-4988.05 r=35 via
+  goto 1441 -2000.61,-5028.53 r=35 via
+  goto 1441 -2019.53,-5064.03 r=35 via
+  complete 5062.1
+@s135 until=s171
+  when home 1638
+  unless zone 1456
+  unless spell 3566 << class=MAGE
+  hs
+  use 6948
+@s136 until=s171 << class=MAGE
+  unless zone 1456
+  when spell 3566
+  cast 3566
+@s137 opt << class=MAGE
+  unless level <30
+  unless level >32
+  when spell 3566
+  goto 1456 279.32,-950.76
+  learn 8412
+  target 3047 | src=route,eglink status=unbestätigt
+@s138 << class=MAGE
+  unless level <32
+  when spell 3566
+  goto 1456 279.32,-950.76
+  learn 8422
+  target 3047 | src=route,eglink status=unbestätigt
+@s139
+  when quest open 4904,1151,5088,5147
+  goto 1456 38.32,-1300.48
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR or class=ROGUE
+  target 6746 | src=route,eglink status=unbestätigt
+@s140 opt << class=ROGUE
+  unless level <28
+  unless level >30
+  goto 1456 104.5,-1308.4
+  learn 8639
+  target 205729 | src=route,eglink status=unbestätigt
+@s141 << class=ROGUE
+  unless level <30
+  goto 1456 104.5,-1308.4
+  learn 1760
+  target 205729 | src=route,eglink status=unbestätigt
+@s142
+  goto 1456 -125.55,-1413.07
+  turnin 1131
+  accept 1136
+  target 3441 | src=route,eglink status=unbestätigt
+@s143 << class=HUNTER
+  unless level <28
+  unless level >30
+  goto 1456 -100.5,-1454.75
+  learn 14319
+  target 3040 | src=route,eglink status=unbestätigt
+@s144 opt << class=HUNTER
+  unless level <30
+  goto 1456 -100.5,-1454.75
+  learn 5384
+  target 3040 | src=route,eglink status=unbestätigt
+@s145 << class=HUNTER
+  unless level <30
+  goto 1456 -47.69,-1434.64
+  learn 24559
+  target 10086 | src=route,eglink status=unbestätigt
+@s146 << class=WARRIOR
+  unless level <28
+  unless level >30
+  goto 1456 -84.43,-1444.94
+  learn 7887
+  target 3043 | src=route,eglink status=unbestätigt
+@s147 opt << class=WARRIOR
+  unless level <30
+  goto 1456 -81.09,-1457.74
+  learn 7369
+  accept 1718
+  target 3041 | src=route,eglink status=unbestätigt
+@s148
+  when quest complete 5062
+  goto 1456 -212.71,-1065.01
+  turnin 5062
+  accept 5088
+  target 4046 | src=route,eglink status=unbestätigt
+@s149
+  when quest done 5062
+  goto 1456 -212.71,-1065.01
+  turnin 5062
+  target 4046 | src=route,eglink status=unbestätigt
+@s150 << class=DRUID
+  unless level <28
+  unless level >30
+  goto 1456 -284.83,-1071.34
+  learn 3029
+  target 3036 | src=route,eglink status=unbestätigt
+@s151 opt << class=DRUID
+  unless level <30
+  goto 1456 -284.83,-1071.34
+  learn 783
+  target 3036 | src=route,eglink status=unbestätigt
+@s152
+  when dungeon 491
+  goto 1456 140.81,-1266.8
+  accept 1102
+  target 4451 | src=route,eglink status=unbestätigt
+@s153 << class=PRIEST
+  unless level <28
+  unless level >30
+  goto 1456 252.49,-956.04
+  learn 8104
+  target 3044 | src=route,eglink status=unbestätigt
+@s154 opt << class=PRIEST
+  unless level <30
+  goto 1456 252.49,-956.04
+  learn 602
+  target 3044 | src=route,eglink status=unbestätigt
+@s155 << class=PALADIN
+  unless level <28
+  unless level >30
+  goto 1456 253.9,-950.2
+  learn 5614
+  target 246344 | src=route,eglink status=unbestätigt
+@s156 opt << class=PALADIN
+  unless level <30
+  goto 1456 253.9,-950.2
+  learn 1042
+  target 246344 | src=route,eglink status=unbestätigt
+@s157 << class=MAGE
+  unless level <28
+  unless level >30
+  goto 1456 279.32,-950.76
+  learn 759
+  target 3047 | src=route,eglink status=unbestätigt
+@s158 opt << class=MAGE
+  unless level <30
+  goto 1456 279.32,-950.76
+  learn 8412
+  target 3047 | src=route,eglink status=unbestätigt
+@s159 << class=MAGE
+  unless level <30
+  goto 1456 282.03,-967.67
+  learn 3566
+  target 5957 | src=route,eglink status=unbestätigt
+@s160 << class=SHAMAN
+  unless level <28
+  unless level >30
+  goto 1456 269.92,-980.4
+  learn 8053
+  target 3031 | src=route,eglink status=unbestätigt
+@s161 opt << class=SHAMAN
+  unless level <30
+  goto 1456 269.92,-980.4
+  learn 556
+  target 3031 | src=route,eglink status=unbestätigt
+@s162 until=next
+  unless skill 129 <1
+  skill 129 150
+@s163
+  unless skill 129 <1
+  goto 1456 206.88,-997.45
+  learn 7928
+  target 2798 | src=route,eglink status=unbestätigt
+@s164 << class=HUNTER
+  when gear 18 quality <7
+  when gear 18 dps <12.9
+  unless money <19467
+  when quest open 4904,1151,5088,5147
+  goto 1456 26.31,-1167.93
+  vendor
+  target 3015 | src=route,eglink status=unbestätigt
+@s165 << class=HUNTER
+  goto 1456 26.31,-1167.93
+  collect 3030 1800 for=1153.1
+  target 3015 | src=route,eglink status=unbestätigt
+@s166 << class=WARRIOR or class=PALADIN or class=SHAMAN
+  unless money <30195
+  when gear 16 quality <7
+  when gear 16 dps <21.0
+  when quest open 4904,1151,5088,5147
+  goto 1456 -47.58,-1248.36
+  vendor
+  target 3019 | src=route,eglink status=unbestätigt
+@s167 << class=ROGUE
+  unless money <25924
+  when gear 16 quality <7
+  when gear 16 dps <17.6
+  goto 1456 -36.52,-1244.05
+  collect 2520 1 for=1153.1
+  target 3021 | src=route,eglink status=unbestätigt
+@s168 opt until=s179 << class=ROGUE
+  when item 2520 >=1
+  when gear 16 quality <7
+  when gear 16 dps <17.6
+  use 2520
+@s169 << class=ROGUE
+  unless money <20353
+  when gear 17 quality <7
+  when gear 17 dps <16.5
+  when gear 16 dps <16.5
+  goto 1456 -36.52,-1244.05
+  collect 2526 1 for=1153.1
+  target 3021 | src=route,eglink status=unbestätigt
+@s170 opt until=s179 << class=ROGUE
+  when item 2526 >=1
+  when gear 17 quality <7
+  when gear 17 dps <16.5
+  when gear 16 dps <16.5
+  use 2526
+@s171 until=next
+  unless zone 1413
+  goto 1456 26.1,-1196.66
+  fly 77 | src=route,plan status=unbestätigt
+  target 2995 | src=route,eglink status=unbestätigt
+@s172
+  goto 1413 -1947.22,-2285.86
+  turnin 1153
+  target 3433 | src=route,eglink status=unbestätigt
+@s173 << class=MAGE
+  when home 484
+  unless zone 1441
+  unless cooldown item 6948 >0
+  when quest open 4904,1151,5088,5147
+  hs
+@s174 until=s179
+  unless zone 1441
+  goto 1413 -1881.35,-2384.5
+  fly 30 | src=route,plan status=unbestätigt
+  target 10378 | src=route,eglink status=unbestätigt
+@s175
+  goto 1441 -2408.93,-5401.07
+  turnin 4767
+  target 10377 | src=route,eglink status=unbestätigt
+@s176 << class=HUNTER
+  unless money <27172
+  when gear 18 quality <7
+  when gear 18 dps <14.2
+  when quest open 4904,1151,5088,5147
+  when area 484
+  goto 1441 -2408.49,-5453.28
+  vendor
+  target 9551 | src=route,eglink status=unbestätigt
+@s177
+  when quest open 4904,1151,5088,5147
+  when area 484
+  goto 1441 -2419.93,-5456.21
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR
+  target 4878 | src=route,eglink status=unbestätigt
+@s178
+  goto 1441 -2466.3,-5477.5
+  turnin 98069
+  turnin 98070
+  target 4877 | src=route,eglink status=unbestätigt
+@s179
+  when quest open 4904,1151,5088,5147
+  goto 1441 -2460.41,-5477.33
+  sethome 484
+  target 11116 | src=route,eglink status=unbestätigt
+@s180
+  when quest complete 1150
+  goto 1441 -2807.13,-5183.71
+  turnin 1150
+  accept 1151
+  target 2986 | src=route,eglink status=unbestätigt
+@s181 opt
+  when quest done 1150
+  goto 1441 -2807.13,-5183.71
+  accept 1151
+  target 2986 | src=route,eglink status=unbestätigt
+@s182 until=s184
+  when quest log 1151
+  unless level >33
+  goto 1441 -2021.73,-5580.59 r=0
+  goto 1441 -1768.73,-5479.68 r=0
+  goto 1441 -1504.29,-5278.45 r=0
+  goto 1441 -1352.05,-5135.31 r=0
+  goto 1441 -1195.85,-5043.79 r=0
+  goto 1441 -1017.21,-4751.04 r=0
+  goto 1441 -872.45,-4603.49 r=0
+  goto 1441 -2021.73,-5580.59 r=100 via
+  goto 1441 -1768.73,-5479.68 r=40 via
+  goto 1441 -1504.29,-5278.45 r=60 via
+  goto 1441 -1352.05,-5135.31 r=60 via
+  goto 1441 -1195.85,-5043.79 r=60 via
+  danger 29 | src=eglink status=unbestätigt
+  complete 1151.1
+  scan 4499 | src=route,eglink status=unbestätigt
+@s183 opt
+  when level >33
+  jump s195
+@s184
+  when quest log 5064,5147,4904
+  goto 1441 -1818.01,-5043.49 r=30
+@s185 until=next
+  goto 1441 -1888.85,-5003.01 r=20 via
+  goto 1441 -1875.65,-4912.37 r=20 via
+  goto 1441 -1842.65,-4886.56 r=20 via
+  goto 1441 -1857.61,-4806.77 r=20 via
+  goto 1441 -1867.73,-4773.63 r=20 via
+  goto 1441 -1967.61,-4898.29 r=20 via
+  goto 1441 -1935.93,-5015.92 r=20 via
+  goto 1441 -1899.41,-5029.71 r=20
+  danger 27 | src=eglink status=unbestätigt
+@s186
+  goto 1441 -1832.09,-4922.35
+  complete 5064.1
+@s187
+  goto 1441 -1920.53,-5137.07
+  complete 5064.2
+@s188
+  goto 1441 -2158.13,-5186.93
+  complete 5064.3
+@s189 until=next
+  goto 1441 -2003.25,-5118 r=20 via
+  goto 1441 -1943.41,-5015.04 r=20 via
+  goto 1441 -1997.97,-4874.24 r=20 via
+  goto 1441 -2060.01,-4904.45 r=20
+  danger 38 | src=eglink status=unbestätigt
+@s190
+  when quest log 5088
+  goto 1441 -2105.33,-5002.13
+  complete 5088.2
+  complete 5088.1
+  kill 10882 | src=route,eglink status=unbestätigt
+@s191
+  goto 1441 -2105.33,-4752.8
+  complete 5147.1
+  kill 10896 | src=route,eglink status=unbestätigt
+@s192
+  goto 1441 -2105.33,-4746.93
+  accept 4904
+  target 10646 | src=route,eglink status=unbestätigt
+@s193
+  goto 1441 -2147.57,-4830.83 r=20 via
+  goto 1441 -2085.97,-4888.61 r=20 via
+  goto 1441 -2056.49,-4897.41 r=20 via
+  goto 1441 -2001.49,-4876.29 r=20 via
+  goto 1441 -1952.65,-4869.55 r=20 via
+  goto 1441 -1893.69,-4803.84 r=20 via
+  goto 1441 -1864.65,-4771.57 r=20 via
+  goto 1441 -1853.65,-4807.65 r=20 via
+  goto 1441 -1843.09,-4886.85 r=20 via
+  goto 1441 -1879.17,-4923.52 r=20 via
+  goto 1441 -1887.53,-5005.65 r=20 via
+  goto 1441 -1799.97,-5048.77
+  danger 27 | src=eglink status=unbestätigt
+  complete 4904.1
+  target 10646 | src=route,eglink status=unbestätigt
+@s194
+  when quest complete 5088
+  goto 1441 -1381.09,-4915.89
+  turnin 5088
+  target 10428 | src=route,eglink status=unbestätigt
+@s195 hidden
+@s196
+  when quest log 4881
+  goto 1441 -1368.33,-4906.8
+  turnin 4881
+  accept 4966
+  target 10638 | src=route,eglink status=unbestätigt
+@s197
+  when quest log 4966
+  goto 1441 -1368.33,-4906.8
+  complete 4966.1
+  kill 10720 | src=route,eglink status=unbestätigt
+@s198
+  when quest complete 4966
+  goto 1441 -1368.33,-4906.8
+  turnin 4966
+@s199 loop
+  when quest log 1151
+  goto 1441 -2021.73,-5580.59 r=0
+  goto 1441 -1768.73,-5479.68 r=0
+  goto 1441 -1504.29,-5278.45 r=0
+  goto 1441 -1352.05,-5135.31 r=0
+  goto 1441 -1195.85,-5043.79 r=0
+  goto 1441 -1017.21,-4751.04 r=0
+  goto 1441 -872.45,-4603.49 r=0
+  goto 1441 -1195.85,-5043.79 r=60 via
+  goto 1441 -1017.21,-4751.04 r=60 via
+  goto 1441 -872.45,-4603.49 r=60 via
+  goto 1441 -2021.73,-5580.59 r=100 via
+  goto 1441 -1768.73,-5479.68 r=40 via
+  goto 1441 -1504.29,-5278.45 r=60 via
+  goto 1441 -1352.05,-5135.31 r=60 via
+  complete 1151.1
+  scan 4499 | src=route,eglink status=unbestätigt
+@s200 until=next
+  goto 1444 -760.51,-4274.21 r=0
+  goto 1444 -760.51,-4274.21 r=60 via
+  travel 1444
+@s201 until=s203
+  area 1099
+@s202
+  when quest open 1151
+  goto 1444 155.5,-4371.97
+  vendor
+  target 8158 | src=route,eglink status=unbestätigt
+@s203
+  unless area 484
+  goto 1444 197.89,-4422.01
+  fp 42 | src=route,plan status=unbestätigt
+  fly 30 | src=route,plan status=unbestätigt
+  target 8020 | src=route,eglink status=unbestätigt
+@s204
+  when quest complete 5064
+  when quest complete 5147
+  goto 1441 -2444.13,-5452.69
+  turnin 5064
+  turnin 5147
+  target 10537 | src=route,eglink status=unbestätigt
+@s205 opt
+  when quest complete 5064
+  goto 1441 -2444.13,-5452.69
+  turnin 5064
+  target 10537 | src=route,eglink status=unbestätigt
+@s206 opt
+  when quest complete 5147
+  goto 1441 -2444.13,-5452.69
+  turnin 5147
+  target 10537 | src=route,eglink status=unbestätigt
+@s207
+  when quest complete 4904
+  goto 1441 -2457.33,-5477.33
+  turnin 4904
+  target 10645 | src=route,eglink status=unbestätigt
+@s208
+  when area 484
+  goto 1441 -2419.93,-5456.21
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR
+  target 4878 | src=route,eglink status=unbestätigt
+@s209 << class=HUNTER
+  unless money <27172
+  when gear 18 quality <7
+  when gear 18 dps <14.2
+  when area 484
+  goto 1441 -2408.49,-5453.28
+  vendor
+  collect 3030 1800 for=1151.1
+  target 9551 | src=route,eglink status=unbestätigt
+@s210 << class=HUNTER
+  when area 484
+  goto 1441 -2408.49,-5453.28
+  collect 3030 1800 for=1151.1
+  target 9551 | src=route,eglink status=unbestätigt
+@s211
+  when quest complete 1151
+  goto 1441 -2807.13,-5183.71
+  turnin 1151
+  target 2986 | src=route,eglink status=unbestätigt
+@s212 opt
+  abandon 1150
+@s213 opt
+  abandon 4904
+@s214 opt
+  abandon 5147
+@s215 opt
+  abandon 5064
+@s216 opt
+  abandon 5088
+@s217 opt
+  abandon 5062
+@s218 opt
+  goto 1441 -2330.61,-5047.89
+  xp 30
+@s219 until=next
+  unless area 439
+  goto 1441 -3538.85,-5805.57 r=200
+@s220
+  goto 1441 -3856.09,-6232.96
+  accept 1110
+  accept 1111
+  target 4452 | src=route,eglink status=unbestätigt
+@s221
+  accept 1104
+  target 4454 | src=route,eglink status=unbestätigt
+  goto 1441 -3868.41,-6229.15
+  accept 1105
+  target 4453 | src=route,eglink status=unbestätigt
+  goto 1441 -3871.49,-6228.85
+@s222
+  goto 1441 -3960.81,-6192.48
+  accept 1176
+  target 4630 | src=route,eglink status=unbestätigt
+@s223
+  goto 1441 -4025.05,-6253.2
+  accept 1175
+  target 4629 | src=route,eglink status=unbestätigt
+@s224 until=next
+  unless zone 1446
+  unless zone 1413
+  goto 1441 -3752.69,-6822.85 r=40 via
+  goto 1446 -3779.15,-7045.24 r=100
+@s225 until=s226
+  unless zone 1413
+  goto 1446 -3779.15,-7043.4
+  fly 25 | src=route,plan status=unbestätigt
+  target 7824 | src=route,eglink status=unbestätigt
+@s226
+  goto 1413 -2555.22,-387.35
+  accept 1145
+  target 3428 | src=route,eglink status=unbestätigt
+@s227 until=s233 << class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  unless area 392
+  goto 1413 -2595.75,-437.35
+  fly 80 | src=route,plan status=unbestätigt
+  target 3615 | src=route,eglink status=unbestätigt
+@s228 until=s233 << class=WARRIOR
+  unless area 392
+  when quest log 1718
+  goto 1413 -2595.75,-437.35
+  fly 80 | src=route,plan status=unbestätigt
+  target 3615 | src=route,eglink status=unbestätigt
+@s229 until=s231 << class=WARRIOR
+  unless zone 1454
+  goto 1413 -2595.75,-437.35
+  fly 23 | src=route,plan status=unbestätigt
+  target 3615 | src=route,eglink status=unbestätigt
+@s230 until=next << class=WARRIOR
+  goto 1454 -4732.55,1954.9
+  turnin 1145
+  accept 1146
+  target 4485 | src=route,eglink status=unbestätigt
+@s231 << class=WARRIOR
+  goto 1454 -4807.87,1970.99
+  accept 1718
+  target 3354 | src=route,eglink status=unbestätigt
+@s232 until=s233 << class=WARRIOR
+  when zone 1454
+  goto 1454 -4313.46,1676.24
+  fly 80 | src=route,plan status=unbestätigt
+  target 3310 | src=route,eglink status=unbestätigt
+@x1
+  when dungeon 491
+  goto 1413 -3697.24,-928.86
+  accept 1221
+  target 3446 | src=route,eglink status=unbestätigt
+@s233
+  goto 1413 -3796.55,-985.28
+  turnin 1111
+  accept 1112
+  target 3453 | src=route,eglink status=unbestätigt
+@s234 << class=SHAMAN
+  goto 1413 -4047.86,-1345.39
+  turnin 220
+  accept 63
+  target 5901 | src=route,eglink status=unbestätigt
+@s235 << class=SHAMAN
+  when item 6637 <1
+  goto 1413 -4047.86,-1345.39
+  turnin 972
+  collect 6637 1
+@s236
+  when quest log 874
+  goto 1413 -4048.87,-1350.79
+  turnin 874
+  accept 873
+  target 3388 | src=route,eglink status=unbestätigt
+@s237 opt
+  when quest done 874
+  goto 1413 -4048.87,-1350.79
+  accept 873
+  target 3388 | src=route,eglink status=unbestätigt
+@s238 loop
+  when quest done 874
+  goto 1413 -4031.64,-1537.94 r=0
+  goto 1413 -3937.4,-1789.27 r=0
+  goto 1413 -3821.88,-2004.8 r=0
+  goto 1413 -4041.78,-1446.73 r=50 via
+  goto 1413 -4031.64,-1537.94 r=50 via
+  goto 1413 -3937.4,-1789.27 r=50 via
+  goto 1413 -3821.88,-2004.8 r=50 via
+  complete 873.1
+  scan 3476 | src=route,eglink status=unbestätigt
+@s239
+  when quest complete 873
+  goto 1413 -4048.87,-1350.79
+  turnin 873
+  target 3388 | src=route,eglink status=unbestätigt
+@s240 until=next << class=WARRIOR
+  goto 1413 -3972.87,-1617.66 r=90 via
+  goto 1413 -4329.56,-1708.87 r=100
+  danger 13 | src=eglink status=unbestätigt
+@s241 << class=WARRIOR
+  goto 1413 -4330.58,-1708.87
+  turnin 1718
+  accept 1719
+  target 6236 | src=route,eglink status=unbestätigt
+@s242 << class=WARRIOR
+  goto 1413 -4327.54,-1681.85
+  complete 1719.1
+  complete 1719.2
+  kill 6238 | src=route,eglink status=unbestätigt
+@s243 << class=WARRIOR
+  goto 1413 -4330.58,-1708.87
+  turnin 1719
+  accept 1791
+  target 6236 | src=route,eglink status=unbestätigt
+@s244 until=next << class=WARRIOR
+  unless area 392
+  goto 1413 -3741.83,-948.79 r=200
+@s245 until=next
+  unless zone 1434
+  goto 1413 -3836.07,-999.47
+  travel 1434
+@s246
+  goto 1434 414.94,-14469.98
+  accept 575
+  target 2495 | src=route,eglink status=unbestätigt
+@s247 << class=WARRIOR or class=SHAMAN
+  unless money <53896
+  when gear 16 quality <7
+  when gear 16 dps <25.6
+  goto 1434 412.39,-14378.94
+  vendor
+  target 2482 | src=route,eglink status=unbestätigt
+@s248
+  goto 1434 491.51,-14457.22
+  accept 605
+  target 2498 | src=route,eglink status=unbestätigt
+@s249
+  accept 201
+  target 773 | src=route,eglink status=unbestätigt
+  goto 1434 501.72,-14452.97
+  accept 189
+  target 737 | src=route,eglink status=unbestätigt
+  goto 1434 497.9,-14449.99
+@s250
+  when zone 1434
+  goto 1434 504.28,-14448.71
+  fp 18 | src=route,plan status=unbestätigt
+  target 2858 | src=route,eglink status=unbestätigt
+@s251
+  when zone 1434
+  goto 1434 425.15,-14491.68
+  vendor
+  target 2848 | src=route,eglink status=unbestätigt
+@s252
+  when quest log 79974
+  goto 1434 459.61,-14461.48
+  turnin 2842
+  accept 2843
+  timer 9
+  target 7853 | src=route,eglink status=unbestätigt
+@s253
+  when quest log 79974
+  goto 1434 459.61,-14461.48
+  turnin 2843
+  target 7853 | src=route,eglink status=unbestätigt
+@s254 opt until=s257
+  hint v04-s254
+@s255
+  when quest log 79974
+  goto 1434 457.69,-14467.86
+  goto 1415 756.8,-5095.6 r=50
+@s256 until=next
+  unless rules hardcore
+  deathskip
+@s257
+  when quest log 79974
+  goto 1426 -2084.5,-5447 r=80 via
+  goto 1426 -2202.1,-5274.7 r=30 via
+  goto 1426 -2288.5,-5197.8 r=30 via
+  goto 1432 -2357.2,-4895.2 r=30 via
+  goto 1432 -2538.3,-4798
+  travel 1432
+@s258
+  when quest log 79974
+  goto 1432 -3113.2,-4734.2 r=50 via
+  goto 1432 -3181.8,-4686.9 r=40 via
+  goto 1432 -3359.5,-4734 r=40 via
+  goto 1432 -3356,-4721.8
+  turnin 79974
+  accept 79975
+@s259 opt
+  when quest done 79974
+  goto 1432 -3356,-4721.8
+  accept 79975
+@s260 << class=MAGE
+  unless zone 1454
+  when spell 3567
+  cast 3567
+@s261 until=next
+  when home 484
+  unless zone 1441
+  unless spell 3567 << class=MAGE
+  hs
+  use 6948
+@s262
+  unless zone 1454
+  unless spell 3567 << class=MAGE
+  goto 1441 -2419.93,-5407.23
+  fly 23 | src=route,plan status=unbestätigt
+  target 4317 | src=route,eglink status=unbestätigt
+@s263 pin until=s291
+  when dungeon 491
+  area 491 inside
+@s264 << class=MAGE
+  unless level <30
+  unless level >32
+  goto 1454 -4218.64,1473.72
+  learn 8412
+  target 5882 | src=route,eglink status=unbestätigt
+@s265 opt << class=MAGE
+  unless level <32
+  goto 1454 -4218.64,1473.72
+  learn 8422
+  target 5882 | src=route,eglink status=unbestätigt
+@s266 << class=MAGE
+  when zone 1454
+  goto 1454 -4317.8,1744.62
+  collect 17031 2
+  target 3323 | src=route,eglink status=unbestätigt
+@s267 << class=ROGUE
+  unless level <30
+  unless level >32
+  goto 1454 -4296.34,1762.67
+  learn 1760
+  target 3328 | src=route,eglink status=unbestätigt
+@s268 opt << class=ROGUE
+  unless level <32
+  goto 1454 -4296.34,1762.67
+  learn 8623
+  target 3328 | src=route,eglink status=unbestätigt
+@s269 << class=SHAMAN
+  goto 1454 -4212.89,1920.76
+  accept 1531
+  target 5892 | src=route,eglink status=unbestätigt
+@s270 << class=SHAMAN
+  unless level <30
+  unless level >32
+  goto 1454 -4225.09,1933.29
+  learn 8232
+  target 3344 | src=route,eglink status=unbestätigt
+@s271 opt << class=SHAMAN
+  unless level <32
+  goto 1454 -4225.09,1933.29
+  learn 945
+  target 3344 | src=route,eglink status=unbestätigt
+@s272
+  goto 1454 -4307.57,1787.46
+  accept 1431
+  target 5639 | src=route,eglink status=unbestätigt
+@s273 << class=WARLOCK
+  unless level <30
+  unless level >32
+  goto 1454 -4362.55,1834.7
+  learn 2941
+  target 3325 | src=route,eglink status=unbestätigt
+@s274 opt << class=WARLOCK
+  unless level <32
+  goto 1454 -4362.55,1834.7
+  learn 6213
+  target 3325 | src=route,eglink status=unbestätigt
+@s275 << class=WARLOCK
+  when zone 1454
+  goto 1454 -4347.12,1836.76
+  vendor
+  target 5815 | src=route,eglink status=unbestätigt
+@s276 << class=PRIEST or class=WARLOCK
+  when play auction
+  unless money <15713
+  when gear 18 quality <7
+  when gear 18 dps <26.9
+  when zone 1454
+  goto 1454 -4299.99,1820.67
+  collect 5347 1
+  target 5816 | src=route,eglink status=unbestätigt
+@s277 << class=PRIEST or class=WARLOCK
+  when play selffound
+  unless money <15713
+  when gear 18 quality <7
+  when gear 18 dps <26.9
+  when zone 1454
+  goto 1454 -4299.99,1820.67
+  collect 5347 1
+  target 5816 | src=route,eglink status=unbestätigt
+@s278
+  goto 1454 -4732.55,1954.9
+  turnin 1145
+  accept 1146
+  target 4485 | src=route,eglink status=unbestätigt
+@s279 << class=WARRIOR
+  unless level <30
+  unless level >32
+  goto 1454 -4801.42,1980.53
+  learn 7369
+  target 3353 | src=route,eglink status=unbestätigt
+@s280 opt << class=WARRIOR
+  unless level <32
+  goto 1454 -4801.42,1980.53
+  learn 20658
+  target 3353 | src=route,eglink status=unbestätigt
+@s281 << class=HUNTER
+  unless level <30
+  unless level >32
+  goto 1454 -4607.02,2100.64
+  learn 5384
+  target 3352 | src=route,eglink status=unbestätigt
+@s282 opt << class=HUNTER
+  unless level <32
+  goto 1454 -4607.02,2100.64
+  learn 14263
+  target 3352 | src=route,eglink status=unbestätigt
+@s283 << class=HUNTER
+  unless level <30
+  goto 1454 -4611.09,2135.15
+  learn 24559
+  target 10088 | src=route,eglink status=unbestätigt
+@s284 << class=HUNTER
+  goto 1454 -4776.18,1914.12
+  collect 3030 1800 for=549.1
+  target 3410 | src=route,eglink status=unbestätigt
+@s285 << class=HUNTER
+  goto 1454 -4824,2090.54
+  learn 197
+  target 2704 | src=route,eglink status=unbestätigt
+@x2
+  when dungeon 16732
+  goto 1454 -4482.6,1775
+  accept 95697
+  target 3368
+@s286 << class=PRIEST
+  unless level <30
+  unless level >32
+  goto 1454 -4179.79,1452.58
+  learn 602
+  target 6018 | src=route,eglink status=unbestätigt
+@s287 opt << class=PRIEST
+  unless level <32
+  goto 1454 -4179.79,1452.58
+  learn 6077
+  target 6018 | src=route,eglink status=unbestätigt
+@s288
+  goto 1454 -3996.19,1781.85
+  turnin 1431
+  accept 1432
+  target 5640 | src=route,eglink status=unbestätigt
+@s289
+  unless zone 1413
+  when dungeon 491
+  goto 1454 -4313.46,1676.24
+  fly 77 | src=route,plan status=unbestätigt
+  target 3310 | src=route,eglink status=unbestätigt
+@s290 until=next
+  when dungeon 491
+  accept 1109
+@s291
+  when dungeon 491
+  goto 1413 -1781.03,-4480.29 r=0
+  goto 1413 -1781.03,-4480.29 r=40 via
+  goto 1414 -1660.82,-4459.21
+  danger 24 | src=eglink status=unbestätigt
+  area 491 inside
+@s292
+  when dungeon 491
+  when quest log 1109
+  complete 1109.1
+  kill 4538 | src=route,eglink status=unbestätigt
+  kill 4539 | src=route,eglink status=unbestätigt
+@s293
+  when dungeon 491
+  complete 1102.1
+  collect 17008 1 for=6522
+  accept 6522
+  kill 4421 | src=route,eglink status=unbestätigt
+  use 17008
+@s294
+  when dungeon 491
+  accept 1144
+  target 4508 | src=route,eglink status=unbestätigt
+@s295
+  when quest log 1144
+  when dungeon 491
+  complete 1144.1
+  target 4508 | src=route,eglink status=unbestätigt
+@s296
+  when quest complete 1144
+  when dungeon 491
+  turnin 1144
+  target 4508 | src=route,eglink status=unbestätigt
+@x3
+  when dungeon 491
+  when quest log 1221
+  complete 1221.1
+  use 5880
+  use 6684
+  target 4781 | src=route,eglink status=unbestätigt
+@x4
+  when dungeon 491
+  when quest complete 1221
+  goto 1413 -3697.24,-928.86
+  turnin 1221
+  target 3446 | src=route,eglink status=unbestätigt
+@s297 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when dungeon 491
+  when home 484
+  unless area 484
+  hs
+  use 6948
+@s298 pin until=s305
+  when dungeon 721
+  area 721 inside
+@s299 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when zone 1441
+  when dungeon 721
+  goto 1441 -2419.49,-5407.23
+  fly 80 | src=route,plan status=unbestätigt
+  target 4317 | src=route,eglink status=unbestätigt
+@x5
+  when dungeon 721
+  goto 1454 -4745.1,2037.9
+  target 3412
+  accept 2841
+@s300
+  when zone 1454
+  when dungeon 721
+  goto 1454 -4313.6,1676.24
+  fly 80 | src=route,plan status=unbestätigt
+  target 3310 | src=route,eglink status=unbestätigt
+@s301 until=next
+  unless zone 1434
+  when dungeon 721
+  goto 1413 -3836.07,-999.47
+  travel 1434
+@s302
+  when dungeon 721
+  goto 1434 459.61,-14461.48
+  turnin 2842
+  accept 2843
+  target 7853 | src=route,eglink status=unbestätigt
+  timer 9
+@s303
+  when dungeon 721
+  goto 1434 459.61,-14461.48
+  turnin 2843
+  target 7853 | src=route,eglink status=unbestätigt
+@s304
+  when dungeon 721
+  goto 1434 457.69,-14467.86
+  goto 1415 952.04,-6596.93 r=30
+@s305
+  when dungeon 721
+  goto 1415 990.76,-6566.43 r=20 via
+  goto 1415 1011.88,-6571.12 r=20 via
+  goto 1415 1018.92,-6582.85 r=20 via
+  goto 1415 1036.52,-6648.56 r=20 via
+  goto 1415 1096.36,-6655.6
+  area 721 inside
+@x6 until=next
+  when dungeon 721
+  collect 9308 1 for=2951.1
+@x7
+  when dungeon 721
+  turnin 2951
+@x8
+  when dungeon 721
+  accept 2904
+  target 7850 | src=route,eglink status=unbestätigt
+@x9
+  when dungeon 721
+  complete 2904.1
+  target 7850 | src=route,eglink status=unbestätigt
+@x10 until=next
+  when dungeon 721
+  collect 9326 1 for=2945
+  accept 2945
+  use 9326
+  kill 6212 | src=route,eglink status=unbestätigt
+@x11
+  when dungeon 721
+  when quest log 2841
+  complete 2841.2
+  complete 2841.1
+  kill 7800 | src=route,eglink status=unbestätigt
+@s306
+  when dungeon 721
+  complete 2841.2
+  complete 2841.1
+  kill 7800 | src=route,eglink status=unbestätigt
+@x12
+  when dungeon 721
+  collect 9326 1 for=2945
+  accept 2945
+  use 9326
+  kill 6212 | src=route,eglink status=unbestätigt
+@x13
+  when dungeon 721
+  when item 9326 >=1
+  turnin 2945
+  accept 2949
+@s307 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when home 484
+  unless area 484
+  when dungeon 721
+  hs
+  use 6948
+@s308 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when zone 1441
+  when dungeon 721
+  unless dungeon 491
+  goto 1441 -2419.49,-5407.23
+  fly 23 | src=route,plan status=unbestätigt
+  target 4317 | src=route,eglink status=unbestätigt
+@s309 opt << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when zone 1441
+  when dungeon 491
+  unless dungeon 721
+  goto 1441 -2419.49,-5407.23
+  fly 23 | src=route,plan status=unbestätigt
+  target 4317 | src=route,eglink status=unbestätigt
+@s310 opt << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when area 392
+  when dungeon 721
+  goto 1413 -3770.2,-898.12
+  fly 23 | src=route,plan status=unbestätigt
+  target 16227 | src=route,eglink status=unbestätigt
+@s311 << class=MAGE
+  unless zone 1454
+  when quest complete 2841
+  when dungeon 721
+  cast 3567
+@s312
+  when dungeon 721
+  when quest complete 2841
+  goto 1454 -4746.58,2036.37
+  turnin 2841
+  target 3412 | src=route,eglink status=unbestätigt
