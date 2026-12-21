@@ -28,7 +28,10 @@ of the Ace3 libraries used as well as that of the covered work.
 -- point steps; hover only, clicks go through to the map.
 -- Format 2: the arrow's next waypoint as the goal pin, the extra pins of the current step and its companions
 -- (pin) as Blizzard's untracked waypoint, their paths (line) as gold lines over the map.
--- Minimap: Waypoint-MapPin-Minimap-Tracked for the goal, off by default ("Standard" scope).
+-- Minimap: Waypoint-MapPin-Minimap-Tracked for the goal, off by default ("Standard" scope). With map pins on,
+-- the waypoints still ahead of the current step as gold dots (Blizzard's levelup-dot-gold), the next one larger,
+-- joined by a dashed gold line from the player; the line is cut at the round edge, dots outside are hidden and
+-- the next one floats on the edge.
 -- Pins without an XML template: own pool in WorldMapFrame.pinPools like HereBeDragons-Pins (brain
 -- chapter 07 §4, pattern E). Blizzard's user waypoint is only set with "use Blizzard navigation", so
 -- the player's own waypoint stays untouched otherwise; setting it waits for the end of a fight
@@ -45,6 +48,13 @@ local P = {
 	LINE_ALPHA = 0.8,
 	MINI_SIZE = 20,
 	MINI_EVERY = 0.1,
+	WAY_DOT = 8, -- size of a waypoint dot on the minimap
+	WAY_NEXT = 14, -- the next waypoint
+	WAY_EDGE = 0.9, -- round edge in parts of the minimap radius (HereBeDragons-Pins)
+	WAY_DASH = 5, -- pixels of a dash of the line, then a gap
+	WAY_GAP = 4,
+	WAY_LINE = 2,
+	WAY_ALPHA = 0.85,
 }
 ns.MapPins = P
 
@@ -54,6 +64,8 @@ local lines = {} -- paths of the current step and its companions (format 2 line)
 local SERVICE = { [V.TRAIN] = "trainer", [V.SETHOME] = "innkeeper", [V.FP] = "flightmaster" }
 local provider
 local mini -- minimap pin frame
+local way -- frame over the minimap with the waypoints of the current step
+local wayList, wayKey, wayFrom = {}, nil, nil -- waypoints still ahead, for the step key and the point reached
 
 -- Points ----------------------------------------------------------------------------------------------
 
@@ -328,6 +340,177 @@ local function SetupMini()
 	P.mini = mini
 end
 
+-- Waypoints on the minimap ----------------------------------------------------------------------------
+
+-- The waypoints still ahead of the current step: from the next one to the last (with the goal); a round trip
+-- all of them, from the next one on. Empty for a step without waypoints.
+function P.WayPoints()
+	local cur = C.Current()
+	local pts = cur and Nav.Points(cur)
+	local out = {}
+	if not (pts and pts.walk) then
+		return out, cur and cur.key, nil
+	end
+	local n, from = #pts, Nav.progress[cur.key] or 1
+	if pts.loop then
+		for i = 0, n - 1 do
+			out[#out + 1] = pts[((from - 1 + i) % n) + 1]
+		end
+	else
+		for i = from, n do
+			out[#out + 1] = pts[i]
+		end
+	end
+	return out, cur.key, from
+end
+
+-- A world point as minimap offset in parts of the radius (x right, y down), or nil on another continent.
+local function Project(t, pw, pn, inst, radius, c, s)
+	local cont = t.inst
+	if cont == nil then
+		cont = Nav.Continent(t.map) or false
+		t.inst = cont
+	end
+	if not cont or cont ~= inst then
+		return nil
+	end
+	local dx, dy = (pw - t.wx) / radius, (pn - t.wy) / radius
+	if c then
+		dx, dy = dx * c - dy * s, dx * s + dy * c
+	end
+	return dx, dy
+end
+
+-- The part of the segment a-b inside the circle of radius r around the centre, or nil.
+function P.Clip(ax, ay, bx, by, r)
+	local dx, dy = bx - ax, by - ay
+	local a = dx * dx + dy * dy
+	if a == 0 then
+		return nil
+	end
+	local b = 2 * (ax * dx + ay * dy)
+	local disc = b * b - 4 * a * (ax * ax + ay * ay - r * r)
+	if disc <= 0 then
+		return nil
+	end
+	local sq = math.sqrt(disc)
+	local t0, t1 = math.max(0, (-b - sq) / (2 * a)), math.min(1, (-b + sq) / (2 * a))
+	if t0 >= t1 then
+		return nil
+	end
+	return ax + t0 * dx, ay + t0 * dy, ax + t1 * dx, ay + t1 * dy
+end
+
+local function Dot(i)
+	local d = way.dots[i]
+	if not d then
+		d = way:CreateTexture(nil, "OVERLAY")
+		T.SetAtlas(d, "waydot")
+		way.dots[i] = d
+	end
+	return d
+end
+
+-- Dashes of the segment (pixels from the centre, y up); returns the dashes used so far.
+local function Dashes(x0, y0, x1, y1, used)
+	local len = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+	local ux, uy = (x1 - x0) / len, (y1 - y0) / len
+	local at = 0
+	while at < len do
+		local stop = math.min(at + P.WAY_DASH, len)
+		used = used + 1
+		local l = way.dashes[used]
+		if not l then
+			l = way:CreateLine(nil, "ARTWORK")
+			l:SetThickness(P.WAY_LINE)
+			l:SetColorTexture(T.RGB(NORMAL_FONT_COLOR))
+			l:SetAlpha(P.WAY_ALPHA)
+			way.dashes[used] = l
+		end
+		l:SetStartPoint("CENTER", way, x0 + ux * at, y0 + uy * at)
+		l:SetEndPoint("CENTER", way, x0 + ux * stop, y0 + uy * stop)
+		l:Show()
+		at = stop + P.WAY_GAP
+	end
+	return used
+end
+
+-- Places dots and line for the player's position now.
+function P.WayDraw()
+	local cur = C.Current()
+	if cur and (cur.key ~= wayKey or (Nav.progress[cur.key] or 1) ~= wayFrom) then
+		wayList, wayKey, wayFrom = P.WayPoints()
+	end
+	local dotsUsed, dashesUsed = 0, 0
+	local pw, pn, inst = Nav.Player()
+	if pw and #wayList > 0 then
+		local radius = (C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()) or 233
+		local c, s
+		if UI.CVar("rotateMinimap") == "1" then
+			local f = GetPlayerFacing() or 0
+			c, s = math.cos(f), math.sin(f)
+		end
+		local hw, hh = (Minimap:GetWidth() or 140) / 2, (Minimap:GetHeight() or 140) / 2
+		local edge2 = P.WAY_EDGE * P.WAY_EDGE
+		local px, py = 0, 0 -- the line starts at the player
+		for i, t in ipairs(wayList) do
+			local x, y = Project(t, pw, pn, inst, radius, c, s)
+			if not (x and y) then
+				break
+			end
+			local a, b, e, f = P.Clip(px, py, x, y, P.WAY_EDGE)
+			if a then
+				dashesUsed = Dashes(a * hw, -b * hh, e * hw, -f * hh, dashesUsed)
+			end
+			local d2 = x * x + y * y
+			if d2 <= edge2 or i == 1 then
+				local dx, dy = x, y
+				if d2 > edge2 then -- the next one floats on the round edge
+					local k = P.WAY_EDGE / math.sqrt(d2)
+					dx, dy = dx * k, dy * k
+				end
+				dotsUsed = dotsUsed + 1
+				local d = Dot(dotsUsed)
+				local size = i == 1 and P.WAY_NEXT or P.WAY_DOT
+				d:SetSize(size, size)
+				d:ClearAllPoints()
+				d:SetPoint("CENTER", way, "CENTER", dx * hw, -dy * hh)
+				d:Show()
+			end
+			px, py = x, y
+		end
+	end
+	for i = dotsUsed + 1, #way.dots do
+		way.dots[i]:Hide()
+	end
+	for i = dashesUsed + 1, #way.dashes do
+		way.dashes[i]:Hide()
+	end
+	return dotsUsed, dashesUsed
+end
+
+local wayAcc = 0
+local function WayUpdate(_, elapsed)
+	wayAcc = wayAcc + elapsed
+	if wayAcc < P.MINI_EVERY then
+		return
+	end
+	wayAcc = 0
+	P.WayDraw()
+end
+
+local function SetupWay()
+	if way or not Minimap then
+		return
+	end
+	way = CreateFrame("Frame", nil, Minimap)
+	way:SetAllPoints(Minimap)
+	way.dots, way.dashes = {}, {}
+	way:SetScript("OnUpdate", WayUpdate)
+	way:Hide()
+	P.way = way
+end
+
 -- Blizzard navigation ----------------------------------------------------------------------------------
 
 function P.BlizzardWaypoint()
@@ -371,6 +554,13 @@ function P.Refresh()
 		if mini then
 			mini:SetShown(MiniShown())
 		end
+		if way then
+			wayList, wayKey, wayFrom = P.WayPoints()
+			way:SetShown(UI.Get("pins") and not UI.Paused() and #wayList > 0)
+			if way:IsShown() then
+				P.WayDraw()
+			end
+		end
 		P.BlizzardWaypoint()
 	end)
 end
@@ -378,6 +568,7 @@ end
 local function Init()
 	SetupMap()
 	SetupMini()
+	SetupWay()
 	for _, key in ipairs({ "pins", "minipins", "paused", "ahead", "blizzNav" }) do
 		UI.OnChange(key, P, P.Refresh)
 	end

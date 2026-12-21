@@ -49,6 +49,7 @@ T.ATLAS = {
 	pin = "Waypoint-MapPin-Tracked", -- 30x30
 	mark = "Waypoint-MapPin-Untracked", -- extra pin of a step (format 2 pin), Blizzard's untracked waypoint
 	minipin = "Waypoint-MapPin-Minimap-Tracked", -- 32x32
+	waydot = "levelup-dot-gold", -- waypoint dot on the minimap (Blizzard_FrameXML/EventToastManager.xml, forever 1.60.1)
 	giver = "QuestNormal", -- 64x64
 	turnin = "QuestTurnin", -- 32x32
 	questitem = "UI-QuestTrackerButton-QuestItem-Frame", -- 48x48, drawn at 42 like Blizzard's tracker (M8)
