@@ -26,10 +26,19 @@ end
 
 describe("Coverage", function()
 	it("the route knows how far its data reaches", function()
-		local ns = S.login()
-		assert.are.equal(30, ns.Route.TopLevel())
+		-- the level comes from the data of the character's faction (the Horde of version 1 goes out level band by
+		-- level band, so its top level changes with each band)
+		for _, who in ipairs({ { "Alliance", 1 }, { "Horde", 2 } }) do
+			local ns = S.login({
+				before = function(W)
+					W.player.faction = { who[1], "" }
+					W.player.race = { "-", "-", who[2] }
+				end,
+			})
+			assert.are.equal(topOfData(who[1]), ns.Route.TopLevel(), who[1])
+		end
 		assert.are.equal(30, topOfData("Alliance"))
-		assert.are.equal(30, topOfData("Horde"))
+		assert.is_true(topOfData("Horde") >= 12)
 	end)
 
 	it("the end of the route says where the routes go on, in English and German", function()

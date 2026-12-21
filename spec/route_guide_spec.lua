@@ -161,8 +161,15 @@ describe("Route module", function()
 			assert.are.equal("on", ns.Modules.state.route, label)
 			local cur = R.Current()
 			assert.is_table(cur, label)
-			assert.are.equal(1, cur.index, label)
-			assert.matches("%-speed%-start%-", cur.module, label)
+			-- the route starts at its first step; in format 2 steps that run beside the route (until=) may come first
+			local steps = ns.Routes.Steps(faction, "speed", race, class)
+			for i = 1, cur.index - 1 do
+				assert.is_not_nil(
+					steps[i].step.till,
+					("%s: step %d before the start does not run beside"):format(label, i)
+				)
+			end
+			assert.are.equal(steps[1].module, cur.module, label)
 			assert.is_nil(R.SetMode, "no explorer route since version 1")
 			n = n + 1
 		end)
@@ -279,10 +286,24 @@ describe("Route module", function()
 		for _, who in ipairs({ { "Alliance", 1, 1 }, { "Horde", 2, 1 } }) do
 			local base = login({ faction = who[1], race = who[2], class = who[3] })
 			local done = {}
-			for _, s in ipairs(base.Routes.Steps(who[1], "speed", who[2], who[3])) do
-				if s.step.lv <= 10 then
+			-- format 1: the quests of the steps planned up to level 10; format 2 plans no levels: the quests handed in
+			-- in the first third of the route (an accept there can belong to a quest handed in much later)
+			local fmt = base.Route.Format()
+			-- counted elements of format 2 besides the quest parts (docs/ROUTE-FORMAT.md, column "counted")
+			local RV, counted = base.Routes.VERB, {}
+			for _, name in ipairs({ "COLLECT", "TRAVEL", "HS", "SETHOME", "FP", "TRAIN", "XP", "LEARN", "DESTROY" }) do
+				counted[RV[name]] = true
+			end
+			for _, name in ipairs({ "BANK", "EQUIP", "AREA", "FLY", "SKILL", "REP", "CHOOSE" }) do
+				counted[RV[name]] = true
+			end
+			local steps = base.Routes.Steps(who[1], "speed", who[2], who[3])
+			for i, s in ipairs(steps) do
+				local early = fmt == 1 and s.step.lv <= 10 or fmt == 2 and i <= math.floor(#steps / 3)
+				if early then
 					for _, el in ipairs(s.step) do
-						if el[1] <= V.TURNIN and mine(el, who[2], who[3]) then
+						local v = fmt == 1 and el[1] <= V.TURNIN or fmt == 2 and el[1] == V.TURNIN
+						if v and mine(el, who[2], who[3]) then
 							done[el[2]] = true
 						end
 					end
@@ -290,11 +311,16 @@ describe("Route module", function()
 			end
 			local ns = login({ faction = who[1], race = who[2], class = who[3], level = 12, completed = done })
 			local cur = ns.Route.Current()
-			assert.is_true(cur.lv >= 10, who[1] .. " level 12 starts at planned level " .. cur.lv)
-			-- the entry may be the travel step into the next zone (no quests): then its next quest step counts
+			if fmt == 1 then
+				assert.is_true(cur.lv >= 10, who[1] .. " level 12 starts at planned level " .. cur.lv)
+			end
+			-- the entry may be the travel step into the next zone (no quests): then its next quest step counts; in
+			-- format 2 also another step without quests (a mark, the question about a dungeon)
 			local first = cur
 			if #cur.quests == 0 then
-				assert.are.equal("travel", cur.kind, cur.key)
+				if fmt == 1 then
+					assert.are.equal("travel", cur.kind, cur.key)
+				end
 				first = nil
 				for _, n in ipairs(ns.Route.Upcoming(10)) do
 					if #n.quests > 0 then
@@ -308,9 +334,16 @@ describe("Route module", function()
 			for _, q in ipairs(first.quests) do
 				open = open or not done[q]
 			end
+			-- format 2: a step can hold quest parts and other counted parts (learn, train, ...); with its quests
+			-- done it stays for those
+			for _, el in ipairs(fmt == 2 and first.step or {}) do
+				open = open or counted[el[1]] == true
+			end
 			assert.is_true(open, "every quest of " .. first.key .. " is done already")
-			ns = login({ faction = who[1], race = who[2], class = who[3], level = 25 })
-			assert.is_true(ns.Route.Current().lv >= 20, who[1] .. " level 25 at " .. ns.Route.Current().lv)
+			if fmt == 1 then
+				ns = login({ faction = who[1], race = who[2], class = who[3], level = 25 })
+				assert.is_true(ns.Route.Current().lv >= 20, who[1] .. " level 25 at " .. ns.Route.Current().lv)
+			end
 		end
 	end)
 

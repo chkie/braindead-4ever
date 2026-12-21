@@ -653,13 +653,17 @@ def lint_all(mods, comps, facts, combos=True, combo_list=None, modes=routefmt.MO
     for c in comps:
         for line, msg in c.errors:
             errs.append(Error("syntax", c.path, line, msg))
+    # every faction in speed and in the other modes its COMPOSE names (the Horde of version 1 has speed only)
     for mode in modes:
         for race, cls in combo_list or game.all_combos():
             faction = game.faction_of(race)
             comp = next((c for c in comps if c.faction == faction and mode in c.modes), None)
             label = "%s/%s/%s" % (mode, game.RACES[race][0], game.CLASSES[cls])
             if comp is None:
-                errs.append(Error("compose", "data/routes", 0, "keine Zusammenstellung für %s" % label))
+                # speed is the mode the addon plays: always an error; another mode only for a faction whose
+                # COMPOSE names none of the modes
+                if mode == "speed" or not any(c.faction == faction and set(c.modes) & set(modes) for c in comps):
+                    errs.append(Error("compose", "data/routes", 0, "keine Zusammenstellung für %s" % label))
                 continue
             keys = comp.route(mode, race, cls)
             if not keys:

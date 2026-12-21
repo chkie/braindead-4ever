@@ -130,6 +130,7 @@ class Format2Errors(unittest.TestCase):
         ("@a1 opt opt\n  accept 900001\n", "doppelt"),
         ("@a1 << race=ORC or\n  accept 900001\n", "leere Alternative"),
         ("@a1\n  when level <25\n", "Schritt ohne Element"),
+        ("@a1 opt\n  when level <25\n@a2\n  accept 900001\n", "Schritt ohne Element"),
         ("@a1\n  goto 1420 50%,50 r=5\n", "Argumente von 'goto' passen nicht"),
         ("@a1\n  turnin 900001 later\n", "Argumente von 'turnin' passen nicht"),
         ("@a1\n  hint Groß\n", "Argumente von 'hint' passen nicht"),
@@ -157,6 +158,10 @@ class Format2Errors(unittest.TestCase):
 
     def test_clean_minimal_file_passes(self):
         self.assertEqual([], msgs(HEAD2 + "@a1 lv=22\n  accept 900001\n"))
+
+    def test_hidden_step_without_element_marks_a_place(self):
+        self.assertEqual([], msgs(HEAD2 + "@a1 lv=22\n  accept 900001\n@a2 hidden\n@a3 until=a2\n  accept 900002\n"))
+        self.assertEqual([], msgs(HEAD2 + "@a1 lv=22\n  accept 900001\n@a2 hidden after=a1\n"))
 
 
 SECOND = HEAD2.replace("t-x", "t2-speed-core-02-1424") + "@s1 lv=24\n  accept 900020\n"
@@ -194,6 +199,26 @@ class LintFormat2(unittest.TestCase):
         comp = routefmt.parse_compose("#faction Horde\n#mode speed\ncore t2-speed-core-01-1420 t2-speed-core-02-1424\n")
         errs = lint.lint_all(mods, [comp], self.facts, combo_list=HORDE_COMBOS, modes=("speed",), texts={"Horde": TEXTS})
         self.assertEqual([], [str(e) for e in errs])
+
+    def test_faction_checked_in_the_modes_of_its_compose(self):
+        # the Horde names speed only: no error for explorer; a faction without a COMPOSE is still an error
+        mods = route_of(self.good, SECOND)
+        comp = routefmt.parse_compose("#faction Horde\n#mode speed\ncore t2-speed-core-01-1420 t2-speed-core-02-1424\n")
+        errs = lint.lint_all(mods, [comp], self.facts, combo_list=HORDE_COMBOS, modes=routefmt.MODES,
+                             texts={"Horde": TEXTS})
+        self.assertEqual([], [str(e) for e in errs])
+        errs = lint.lint_all(mods, [], self.facts, combo_list=HORDE_COMBOS[:1], modes=routefmt.MODES,
+                             texts={"Horde": TEXTS})
+        self.assertEqual(sorted(e.msg for e in errs if e.code == "compose"),
+                         sorted("keine Zusammenstellung für %s/%s/%s" % (m, game.RACES[HORDE_COMBOS[0][0]][0],
+                                                                        game.CLASSES[HORDE_COMBOS[0][1]]) for m in routefmt.MODES))
+        # a COMPOSE without speed: speed is still an error, the mode it names is checked
+        only = routefmt.parse_compose("#faction Horde\n#mode explorer\ncore t2-speed-core-01-1420 t2-speed-core-02-1424\n")
+        errs = lint.lint_all(mods, [only], self.facts, combo_list=HORDE_COMBOS[:1], modes=routefmt.MODES,
+                             texts={"Horde": TEXTS})
+        self.assertIn("keine Zusammenstellung für speed/%s/%s" % (game.RACES[HORDE_COMBOS[0][0]][0],
+                                                               game.CLASSES[HORDE_COMBOS[0][1]]),
+                      [e.msg for e in errs if e.code == "compose"])
 
     CASES = [
         ("@a1\n  accept 900001 | status=unbestätigt\n", "herkunft"),

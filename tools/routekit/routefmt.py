@@ -559,7 +559,9 @@ def _finish_format(mod, v2_lines):
             elif c.args["n"] > len(asks[0].args["keys"].split()):
                 mod.errors.append((c.line, "picked %s %d: die Frage hat nur %d Antworten"
                                    % (tgt, c.args["n"], len(asks[0].args["keys"].split()))))
-        if not st.elements:
+        if not st.elements and not st.opts.get("hidden"):
+            # a hidden step without elements marks a place (target of until=, after=, jump): it counts as done, or
+            # waits for its after= (docs/ROUTE-FORMAT.md, "When a step is done")
             mod.errors.append((st.line, "Schritt ohne Element"))
         for x in st.elements + st.conds:
             if not x.prov:
