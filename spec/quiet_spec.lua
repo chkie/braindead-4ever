@@ -209,3 +209,84 @@ describe("quiet mode after a reload", function()
 		assert.is_table(BraindeadForeverCharDB.quiet)
 	end)
 end)
+
+describe("quiet mode button at the chat", function()
+	local ns, W, btn
+
+	before_each(function()
+		ns = S.login({ char = {} })
+		W = wow.world
+		btn = ns.Quiet.Button.frame
+	end)
+
+	it("sits in Blizzard's chat column above the chat menu button, built like the channel button", function()
+		assert.is_table(btn)
+		assert.equal(_G.ChatFrame1ButtonFrame, btn.parent)
+		local point, rel, relPoint, x, y = btn:GetPoint(1)
+		assert.same({ "BOTTOM", _G.ChatFrameMenuButton, "TOP", 0, 2 }, { point, rel, relPoint, x, y })
+		assert.equal(27, btn:GetWidth())
+		assert.equal(26, btn:GetHeight())
+		assert.is_true(btn:IsShown())
+		-- Blizzard's anchors stay as they are
+		assert.is_nil(rawget(_G.ChatFrameMenuButton, "points"))
+		assert.is_nil(rawget(_G.ChatFrameChannelButton, "points"))
+	end)
+
+	it("shows the state: grey when off, in colour with the glow when on", function()
+		assert.is_true(btn.icon.desaturated)
+		assert.is_false(btn.glow:IsShown())
+		wow.pressing = true
+		btn:Click()
+		wow.pressing = false
+		assert.is_true(ns.Quiet.IsOn())
+		assert.is_false(btn.icon.desaturated)
+		assert.is_true(btn.glow:IsShown())
+		assert.equal(1, #W.chat) -- the status line of /dnd, in the click
+		assert.is_true(W.chat[1].press)
+	end)
+
+	it("hides where it would cover a voice button and comes back when there is room", function()
+		_G.ChatFrameMenuButton.top = 300 -- small chat: 300 + 2 + 26 lies above the mute button's bottom (318)
+		_G.ChatFrameToggleVoiceDeafenButton:Show()
+		_G.ChatFrameToggleVoiceMuteButton:Show()
+		assert.is_false(btn:IsShown())
+		_G.ChatFrameToggleVoiceMuteButton:Hide()
+		_G.ChatFrameToggleVoiceDeafenButton:Hide()
+		assert.is_true(btn:IsShown())
+		_G.ChatFrameMenuButton.top = 360
+		_G.ChatFrame1ButtonFrame.scripts.OnSizeChanged(_G.ChatFrame1ButtonFrame)
+		assert.is_false(btn:IsShown())
+	end)
+
+	it("offers quiet mode in the right-click menu as well", function()
+		local entry
+		for _, e in ipairs(ns.Menu.Entries()) do
+			if e.id == "quiet" then
+				entry = e
+			end
+		end
+		assert.is_table(entry)
+		assert.is_false(entry.get())
+		entry.set()
+		assert.is_true(entry.get())
+		assert.is_false(btn.icon.desaturated)
+	end)
+end)
+
+describe("quiet mode without Blizzard's chat column", function()
+	it("builds no button and keeps the menu entry", function()
+		local ns = S.login({
+			char = {},
+			before = function()
+				_G.ChatFrameMenuButton = nil -- a chat addon replaced the column
+			end,
+		})
+		assert.is_nil(ns.Quiet.Button.frame)
+		assert.equal("on", ns.Modules.state.quietbutton)
+		local found = false
+		for _, e in ipairs(ns.Menu.Entries()) do
+			found = found or e.id == "quiet"
+		end
+		assert.is_true(found)
+	end)
+end)

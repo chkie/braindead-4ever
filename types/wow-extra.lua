@@ -234,3 +234,11 @@ ChatFrameUtil = {}
 ---@param event string
 ---@param filter fun(chatFrame: table, event: string, ...: any): boolean?, ...
 function ChatFrameUtil.AddMessageEventFilter(event, filter) end
+
+---Button column of the first chat window and its chat menu button (Blizzard_ChatFrameBase/Mainline/
+---FloatingChatFrame.xml, forever).
+---@type table<string, any>
+ChatFrame1ButtonFrame = {}
+
+---@type table<string, any>
+ChatFrameMenuButton = {}

@@ -104,7 +104,7 @@ read_globals = {
 	AddonCompartmentFrame = { fields = { "RegisterAddon" } },
 	EventRegistry = { fields = { "RegisterCallback" } },
 	GameTooltip = {
-		fields = { "AddLine", "Hide", "SetHyperlink", "SetOwner", "SetQuestLogSpecialItem", "SetText", "Show" },
+		fields = { "AddLine", "Hide", "IsOwned", "SetHyperlink", "SetOwner", "SetQuestLogSpecialItem", "SetText", "Show" },
 	},
 	HelpTip = { fields = { "ButtonStyle", "Hide", "IsShowing", "Point", "Show" } },
 	MenuUtil = { fields = { "CreateContextMenu" } },

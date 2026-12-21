@@ -199,6 +199,9 @@ function Q.Toggle()
 		st.ownStatus = false
 		Summary(st)
 	end
+	if Q.Button and Q.Button.Update then
+		Q.Button.Update()
+	end
 end
 
 local function Init()
@@ -251,6 +254,130 @@ M.Define("quiet", {
 		CHAT_MSG_CHANNEL = OnChat,
 		PARTY_INVITE_REQUEST = function(_, _, name)
 			Q.Invite(name)
+		end,
+	},
+})
+
+-- The button (module "quietbutton", the chosen place of the design draft): in Blizzard's button column at the chat,
+-- above the chat menu button, built like Blizzard's channel button (VoiceToggleButtonTemplate in
+-- Blizzard_VoiceToggleButton, forever: 27x26, atlases chatframe-button-up/down/highlight, icon 15x15 pushed by
+-- -1/-2). The icon is Blizzard's "do not disturb" mark of the friends list (FRIENDS_TEXTURE_DND, Camelot). Off:
+-- desaturated; on: in colour with Blizzard's alert glow of the chat buttons, without the blinking. The column
+-- belongs to ChatFrame1 (FloatingChatFrame.xml), follows the chat to either side and stays visible while
+-- docked; Blizzard hides it in the gamepad UI, and so the button. Where it would cover a voice button (a small
+-- chat in a voice channel) it stays hidden; the right-click menu of the addon is the second way in every case.
+local B = { W = 27, H = 26, ICON = 15, GAP = 2, ICON_FILE = "Interface\\FriendsFrame\\StatusIcon-DnD" }
+Q.Button = B
+
+-- The lowest shown button at the top of the column (channel, deafen, mute), or nil.
+local function LowestTop()
+	local low
+	for _, name in ipairs({
+		"ChatFrameChannelButton",
+		"ChatFrameToggleVoiceDeafenButton",
+		"ChatFrameToggleVoiceMuteButton",
+	}) do
+		local f = _G[name]
+		if f and f:IsShown() then
+			local b = U.Num(f:GetBottom())
+			if b and (not low or b < low) then
+				low = b
+			end
+		end
+	end
+	return low
+end
+
+-- Show the button only where it has room: its top lies GAP + H above the menu button.
+function B.Layout()
+	local btn, menu = B.frame, _G.ChatFrameMenuButton
+	if not btn then
+		return
+	end
+	local top, low = U.Num(menu:GetTop()), LowestTop()
+	local room = not (top and low) or top + B.GAP + B.H <= low
+	btn:SetShown(room)
+end
+
+function B.Update()
+	local btn = B.frame
+	if not btn then
+		return
+	end
+	local on = Q.IsOn()
+	btn.icon:SetDesaturated(not on)
+	btn.icon:SetAlpha(on and 1 or 0.75)
+	btn.glow:SetShown(on)
+end
+
+function B.Tooltip(owner)
+	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+	GameTooltip:SetText(L.QUIET_TITLE, 1, 1, 1)
+	GameTooltip:AddLine(Q.IsOn() and L.QUIET_TIP_ON or L.QUIET_TIP_OFF, 1, 0.82, 0, true)
+	GameTooltip:Show()
+end
+
+local function Build()
+	local column, menu = _G.ChatFrame1ButtonFrame, _G.ChatFrameMenuButton
+	if not (column and menu) then
+		return -- a chat addon replaced Blizzard's column: the menu entry stays
+	end
+	local btn = CreateFrame("Button", nil, column)
+	B.frame = btn
+	btn:SetSize(B.W, B.H)
+	btn:SetFrameStrata("MEDIUM")
+	btn:SetPoint("BOTTOM", menu, "TOP", 0, B.GAP)
+	btn:SetNormalAtlas("chatframe-button-up")
+	btn:SetPushedAtlas("chatframe-button-down")
+	btn:SetHighlightAtlas("chatframe-button-highlight")
+	btn.icon = btn:CreateTexture(nil, "ARTWORK")
+	btn.icon:SetSize(B.ICON, B.ICON)
+	btn.icon:SetPoint("CENTER")
+	btn.icon:SetTexture(B.ICON_FILE)
+	btn.glow = btn:CreateTexture(nil, "OVERLAY")
+	btn.glow:SetAtlas("chatframe-button-highlightalert", true)
+	btn.glow:SetPoint("CENTER")
+	btn.glow:SetBlendMode("ADD")
+	btn:SetScript("OnMouseDown", function(self)
+		self.icon:SetPoint("CENTER", -1, -2)
+	end)
+	btn:SetScript("OnMouseUp", function(self)
+		self.icon:SetPoint("CENTER")
+	end)
+	btn:SetScript("OnClick", function(self)
+		ns.Guard.Call("quietbutton", Q.Toggle)
+		B.Update()
+		if GameTooltip:IsOwned(self) then
+			B.Tooltip(self)
+		end
+	end)
+	btn:SetScript("OnEnter", B.Tooltip)
+	btn:SetScript("OnLeave", function()
+		GameTooltip:Hide()
+	end)
+	-- room check: the column changes height with the chat, the voice buttons come and go
+	column:HookScript("OnSizeChanged", B.Layout)
+	for _, name in ipairs({ "ChatFrameToggleVoiceDeafenButton", "ChatFrameToggleVoiceMuteButton" }) do
+		local f = _G[name]
+		if f then
+			f:HookScript("OnShow", B.Layout)
+			f:HookScript("OnHide", B.Layout)
+		end
+	end
+	B.Update()
+	B.Layout()
+end
+
+M.Define("quietbutton", {
+	requires = { funcs = { "CreateFrame" }, events = { "PLAYER_ENTERING_WORLD" } },
+	init = function()
+		if M.IsActive("quiet") then
+			Build()
+		end
+	end,
+	events = {
+		PLAYER_ENTERING_WORLD = function()
+			B.Layout()
 		end,
 	},
 })

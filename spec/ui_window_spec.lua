@@ -252,6 +252,7 @@ describe("Step window", function()
 				"Previous step",
 				"Show arrow",
 				"Mini view",
+				"Quiet mode",
 				"divider",
 				"Report a problem",
 				"Settings",

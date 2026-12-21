@@ -797,6 +797,20 @@ function U.install(M, W, opts)
 	}
 	_G.Minimap = NewWidget("Frame")
 	_G.Minimap:SetSize(140, 140)
+	-- Blizzard's button column at the chat (Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml, forever): 29 wide,
+	-- as high as ChatFrame1; channel button at the top (27x26), deafen and mute below it only in a voice channel,
+	-- the chat menu button at the bottom (32x32). Rects in screen units: chat 190 high at the lower left.
+	local column = NewWidget("Frame", "ChatFrame1ButtonFrame")
+	column.left, column.top, column.bottom, column.shown = 3, 400, 210, true
+	local function chatButton(name, top, bottom, shown)
+		local b = NewWidget("Button", name, nil, column)
+		b.top, b.bottom, b.shown = top, bottom, shown
+		return b
+	end
+	chatButton("ChatFrameChannelButton", 400, 374, true)
+	chatButton("ChatFrameToggleVoiceDeafenButton", 372, 346, false)
+	chatButton("ChatFrameToggleVoiceMuteButton", 344, 318, false)
+	chatButton("ChatFrameMenuButton", 242, 210, true)
 	W.cursor = { 0, 0 }
 	_G.GetCursorPosition = function()
 		return W.cursor[1], W.cursor[2]

@@ -23,7 +23,7 @@ of the Ace3 libraries used as well as that of the covered work.
 
 -- UI/Menu.lua: the right-click menu of the step window, also opened by the minimap button and the
 -- addon compartment (concept §2.7, design v2 "Rechtsklickmenü"): undo with the name of the last action
--- on top, then skip, back, arrow, mini view, report, settings, pause. Blizzard_Menu
+-- on top, then skip, back, arrow, mini view, quiet mode, report, settings, pause. Blizzard_Menu
 -- (MenuUtil.CreateContextMenu, brain chapter 04 §10). Every entry is also reachable another way (E9).
 local _, ns = ...
 local L, UI, C, ST = ns.L, ns.UI, ns.Connect, ns.StepText
@@ -43,7 +43,7 @@ end
 -- The entries as plain data, so tests and the generator share them.
 function Menu.Entries()
 	local act = C.LastAction()
-	return {
+	local entries = {
 		{ kind = "title", text = L.TITLE },
 		{
 			kind = "button",
@@ -108,6 +108,18 @@ function Menu.Entries()
 			end,
 		},
 	}
+	-- quiet mode (UI/Quiet.lua): second way besides the chat button, the only one in the gamepad UI
+	local Q = ns.Quiet
+	if Q and ns.Modules.IsActive("quiet") then
+		table.insert(entries, #entries - 3, {
+			kind = "checkbox",
+			id = "quiet",
+			text = L.MENU_QUIET,
+			get = Q.IsOn,
+			set = Q.Toggle,
+		})
+	end
+	return entries
 end
 
 local function Run(fn)
