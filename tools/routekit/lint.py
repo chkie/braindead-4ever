@@ -123,7 +123,7 @@ class Facts:
         return out
 
     def positions(self, q):
-        """[(uiMap, west, north, seen sources)] known for a quest: giver, ender, objectives."""
+        """[(uiMap, west, north, seen sources)] known for a quest: giver, ender, objectives and places."""
         r = self.q.get(q)
         out = []
         if not r:
@@ -132,7 +132,7 @@ class Facts:
             p = r.get(f)
             if p:
                 out.append((p["v"][0], p["v"][1], p["v"][2], set(p.get("seen", p.get("src", [])))))
-        for o in r.get("obj", []):
+        for o in r.get("obj", []) + r.get("places", []):
             if o.get("pos"):
                 out.append((o["pos"][0], o["pos"][1], o["pos"][2], set(o.get("src", []))))
         return out
@@ -348,8 +348,13 @@ def lint_module(mod, facts, texts=None):
                     if any(e.verb == "travel" and e.args.get("how") == "fly" for e in st.elements):
                         verbs.add("fp")  # a flight lands at the flight master of a flight point
                     cands += facts.service_positions(verbs, faction)
+                    # same place: same zone, or the same world point recorded on another map of the
+                    # same continent (a city and the zone around it, EG Link measures on the map the
+                    # player had open)
                     ok = any(
-                        zone_key(p[0]) == zone_key(m) and geo.dist((p[2], p[1]), (wy, wx)) <= AGREE_YARDS and set(ext) <= p[3]
+                        (zone_key(p[0]) == zone_key(m) or facts.frames.instance(p[0]) == facts.frames.instance(m) is not None)
+                        and geo.dist((p[2], p[1]), (wy, wx)) <= AGREE_YARDS
+                        and set(ext) <= p[3]
                         for p in cands
                     )
                     if not ok:

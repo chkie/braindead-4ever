@@ -2,6 +2,11 @@
 """Merge the per-source facts into data/facts/quests.jsonl.
 
 Rules (DR 20 §5, decided and revisable; documented in docs/ROUTE-FORMAT.md §Facts):
+- Blizzard first (PQ-1221, owner 2026-12-21): for every field the value of EG Link (what the game
+  sent the client) wins. A field EG Link gives no value for keeps the value of the facts released with
+  0.9 (RELEASED), unchanged; a quest that was not released carries Blizzard values and our own
+  observations only (quest_record). The rules below describe how the released values came about;
+  prereq_state and apply_finding still decide our own observations and game findings.
 - Every value names its sources (`src`) and starts with status "unbestätigt".
 - Roots: polestar, att and eglink count as separate roots, except that Polestar and EG Link
   agreeing on a new Forever quest (ID >= 70000) count as one root, because Polestar takes
@@ -31,20 +36,164 @@ Rules (DR 20 §5, decided and revisable; documented in docs/ROUTE-FORMAT.md §Fa
 """
 
 import collections
+import copy
 import os
 
 from . import game, geo, services
 from .io import read_json, read_jsonl, repo_path, write_json, write_jsonl
 
 AGREE_YARDS = 10.0
-MAX_MIN_LEVEL = 30
-MAX_LEVEL = 34
+MAX_MIN_LEVEL = 60
+MAX_LEVEL = 60
+# PQ-1221 (owner 2026-12-21): Blizzard first. A value of Polestar or ATT stays only where Blizzard
+# (EG Link) gives none for that field and only as the facts released with 0.9 hold it (tag RELEASED).
+RELEASED = "v0.9.13"
 EXCLUDED_TYPES = {1, 41, 62, 81, 82, 83, 84}  # group, PvP, raid, dungeon and other special types
-SILENCE_COVERAGE = 0.5
 
 
-def _band(level):
-    return min(3, max(0, (int(level) - 1) // 10))
+def released_facts(tag=RELEASED):
+    """{quest: record} of data/facts/quests.jsonl as released with `tag` (read from git)."""
+    import json
+    import subprocess
+
+    out = subprocess.run(
+        ["git", "-C", repo_path(), "show", "%s:data/facts/quests.jsonl" % tag], capture_output=True, text=True
+    )
+    if out.returncode != 0:
+        raise SystemExit("merge: released facts %s not readable: %s" % (tag, out.stderr.strip()))
+    return {r["q"]: r for r in (json.loads(line) for line in out.stdout.splitlines() if line.strip())}
+
+
+def _side_of(races):
+    fs = {game.faction_of(r) for r in races}
+    return "B" if len(fs) == 2 else ("A" if game.ALLIANCE in fs else "H")
+
+
+def _same(field, v):
+    """Sources of a released field that state the value v, without EG Link (it is named first)."""
+    return [s for s in field.get("src", []) if s != "eglink"] if isinstance(field, dict) and field.get("v") == v else []
+
+
+def quest_record(q, e, r0, frames, own=None, refuted=None, finding=None):
+    """Facts of one quest (PQ-1221). e: the EG Link record (what the game sent the client), r0: the record
+    as the facts released with 0.9 hold it. Blizzard's value wins in every field it gives; a field it does
+    not give keeps the released value unchanged; a quest that was not released carries Blizzard's values
+    and our own observations only. None for a quest without a level or above level 60."""
+    e = e or {}
+    r0 = r0 or {}
+    lvl, mn = e.get("level"), e.get("min")
+    if not r0 and lvl is None and mn is None:
+        return None
+    if (lvl is not None and lvl > MAX_LEVEL) or (mn is not None and mn > MAX_MIN_LEVEL):
+        return None
+    rec = {"q": q, "new": game.is_new_quest(q), "status": "unbestätigt"}
+
+    def keep(name):
+        if name in r0:
+            rec[name] = copy.deepcopy(r0[name])
+
+    for name, v in (("level", lvl), ("min", mn)):
+        if v is not None:
+            rec[name] = {"v": v, "src": ["eglink"] + _same(r0.get(name), v)}
+        else:
+            keep(name)
+
+    # races and side: a race mask that names races states both; "all races" in the quest cache says
+    # nothing about the faction (the giver decides it)
+    eg_races = game.races_from_mask(e["racesMask"]) if e.get("racesMask") is not None else False
+    if eg_races:
+        v = sorted(eg_races)
+        rec["races"] = {"v": v, "src": ["eglink"] + _same(r0.get("races"), v)}
+        side = _side_of(eg_races)
+        agree = ["eglink"] + _same(r0.get("side"), side)
+        rec["side"] = {"v": side, "src": agree, "roots": _roots(q, agree)}
+    else:
+        keep("races")
+        keep("side")
+        if "races" not in rec and eg_races is None:
+            rec["races"] = {"v": None, "src": ["eglink"]}
+    if "type" in e:
+        rec["type"] = e["type"]
+    else:
+        keep("type")
+    for name in ("classes", "xp", "repeatable", "breadcrumb", "instance", "startItem", "startDrop"):
+        keep(name)
+
+    # giver, ender: the ones Blizzard was seen at first; a released one Blizzard was not seen at is no
+    # contradiction (BQ-1219: a missing entry in one of Blizzard's lists is Blizzard without a value)
+    for name in ("start", "end"):
+        if e.get(name):
+            v = list(e[name])
+            src = ["eglink"]
+            old = r0.get(name)
+            if old:
+                if any(x in v for x in old["v"]):
+                    src += [s for s in old.get("src", []) if s != "eglink"]
+                v += [x for x in old["v"] if x not in v]
+            rec[name] = {"v": v, "src": src}
+        else:
+            keep(name)
+
+    # positions: Blizzard's measured point; the released one's sources agree within AGREE_YARDS
+    for name in ("startPos", "endPos"):
+        pos = _pick_position(q, _cands(frames, e.get(name), None, None), None, ()) if e.get(name) else None
+        old = r0.get(name)
+        if pos:
+            if old:
+                ov = old["v"]
+                if frames.instance(ov[0]) == frames.instance(pos["v"][0]) and geo.dist((ov[2], ov[1]), (pos["v"][2], pos["v"][1])) <= AGREE_YARDS:
+                    pos["src"] = ["eglink"] + [s for s in old.get("src", []) if s != "eglink"]
+                pos["seen"] = ["eglink"] + [s for s in old.get("seen", old.get("src", [])) if s != "eglink"]
+                pos["roots"] = _roots(q, pos["src"])
+            rec[name] = pos
+        else:
+            keep(name)
+
+    # objectives: Blizzard's list in its order (the quest log's). A released objective with the same ID
+    # keeps its position; released event objectives the quest cache does not list are added; the
+    # positions of the other released objectives stay as places (where the creature or object is)
+    if e.get("obj"):
+        rest = [copy.deepcopy(o) for o in r0.get("obj", [])]
+        objs, items = [], []
+        for o in e["obj"]:
+            entry = {"k": o["k"], "n": o["n"], "src": ["eglink"]}
+            for k in ("id", "count"):
+                if o.get(k) is not None:
+                    entry[k] = o[k]
+            prev = next((x for x in rest if o.get("id") is not None and x.get("id") == o["id"]), None)
+            if prev:
+                rest.remove(prev)
+                if prev.get("pos"):
+                    entry["pos"] = prev["pos"]
+                    entry["src"] += [s for s in prev.get("src", []) if s != "eglink"]
+            objs.append(entry)
+            if o["k"] == "item" and o.get("id") is not None:
+                items.append({"id": o["id"], "count": o.get("count", 1), "src": ["eglink"]})
+        objs += [o for o in rest if o["k"] == "event"]
+        places = [{k: o[k] for k in ("k", "id", "pos", "src") if k in o} for o in rest if o["k"] != "event" and o.get("pos")]
+        rec["obj"] = objs
+        if items:
+            rec["items"] = items
+        if places:
+            rec["places"] = places
+    else:
+        keep("obj")
+        keep("items")
+
+    # prerequisites: the released state where it states one, else our own observations
+    if r0.get("pre") and r0["pre"].get("state") != "unknown":
+        pre = copy.deepcopy(r0["pre"])
+    else:
+        pre = prereq_state(None, None, own, set(), rec["new"], False, refuted)
+    pre, held = apply_finding(pre, finding)
+    if held:
+        rec["held"] = held
+    rec["pre"] = pre
+
+    zone = (rec.get("startPos") or {}).get("v", [None])[0] or r0.get("zone")
+    if zone:
+        rec["zone"] = zone
+    return rec
 
 
 def _load(src):
@@ -109,37 +258,6 @@ def _roots(q, agreeing):
     return len(s)
 
 
-class ZoneResolver:
-    """uiMap for a world point. Measured or explicit maps (EG Link, ATT) win; a bare world point
-    (Polestar spawn) goes to the zone frame that contains it, preferring a hint (the quest's ATT
-    zone, then the zone most quests of the same Polestar zone_area were measured in)."""
-
-    def __init__(self, frames):
-        self.frames = frames
-        self.area_votes = collections.defaultdict(collections.Counter)
-
-    def vote(self, area, ui_map):
-        if area is not None and ui_map:
-            self.area_votes[area][ui_map] += 1
-
-    def resolve(self, inst, west, north, hints=()):
-        cands = [
-            m
-            for m, r in self.frames.by_map.items()
-            if r["map"] == inst and m not in game.NOT_ZONES and self.frames.contains(m, north, west)
-        ]
-        if not cands:
-            return None
-        for h in hints:
-            if h in cands:
-                return h
-        return min(cands, key=lambda m: (self.frames.by_map[m]["top"] - self.frames.by_map[m]["bottom"]) * (self.frames.by_map[m]["left"] - self.frames.by_map[m]["right"]))
-
-    def area_hint(self, area):
-        votes = self.area_votes.get(area)
-        return [m for m, _ in votes.most_common()] if votes else []
-
-
 def _cands(frames, eg_pts, ps_pts, att_pts):
     """{src: [(inst, west, north, uiMap|None)]}"""
     out = {}
@@ -180,17 +298,6 @@ def _pick_position(q, cands, resolver, hints):
     if ui_map is None:
         return None
     return {"v": [ui_map, chosen[1], chosen[2]], "src": agreeing, "seen": order, "roots": _roots(q, agreeing)}
-
-
-def _att_world(att_rec, frames, field="startPct"):
-    out = []
-    for ui_map, x, y in att_rec.get(field, []) if att_rec else []:
-        if ui_map in game.CHANGED_FRAMES:
-            continue
-        w = frames.to_world(ui_map, x, y)
-        if w:
-            out.append([ui_map, w[2], w[1]])
-    return out
 
 
 def _pre_groups(rec, src, breadcrumbs):
@@ -261,217 +368,19 @@ def run():
     frames = geo.Frames(read_jsonl(repo_path("data", "sources", "polestar", "ui_map.jsonl")))
     sources = _sources()
 
-    att_breadcrumbs = {q for q, r in att.items() if r.get("breadcrumb")}
-    ps_breadcrumb_links = collections.defaultdict(set)
-    for q, r in ps.items():
-        for b in (r.get("pre") or {}).get("bc", []):
-            ps_breadcrumb_links[q].add(b)
-
-    resolver = ZoneResolver(frames)
-    for q, r in ps.items():
-        if r.get("area") is None:
-            continue
-        e = eg.get(q)
-        for m, _, _ in (e or {}).get("startPos", []):
-            resolver.vote(r["area"], m)
-        a = att.get(q)
-        if a and a.get("zone") and a.get("startPct"):
-            resolver.vote(r["area"], a["zone"])
-
-    # How systematically each root states prerequisites of new quests, per 10-level band.
-    # Silence of a root only counts as "no prerequisite" in a band where that root states
-    # prerequisites for at least SILENCE_COVERAGE of the new quests it lists.
-    stated_cov = collections.defaultdict(lambda: [0, 0])
-    for q in set(ps) | set(att):
-        if not game.is_new_quest(q):
-            continue
-        lvl = (ps.get(q) or {}).get("level") or (eg.get(q) or {}).get("level") or (att.get(q) or {}).get("min")
-        if lvl is None:
-            continue
-        for s_name, src in (("polestar", ps), ("att", att)):
-            if q in src:
-                cell = stated_cov[(s_name, _band(lvl))]
-                cell[1] += 1
-                cell[0] += 1 if src[q].get("pre") else 0
-
-    def silence_counts(lvl):
-        return all(
-            stated_cov[(s_name, _band(lvl))][1] > 0
-            and stated_cov[(s_name, _band(lvl))][0] / stated_cov[(s_name, _band(lvl))][1] >= SILENCE_COVERAGE
-            for s_name in ("polestar", "att")
-        )
-
+    released = released_facts()
     facts = []
     counts = collections.Counter()
-    for q in sorted(set(ps) | set(att) | set(eg)):
-        p, a, e = ps.get(q), att.get(q), eg.get(q)
-        if a and a.get("removed"):
-            counts["removed in ATT"] += 1
-            continue
-        if not p and not a:
-            continue  # EG alone knows only that a quest exists, no route can be built from that
-        rec = {"q": q, "new": game.is_new_quest(q), "status": "unbestätigt"}
-
-        # levels
-        lv = [(s, r["level"]) for s, r in (("polestar", p), ("eglink", e)) if r and r.get("level") is not None]
-        if lv:
-            v = lv[0][1]
-            rec["level"] = {"v": v, "src": [s for s, x in lv if x == v]}
-        mins = []
-        if e and e.get("min") is not None:
-            mins.append(("eglink", e["min"]))
-        if a and a.get("min") is not None:
-            mins.append(("att", a["min"]))
-        if p and p.get("min") is not None:
-            placeholder = p["min"] == 1 and (p.get("level") or 1) > 5
-            if not placeholder:
-                mins.append(("polestar", p["min"]))
-        if mins:
-            v = mins[0][1]
-            rec["min"] = {"v": v, "src": [s for s, x in mins if x == v]}
-        level = rec.get("level", {}).get("v")
-        min_level = rec.get("min", {}).get("v")
-        if (min_level is not None and min_level > MAX_MIN_LEVEL) or (level is not None and level > MAX_LEVEL):
-            continue
-        if level is None and min_level is None:
+    for q in sorted(set(released) | set(eg)):
+        rec = quest_record(q, eg.get(q), released.get(q), frames, own.get(q), check.get(q), findings.get(q))
+        if rec is None:
             counts["no level"] += 1
             continue
-
-        # quest XP: only Polestar states it (full reward at the quest level, before the level reduction)
-        if p and p.get("xp") is not None:
-            rec["xp"] = {"v": p["xp"], "src": ["polestar"]}
-
-        # type, repeatable
-        if p and p.get("type") is not None:
-            rec["type"] = p["type"]
-        if (p and p.get("repeatable")) or (a and a.get("repeatable")):
-            rec["repeatable"] = True
-        if q in att_breadcrumbs:
-            rec["breadcrumb"] = True
-        if a and a.get("instance") is not None:
-            rec["instance"] = a["instance"]
-
-        # races, classes, side
-        race_vals = []
-        if p is not None:
-            rs = game.races_from_mask(p.get("racesMask", 0))
-            race_vals.append(("polestar", None if rs is None else sorted(rs)))
-        if a and a.get("races"):
-            race_vals.append(("att", a["races"]))
-        if e and e.get("racesMask") is not None:
-            rs = game.races_from_mask(e["racesMask"])
-            race_vals.append(("eglink", None if rs is None else sorted(rs)))
-        if race_vals:
-            v = race_vals[0][1]
-            agree = [s for s, x in race_vals if x == v or (x is None and v is None)]
-            rec["races"] = {"v": v, "src": agree}
-        class_vals = []
-        if p is not None:
-            cs = game.classes_from_mask(p.get("classesMask", 0))
-            class_vals.append(("polestar", None if cs is None else sorted(cs)))
-        if a and a.get("classes"):
-            class_vals.append(("att", a["classes"]))
-        if class_vals:
-            v = class_vals[0][1]
-            rec["classes"] = {"v": v, "src": [s for s, x in class_vals if x == v]}
-        sides = []
-        if p is not None:
-            sides.append(("polestar", p["side"]))
-        if a and a.get("races"):
-            fs = {game.faction_of(r) for r in a["races"]}
-            sides.append(("att", "B" if len(fs) == 2 else ("A" if game.ALLIANCE in fs else "H")))
-        if e and e.get("factions"):
-            fs = set(e["factions"])
-            sides.append(("eglink", "B" if len(fs) == 2 else ("A" if game.ALLIANCE in fs else "H")))
-        if sides:
-            v = sides[0][1]
-            agree = [s for s, x in sides if x == v]
-            rec["side"] = {"v": v, "src": agree, "roots": _roots(q, agree)}
-
-        # giver, ender
-        for field in ("start", "end"):
-            vals = [(s, r[field]) for s, r in (("polestar", p), ("att", a), ("eglink", e)) if r and r.get(field)]
-            if vals:
-                v = vals[0][1]
-                key = lambda lst: sorted((x["k"], x["id"]) for x in lst)  # noqa: E731
-                agree = [s for s, x in vals if set(key(x)) & set(key(v))]
-                rec[field] = {"v": v, "src": agree}
-        hints = []
-        if a and a.get("zone"):
-            hints.append(a["zone"])
-        if p and p.get("area") is not None:
-            hints.extend(resolver.area_hint(p["area"]))
-        cands = _cands(frames, (e or {}).get("startPos"), (p or {}).get("startPos"), _att_world(a, frames))
-        pos = _pick_position(q, cands, resolver, hints)
-        if pos:
-            rec["startPos"] = pos
-        zone_hint = [pos["v"][0]] + hints if pos else hints
-        cands = _cands(frames, (e or {}).get("endPos"), (p or {}).get("endPos"), None)
-        pos = _pick_position(q, cands, resolver, zone_hint)
-        if pos:
-            rec["endPos"] = pos
-
-        # objectives: items to bring, places to go
-        items, objs = [], []
-        for o in (p or {}).get("obj", []):
-            entry = {"k": o["k"], "n": o["n"], "src": ["polestar"]}
-            if "id" in o:
-                entry["id"] = o["id"]
-            if "count" in o:
-                entry["count"] = o["count"]
-            if "pos" in o:
-                inst, west, north = o["pos"]
-                ui_map = resolver.resolve(inst, west, north, zone_hint)
-                if ui_map:
-                    entry["pos"] = [ui_map, west, north]
-            objs.append(entry)
-            if o["k"] == "item" and "id" in o:
-                items.append({"id": o["id"], "count": o.get("count", 1), "src": ["polestar"]})
-        if a and a.get("obj"):
-            for ao in a["obj"]:
-                for it in ao.get("items", []):
-                    hit = next((x for x in items if x["id"] == it), None)
-                    if hit:
-                        hit["src"].append("att")
-                    elif not p:
-                        items.append({"id": it, "count": 1, "src": ["att"]})
-                if not p and ao.get("pct"):
-                    w = _att_world({"startPct": ao["pct"]}, frames)
-                    if w:
-                        objs.append({"k": "item" if ao.get("items") else "kill", "n": ao.get("n", 1), "pos": w[0], "src": ["att"]})
-        if items:
-            rec["items"] = items
-        if objs:
-            rec["obj"] = objs
-        starts_item = [s for s in rec.get("start", {}).get("v", []) if s["k"] == "item"]
-        if starts_item:
-            rec["startItem"] = starts_item[0]["id"]
-            # evidence that the starting item drops (Polestar item_source: droppers with spawns)
-            if p and p.get("startDrop"):
-                rec["startDrop"] = {"v": p["startDrop"], "src": ["polestar"]}
-
-        # prerequisites
-        breadcrumbs = att_breadcrumbs | ps_breadcrumb_links.get(q, set())
-        o = own.get(q)
-        silent = p is not None and a is not None and level is not None and silence_counts(level)
-        pre = prereq_state(p, a, o, breadcrumbs, rec["new"], silent, check.get(q))
-        pre, held = apply_finding(pre, findings.get(q))
-        if held:
-            rec["held"] = held
-        bc = sorted(breadcrumbs & ({x for r in (p, a) if r for x in (r.get("pre") or {}).get("all", []) + (r.get("pre") or {}).get("any", []) + (r.get("pre") or {}).get("bc", [])}))
-        if bc:
-            pre["breadcrumbs"] = bc
-        if a and a.get("alt"):
-            pre["exclusive"] = a["alt"]
-        rec["pre"] = pre
-
-        # zone of the quest: giver position, else ATT zone
-        zone = rec.get("startPos", {}).get("v", [None])[0] or (a or {}).get("zone")
-        if zone:
-            rec["zone"] = zone
         facts.append(rec)
         counts["kept"] += 1
-        counts["pre " + pre["state"]] += 1
+        if q not in released:
+            counts["not released with 0.9 (Blizzard only)"] += 1
+        counts["pre " + rec["pre"]["state"]] += 1
 
     meta = {
         "license": "GPL-3.0-only",
@@ -485,17 +394,17 @@ def run():
             "agreeYards": AGREE_YARDS,
             "maxMinLevel": MAX_MIN_LEVEL,
             "maxLevel": MAX_LEVEL,
-            "silenceCoverage": SILENCE_COVERAGE,
-        },
-        "prereqCoverageNewQuests": {
-            "%s %d-%d" % (s_name, b * 10 + 1, b * 10 + 10): "%d/%d" % tuple(v) for (s_name, b), v in sorted(stated_cov.items())
+            "released": RELEASED,
+            "thirdParties": "PQ-1221: Blizzard (EG Link) first; Polestar and ATT values only where Blizzard gives "
+            "none for the field and only as the facts released with the tag `released` hold them",
         },
         "counts": dict(counts),
     }
-    dungeons = _dungeons(frames, ps, att, {r["q"] for r in facts})
+    dungeons = _dungeons(frames, ps, att, set(released))
     finds = _finds(frames)
     times = _times()
     npcs, nodes, edges, model = services.run(frames)
+    trips = services.trip_facts()
     meta["counts"]["dungeons"] = len(dungeons)
     meta["counts"]["finds"] = len(finds)
     meta["counts"]["timed modules"] = len(times)
@@ -504,6 +413,7 @@ def run():
     meta["counts"]["flight points"] = len(nodes)
     meta["counts"]["flight legs"] = len(edges)
     meta["counts"]["flight legs measured"] = sum(1 for e in edges if "src" in e.get("seconds", {}))
+    meta["counts"]["flight trips measured"] = len(trips)
     meta["flightModel"] = {
         "basis": "model",
         "rule": "seconds = straight distance between the flight points (yards) x secondsPerYard, the median "
@@ -516,6 +426,7 @@ def run():
     write_jsonl(repo_path("data", "facts", "npcs.jsonl"), npcs, key="id")
     write_jsonl(repo_path("data", "facts", "flightnodes.jsonl"), nodes, key="node")
     write_jsonl(repo_path("data", "facts", "flightedges.jsonl"), edges, key="key")
+    write_jsonl(repo_path("data", "facts", "flighttrips.jsonl"), trips, key="key")
     write_jsonl(repo_path("data", "facts", "quests.jsonl"), facts)
     write_jsonl(repo_path("data", "facts", "dungeons.jsonl"), dungeons, key="id")
     write_jsonl(repo_path("data", "facts", "finds.jsonl"), finds, key="key")

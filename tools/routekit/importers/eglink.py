@@ -3,7 +3,8 @@
 
 Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0. Changes made
 here: reduced to quest facts (who gives and takes a quest, where players stood, which faction
-the server describes a quest for, levels and race mask from the server cache), to service NPCs
+the server describes a quest for, levels, race mask, XP class and multiplier, quest kind and
+objectives from the server cache), to service NPCs
 (class trainers, innkeepers and flight masters: role from the window a player opened, side,
 flight point, where players stood) and to flights (the flight points of each trip, how many
 flights took how many seconds), merged over all builds of the products wow_classic_beta and
@@ -25,6 +26,8 @@ MAX_POSITIONS = 6
 ROLE_OF_INTERACTION = {"Binder": "innkeeper", "TaxiNode": "flightmaster"}
 CLASS_TRAINER_TYPE = 0
 SIDES = {"Alliance": "A", "Horde": "H"}
+# Objective kinds of the quest cache -> kinds of the facts; the rest (criteria, area triggers) is "event"
+OBJECTIVE_KINDS = {"item": "item", "monster": "kill", "talkTo": "talk", "gameObject": "object"}
 
 
 def _load(path):
@@ -137,6 +140,21 @@ def run(src_dir, out_dir):
                 if r.get("raceMask"):
                     mask = int(r["raceMask"], 16)
                     rec["racesMask"] = 0 if mask == 0xFFFFFFFFFFFFFFFF else mask
+                rewards = r.get("rewards") or {}
+                if rewards.get("xpDifficulty") is not None:
+                    rec["xpd"] = rewards["xpDifficulty"]
+                    rec["xpm"] = rewards.get("xpMultiplier", 1.0)
+                rec["type"] = r.get("questInfoId") or 0
+                objs = []
+                for i, o in enumerate(r.get("objectives") or []):
+                    entry = {"k": OBJECTIVE_KINDS.get(o.get("type"), "event"), "n": i + 1}
+                    if o.get("objectId") is not None:
+                        entry["id"] = o["objectId"]
+                    if o.get("amount") is not None:
+                        entry["count"] = o["amount"]
+                    objs.append(entry)
+                if objs:
+                    rec["obj"] = objs
         elif name == "game_rules.json":
             for key, r in d.get("starts", {}).items():
                 s = starts.setdefault(key, {"positions": [], "count": 0})

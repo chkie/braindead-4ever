@@ -225,7 +225,7 @@
   complete 164 | src=polestar status=unbestätigt
 @t173 lv=26
   turnin 173 | src=polestar status=unbestätigt
-  goto 1431 -1212.0,-10573.0 r=10 | src=polestar status=unbestätigt roots=1
+  goto 1431 -1198.2,-10580.2 r=10 | src=eglink status=unbestätigt roots=1
 @t165 lv=26
   turnin 165 | src=polestar status=unbestätigt
   goto 1431 74.5,-10283.0 r=10 | src=polestar status=unbestätigt roots=1

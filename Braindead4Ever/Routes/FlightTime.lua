@@ -22,7 +22,8 @@ of the Ace3 libraries used as well as that of the covered work.
 -- SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Braindead4Ever-Ace3-Exception
 
 -- Routes/FlightTime.lua: module "flighttime", the flight time of a flight step (docs/ROUTE-RUNTIME.md §Flight
--- time). A trip costs the sum of its legs (docs/ROUTE-FORMAT.md §Service NPCs and flights). Before the flight
+-- time). A trip costs the sum of its legs, or its measured seconds when the whole trip was measured
+-- (docs/ROUTE-FORMAT.md §Service NPCs and flights). Before the flight
 -- map opens: the quickest way over the legs of the flight facts (Routes/Data_Flights.lua, seconds measured or
 -- model value) from the flight point the step starts at (Route.FlightOrigin). With the map open: the way the
 -- game flies, read like Blizzard_FlightMap does (GetNumRoutes, TaxiGetNodeSlot); it depends on the flight
@@ -69,8 +70,16 @@ function FT.Leg(a, b)
 	return nil
 end
 
--- Seconds of a trip given as its flight points { from, stop, ..., to }, or nil when a leg has no value.
+-- Seconds of a trip given as its flight points { from, stop, ..., to }: the measured seconds of this whole
+-- trip when the facts have them (trips), else the sum of its legs, or nil when a leg has no value.
 function FT.Trip(path)
+	local trips = Facts().trips
+	if trips and #path >= 3 then
+		local s = trips[table.concat(path, ">")]
+		if s and s > 0 then
+			return s
+		end
+	end
 	local sum = 0
 	for i = 2, #path do
 		local s = FT.Leg(path[i - 1], path[i])

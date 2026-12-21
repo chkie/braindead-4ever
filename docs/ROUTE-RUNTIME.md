@@ -207,7 +207,8 @@ Not built here (waits for the owner's decision on full zones, chapter 21 §6.3 t
 
 Module `flighttime` (`Routes/FlightTime.lua`, version 1). The text of a flight step ends with the flight time
 ("Fly to the next flight point (flight time 3 min)"), rounded like the other times of the step window. A trip
-costs the sum of its legs (docs/ROUTE-FORMAT.md §Service NPCs and flights).
+costs the sum of its legs, or its measured seconds when the whole trip with these stops was measured
+(docs/ROUTE-FORMAT.md §Service NPCs and flights).
 
 - **Start:** `Route.FlightOrigin(key)`. The places of the version 1 flight steps lie at most 5.2 yards from their
   flight point (measured 2026-12-21).

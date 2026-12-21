@@ -190,7 +190,7 @@
   goto 1439 492.0,6581.0 r=10 | src=polestar status=unbestätigt roots=1
 @a4723 lv=13
   accept 4723 | src=polestar,att status=unbestätigt
-  goto 1439 195.5,6956.5 r=10 | src=polestar,att status=unbestätigt roots=2
+  goto 1439 202.0,6947.7 r=10 | src=eglink status=unbestätigt roots=1
 @t1001 lv=13
   turnin 1001 | src=polestar status=unbestätigt
   accept 1002 | src=polestar,att status=unbestätigt

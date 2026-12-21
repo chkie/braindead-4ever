@@ -4,7 +4,7 @@
 -- (PLAYER_CONTROL_LOST, UnitOnTaxi) the step window shows where to and the time left, also in the mini view, until
 -- the landing (PLAYER_CONTROL_GAINED). Frequent Flier makes it 20 % faster; without seconds only where to; at 0
 -- "landing any moment". Counter cases: a choice without take-off, a take-off without a choice, a choice older than
--- 10 seconds. Invented IDs; the flight facts are our own.
+-- 10 seconds, a measured trip over other flight points. Invented IDs; the flight facts are our own.
 local wow = require("spec.helpers.wow")
 local S = require("spec.helpers.uisession")
 
@@ -62,6 +62,7 @@ local function login(opts)
 			n.FlightFacts = {
 				nodes = { [HOME] = { 0, 0, 0 }, [MID] = { 1, 0, 0 }, [FAR] = { 1, 9, 9 } },
 				legs = opts.legs or { ["9000>9001"] = 60, ["9001>9002"] = 70 },
+				trips = opts.trips,
 			}
 			n.FlightTime.Reset()
 		end,
@@ -108,6 +109,20 @@ describe("Flight countdown", function()
 		assert.are.equal("Flight to Sun Rock: 1:48 left", line(ns)) -- 130 / 1.2 = 108.3 seconds, 1 gone
 		tick(ns, 120)
 		assert.are.equal("Flight to Sun Rock: landing any moment", line(ns))
+	end)
+
+	it("starts from the measured seconds of the whole trip when the facts have them", function()
+		local ns, W = login({ trips = { ["9000>9001>9002"] = 151 } })
+		takeOff(W)
+		assert.are.equal("Flight to Sun Rock: 2:30 left", line(ns)) -- measured 151, not the sum 130
+		-- a measured trip over other flight points does not count: the sum of the legs stays
+		ns, W = login({ trips = { ["9000>9003>9002"] = 151 } })
+		takeOff(W)
+		assert.are.equal("Flight to Sun Rock: 2:09 left", line(ns))
+		-- Frequent Flier makes the measured trip 20 % faster as well
+		ns, W = login({ trips = { ["9000>9001>9002"] = 151 }, frequent = 1 })
+		takeOff(W)
+		assert.are.equal("Flight to Sun Rock: 2:05 left", line(ns)) -- 151 / 1.2 = 125.8, 1 gone
 	end)
 
 	it("shows only where to without seconds, and stays in the mini view", function()
