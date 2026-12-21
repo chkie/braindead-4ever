@@ -108,7 +108,7 @@ local function HintStep(i, el, kind)
 	return s
 end
 
-local function Steps(kind, westfall)
+local function Steps(kind)
 	local s = {
 		Step(
 			1,
@@ -154,7 +154,8 @@ local function Steps(kind, westfall)
 		s[1] = HintStep(1, { V.TRAIN, plan, open }, "other")
 		s[2] = HintStep(2, { V.SETHOME, plan, open }, "other")
 		s[3] = HintStep(3, { V.FP, plan, open }, "other")
-		s[4] = HintStep(4, { V.TRAVEL, 2, westfall, plan, open }, "travel") -- travel how 2: fly
+		-- a flight as the Horde route of version 1 writes it: fly to node 23 (Orgrimmar), sources route and plan
+		s[4] = HintStep(4, { V.FLY, 23, R.SOURCE.route + plan, open }, "travel")
 	end
 	-- More steps for the size states (owner reading 14): the list holds 20, the rest scrolls.
 	local order = { Q.echo, Q.skir, Q.report, Q.milly, Q.harvest, Q.grapes, Q.defias, Q.bandanas }
@@ -172,7 +173,7 @@ local function Source(kind, westfall)
 	local history = {}
 	local src = { missing = nil, westfall = westfall }
 	function src.Build() -- after ns.Connect uses this source, so the titles come from it
-		steps = Steps(kind, src.westfall)
+		steps = Steps(kind)
 		-- the abandoned quest is the current step, so note and marked step name the same quest (M9)
 		idx = kind == "abandon" and 3 or 1
 	end
