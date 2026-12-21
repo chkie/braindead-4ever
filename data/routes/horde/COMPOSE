@@ -20,7 +20,9 @@ insert after start h-v1-s11-1421 << race=ORC class=!HUNTER,SHAMAN
 insert after start h-v1-s11-1421 << race=UNDEAD
 insert after start h-v1-s11-1421 << race=TROLL class=!HUNTER,SHAMAN
 insert after start h-v1-s11-1421 << race=SKYBORNE_H class=!HUNTER
-core h-v1-s12-1413 h-v1-s13-1413
+core h-v1-s12-1413 h-v1-s13-1413 h-v1-01-1424 h-v1-02-1413 h-v1-03-1440 h-v1-04-1441 h-v1-05-1424 h-v1-06-1441 h-v1-07-1443
 insert after h-v1-s12-1413 h-v1-d01-2437
 insert after h-v1-s13-1413 h-v1-d03-718
 insert after h-v1-s13-1413 h-v1-d02-16611
+insert after h-v1-05-1424 h-v1-d04-16732
+insert after h-v1-05-1424 h-v1-d05-16560
