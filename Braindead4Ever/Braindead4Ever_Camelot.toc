@@ -53,6 +53,7 @@ UI\MapPins.lua
 UI\QuestWatch.lua
 UI\Auto.lua
 UI\Quiet.lua
+UI\Legacy.lua
 UI\Intro.lua
 UI\Minimap.lua
 UI\Settings.lua

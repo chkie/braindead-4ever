@@ -222,6 +222,25 @@ costs the sum of its legs (docs/ROUTE-FORMAT.md §Service NPCs and flights).
   flight mount flies 20 % faster, spell 1225490).
 - Without a start or a way the text stays as before.
 
+## Legacy points
+
+Module `legacy` (`UI/Legacy.lua`, version 1). While the character has free legacy points, a gold line under the
+XP line names the legacy talent to buy next ("Buy Talented in the Legacy window (free points: 2)"). The addon
+never buys and never opens Blizzard's legacy window.
+
+- **Points:** free points from `C_Traits.GetTreeCurrencyInfo` of the adventure tree (currency
+  `LEGACY_POINTS_TRAIT_CURRENCY_ID`), read like Blizzard_LegacySystemUtil.lua. N counts all points: the free
+  ones and the ranks bought in all three trees (`ranksPurchased` of every node of `C_Traits.GetTreeNodes`; every
+  rank costs one point).
+- **Order:** from N = 6 Talented (node 110298), before it Well Rested (110301) only until Talented can be bought;
+  from N = 14 Wanderlust (110296) to rank 4, Guidebook (110304) to 3 and Frequent Flier (110300); then Wanderlust
+  to 5 and Faster Than Death (110315, progression tree) to 2.
+- **Choice:** the first talent of the order below its rank that can be bought now: `canPurchaseRank` of the node
+  and a free point, as Blizzard's talent buttons check it. The name comes from the client (override name of
+  the definition, else the spell name).
+- **Updates:** `TRAIT_TREE_CURRENCY_INFO_UPDATED`, `TRAIT_CONFIG_UPDATED` and `TRAIT_NODE_CHANGED` refresh the
+  line. Without free points, without the legacy system or without a talent to buy there is no line.
+
 ## Not built here
 
 Arrival detection for steps with only a `goto` in format 1 (format 2 has it, §Format 2); guidance inside dungeons (after 1.0). Hint steps (`train`, `sethome`, `hs`, `fp`, `travel fly`) are detected as above; the route data of this version has none yet.

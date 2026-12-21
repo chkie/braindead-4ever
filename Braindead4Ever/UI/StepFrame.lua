@@ -292,6 +292,9 @@ local function Build()
 	end)
 	W.reach = FS(W, "small")
 	W.reach:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
+	-- the legacy talent to buy next while points are free (UI/Legacy.lua)
+	W.legacy = FS(W, "small")
+	W.legacy:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 	W.status = FS(W, "status")
 	W.status:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 
@@ -755,6 +758,11 @@ function SF.Layout()
 		Place(W.reach, lx, y + 4)
 		y = y + 4 + Height(W.reach)
 	end
+	if W.legacy:IsShown() and not mini then
+		W.legacy:SetWidth(lwidth)
+		Place(W.legacy, lx, y + 4)
+		y = y + 4 + Height(W.legacy)
+	end
 	if W.status:IsShown() then
 		W.status:SetWidth(lwidth)
 		Place(W.status, lx, y + 10)
@@ -764,6 +772,7 @@ function SF.Layout()
 	W.detail:SetAlpha(mini and 0 or 1)
 	W.xp:SetAlpha(mini and 0 or 1)
 	W.reach:SetAlpha(mini and 0 or 1)
+	W.legacy:SetAlpha(mini and 0 or 1)
 	for _, row in ipairs(W.next) do
 		row.text:SetAlpha(mini and 0 or SF.NEXT_ALPHA)
 		row.bullet:SetAlpha(mini and 0 or SF.NEXT_ALPHA)
@@ -1195,8 +1204,15 @@ function SF.Render(info, mode)
 	local b = info and view.balance
 	SetLine(W.xp, info and ST.XP(b) or nil)
 	SetLine(W.reach, info and ST.Reach(b) or nil)
+	SetLine(W.legacy, info and SF.LegacyLine() or nil)
 	SetLine(W.status, StatusMessage())
 	SF.Layout()
+end
+
+-- The legacy talent to buy next (UI/Legacy.lua), or nil.
+function SF.LegacyLine()
+	local n = M.IsActive("legacy") and ns.Legacy and ns.Legacy.Next()
+	return n and L.LEGACY_NEXT:format(n.name, n.free) or nil
 end
 
 -- The XP balance costs a walk over the route: recomputed only when the step, the route or the XP

@@ -64,6 +64,9 @@ local BASE_EVENTS = {
 	"VIGNETTES_UPDATED",
 	"TAXIMAP_OPENED",
 	"TAXIMAP_CLOSED",
+	"TRAIT_TREE_CURRENCY_INFO_UPDATED",
+	"TRAIT_CONFIG_UPDATED",
+	"TRAIT_NODE_CHANGED",
 	"MERCHANT_SHOW",
 	"MERCHANT_CLOSED",
 	"CONFIRM_BINDER",
@@ -319,6 +322,8 @@ function M.reset(opts)
 	M.flavor = opts.flavor or "forever"
 	M.clock = 1000
 	M.timers = {}
+	-- set by single specs in `before` (legacy trees, spell names): none of them outlives its session
+	_G.C_Traits, _G.C_Spell, _G.Constants = nil, nil, nil
 	M.pressing = false
 	M.timerSeq = 0
 	M.frames = {}
@@ -1109,6 +1114,7 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/UI/QuestWatch.lua",
 		"Braindead4Ever/UI/Auto.lua",
 		"Braindead4Ever/UI/Quiet.lua",
+		"Braindead4Ever/UI/Legacy.lua",
 		"Braindead4Ever/UI/Intro.lua",
 		"Braindead4Ever/UI/Minimap.lua",
 		"Braindead4Ever/UI/Settings.lua",

@@ -244,7 +244,7 @@ read_globals = {
 	"TakeTaxiNode",
 	"GetNumRoutes", -- the way of a trip on the flight map (Blizzard_FlightMap, forever)
 	"TaxiGetNodeSlot",
-	"C_Traits", -- Frequent Flier in the legacy tree (Routes/FlightTime.lua)
+	"C_Traits", -- legacy trees (Routes/FlightTime.lua, UI/Legacy.lua)
 	"hooksecurefunc", -- secure post-hook on TakeTaxiNode (in the Forever API dump, Ketho forever d1ee569)
 	-- merchant and hearthstone automation (UI/Auto.lua; MerchantFrame, PlayerInteractionManager, Client, forever)
 	"C_MerchantFrame",
