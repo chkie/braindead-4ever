@@ -1,0 +1,1613 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-29-2482
+#kind    core
+#faction Horde
+#mode    speed
+#levels  57-59
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 hidden
+@s2
+  when quest log 4808
+  goto 1452 -4692.11,6705.56
+  turnin 4808
+  accept 4809
+  target 10468 | src=route,eglink status=unbestätigt
+@s3 opt
+  when quest done 4808
+  goto 1452 -4692.11,6705.56
+  accept 4809
+  target 10468 | src=route,eglink status=unbestätigt
+@s4
+  target 11118
+  goto 1452 -4672.8,6695
+  sethome 2255
+@s5
+  goto 1452 -4712.92,6720.56
+  accept 969
+  target 10307 | src=route,eglink status=unbestätigt
+@s6 opt
+  when quest done 4808
+  goto 1452 -4692.11,6705.56
+  accept 4809
+  target 10468 | src=route,eglink status=unbestätigt
+@s7
+  unless zone 2482
+  goto 1452 -4630.7,6744.8
+  target 11188
+  accept 92859
+@s8 until=s9
+  when quest log 4809
+  complete 4809.1
+@s9 loop
+  unless zone 2482
+  goto 1452 -4658.7,7383.7 r=0
+  goto 1452 -5031.07,6299.2 r=75 via
+  goto 1452 -4363.67,6630.53 r=75 via
+  goto 1452 -4093.87,6763.07 r=75 via
+  goto 1452 -3667.87,6469.6 r=75 via
+  goto 1452 -3483.27,6583.2 r=75 via
+  goto 1452 -3099.87,6810.4 r=75 via
+  goto 1452 -3099.87,6810.4 r=0
+  goto 1452 -4321.07,7331.07 r=75 via
+  goto 1452 -4363.67,7567.73 r=75 via
+  goto 1452 -4960.07,7226.93 r=75 via
+  complete 92859.1
+  kill 7447 | src=route,eglink status=unbestätigt
+  kill 7448 | src=route,eglink status=unbestätigt
+  kill 7449 | src=route,eglink status=unbestätigt
+  complete 92859.2
+  kill 7455 | src=route,eglink status=unbestätigt
+  kill 7456 | src=route,eglink status=unbestätigt
+@s10
+  unless zone 2482
+  goto 1452 -4632.2,6744.2
+  target 11188
+  turnin 92859
+@s11
+  when quest log 969
+  unless zone 2482
+  goto 1452 -4509.93,5299.05
+  complete 969.1
+@s12
+  when quest log 4842
+  unless zone 2482
+  goto 1452 -4568.15,5033.03
+  complete 4842.1
+@s13 until=next
+  unless aura 1310655
+  use 281234
+@s14
+  line 1452 59.9,77.3 61.2,80.8 58.3,81.7 55.8,81.9 54.6,84.4 51.3,84.1 48.3,82.6
+  goto 1452 59.9%,77.3% r=45 via
+  goto 1452 61.2%,80.8% r=25 via
+  goto 1452 58.3%,81.7% r=25 via
+  goto 1452 55.8%,81.9% r=25 via
+  goto 1452 54.6%,84.4% r=25 via
+  goto 1452 51.3%,84.1% r=25 via
+  goto 1452 -3698.4,4669.3
+  travel 2482
+  use 281234
+@s15
+  goto 2482 -3700.3,4667.8
+  turnin 97319
+  accept 96830
+  target 266802
+@s16
+  goto 2482 -3536.9,4510.6
+  accept 94479
+@s17
+  goto 2482 -3471.1,4409.8
+  target 256222
+  turnin 94479
+@s18
+  goto 2482 -3471.1,4409.8
+  turnin 91952 nowait
+  accept 96796
+  accept 95569
+  accept 95568
+@s19 loop
+  goto 2482 72.4%,78% r=0
+  goto 2482 78.4%,74.5% r=0
+  goto 2482 72.4%,78% r=50 via
+  goto 2482 73.4%,75.5% r=50 via
+  goto 2482 73.9%,78.6% r=50 via
+  goto 2482 76%,75.5% r=50 via
+  goto 2482 77.2%,72.7% r=50 via
+  goto 2482 78.4%,74.5% r=50 via
+  complete 95569.1
+  complete 95568.1
+@s20
+  goto 2482 -3469.3,4409.8
+  target 256222
+  turnin 95568
+  turnin 95569
+@s21
+  goto 2482 -3469.3,4409.8
+  accept 93747
+  accept 93759
+@s22 until=s34 opt
+  complete 93759.2
+@s23 until=s36 opt
+  complete 93759.1
+  kill 248041 | src=route,eglink status=unbestätigt
+@s24
+  goto 2482 -3223.7,4479.5
+  use 269944
+  complete 93747.1
+  use 269944
+@s25
+  goto 2482 -3229.7,4370
+  use 269944
+  complete 93747.3
+  use 269944
+@s26
+  goto 2482 -3109.5,4380.2
+  use 269944
+  complete 93747.2
+  use 269944
+@s27
+  goto 2482 -2853.5,4356.2
+  target 265586
+  accept 91923
+@s28
+  goto 2482 -2801.2,4354
+  target 248367
+  accept 91754
+  accept 91755
+@s29
+  target 260626
+  goto 2482 -2833.6,4390.3
+  fp
+@s30 opt until=s40
+  complete 91754.1
+@s31
+  goto 2482 -3469.2,4412.6
+  target 256222
+  turnin 93747
+@s32 until=next
+  complete 91755.1
+  kill 248395
+@s33 until=next
+  goto 2482 -3126.6,4777.9 r=40 via
+  goto 2482 -3191.5,4824.3 r=30 via
+  goto 2482 -3090.4,4881.7 r=50
+@s34
+  goto 2482 -3012.6,4884.8
+  target 249235
+  turnin 96796
+  accept 92008
+  accept 92594
+@s35 opt until=s38
+  complete 92594.1
+  complete 91755.1
+  kill 248395
+@s36 loop
+  goto 2482 66.4%,69.9% r=60 via
+  goto 2482 72.7%,75.1% r=60 via
+  pin 2482 69.9%,70.6%
+  complete 93759.2
+@s37 loop
+  goto 2482 58.3%,88.2% r=40 via
+  goto 2482 69.8%,81.2% r=40 via
+  pin 2482 65.5%,80.9%
+  complete 93759.1
+  kill 248041 | src=route,eglink status=unbestätigt
+@s38
+  goto 2482 -3470.5,4408.4
+  target 256222
+  turnin 93759
+  accept 95611
+@s39
+  goto 2482 -3240.2,4350.1
+  use 269998
+  complete 95611.1
+@s40
+  goto 2482 -3469.5,4413.8
+  target 256222
+  turnin 95611
+  accept 90487
+@s41 loop
+  goto 2482 58.3%,88.2% r=40 via
+  goto 2482 69.8%,81.2% r=40 via
+  pin 2482 65.5%,80.9%
+  complete 91754.1
+@s42 until=next
+  kill 249051
+  complete 91923.1
+@s43 loop
+  goto 2482 -3299.9,4696 r=0
+  goto 2482 -2909.5,4453.4 r=0
+  goto 2482 -3299.9,4696 r=50 via
+  goto 2482 -3161.3,4704.9 r=50 via
+  goto 2482 -3012.3,4681.9 r=50 via
+  goto 2482 -2909.5,4453.4 r=50 via
+  complete 92594.1
+  complete 91755.1
+  kill 248395
+@s44
+  goto 2482 -3202.4,4584.4
+  kill 249051
+  complete 91923.1
+@s45
+  goto 2482 -2800.2,4353.2
+  target 248367
+  turnin 91754
+  turnin 91755
+@s46
+  goto 2482 -2800.2,4353.2
+  accept 91770
+@s47
+  goto 2482 -2788.8,4351.7
+  complete 91770.1
+  target 248366
+  use 247963
+@s48
+  goto 2482 -2786.8,4351.5
+  target 248366
+  turnin 91770
+  turnin 90487
+  accept 92959
+@s49
+  when quest complete 91923
+  goto 2482 -2828,4348.4
+  target 265586
+  turnin 91923
+@s50
+  goto 2482 -3085,4482.9
+  complete 92959.1
+  kill 248709 | src=route,eglink status=unbestätigt
+@s51
+  when quest complete 92959
+  goto 2482 -2786.8,4351.5
+  target 248366
+  turnin 92959
+@s52
+  when quest done 91923
+  goto 2482 -2786.8,4351.5
+  target 248366
+  accept 95766
+@s53
+  when quest done 91923
+  goto 2482 -2601.2,4317.9
+  target 257753
+  turnin 95766
+  accept 95320
+  accept 95317
+@s54 opt
+  when quest done 91923
+  goto 2482 -2601.2,4317.9
+  target 257753
+  accept 95320
+  accept 95317
+@s55
+  goto 2482 -2634.9,4515.8
+  target 263757
+  turnin 95320
+  accept 95318
+@s56
+  goto 2482 -2578.3,4680.1
+  complete 95318.1
+  complete 95317.1
+  kill 260422
+@s57
+  goto 2482 -2636.5,4519
+  target 263757
+  turnin 95318
+  accept 95319
+@s58
+  goto 2482 -2598.6,4322.5
+  target 257753
+  turnin 95317
+  accept 95380
+  accept 96262
+@s59 until=next
+  complete 95319.1
+  complete 95380.1
+  kill 243509 | src=route,eglink status=unbestätigt
+@s60
+  goto 2482 -2197.2,4492.7
+  target 278305
+  accept 96321
+@s61 loop
+  pin 2482 -2499,4230
+  goto 2482 45.4%,89.7% r=15 via
+  goto 2482 45.3%,89.8% r=15 via
+  goto 2482 42.7%,87.7% r=15 via
+  goto 2482 40%,83.2% r=15 via
+  complete 96262.1
+@s62 opt until=next
+  complete 95319.1
+  complete 95380.1
+  kill 243509 | src=route,eglink status=unbestätigt
+@s63
+  goto 2482 -2589.1,4391.1
+  complete 95319.2
+@s64 loop
+  goto 2482 -2423.1,4418.3 r=0
+  goto 2482 -2594.9,4467.9 r=50 via
+  goto 2482 -2553.7,4577.5 r=50 via
+  goto 2482 -2429.3,4549 r=50 via
+  goto 2482 -2423.1,4418.3 r=50 via
+  goto 2482 -2522.3,4321.6 r=50 via
+  complete 95319.1
+  complete 95380.1
+  kill 243509 | src=route,eglink status=unbestätigt
+@s65
+  goto 2482 -2596.3,4319
+  target 257753
+  turnin 96321
+  accept 96131
+  turnin 95380
+  turnin 96262
+  accept 95316
+@s66
+  goto 2482 -2636.3,4519.8
+  target 263757
+  turnin 95319
+  accept 95378
+  accept 95379
+@s67 opt until=next
+  use 273323
+  complete 95316.1
+@s68
+  goto 2482 -2651.5,4678.1
+  complete 95379.1
+  kill 260440
+@s69
+  goto 2482 -2642,4691.9
+  use 273323
+  complete 95316.1
+@s70 opt until=next
+  use 273323
+  complete 95316.2
+@s71
+  goto 2482 -2525.5,4730.2
+  complete 95378.1
+  kill 260444 | src=route,eglink status=unbestätigt
+@s72
+  goto 2482 -2545.9,4748.3
+  use 273323
+  complete 95316.2
+@s73 opt until=next
+  use 273323
+  complete 95316.3
+@s74
+  goto 2482 -2485.2,4715.9
+  complete 95378.2
+  kill 260443 | src=route,eglink status=unbestätigt
+@s75
+  goto 2482 -2464.9,4723.1
+  use 273323
+  complete 95316.3
+@s76 opt until=next
+  use 273323
+  complete 95316.4
+@s77
+  goto 2482 -2433.5,4635
+  complete 95378.3
+  kill 260818 | src=route,eglink status=unbestätigt
+@s78
+  goto 2482 -2397.6,4628.8
+  use 273323
+  complete 95316.4
+@s79
+  goto 2482 -2636.4,4517.4
+  target 263757
+  turnin 95379
+  turnin 95378
+  accept 96435
+@s80
+  goto 2482 -2338.2,4449.2
+  complete 96435.1
+  use 273296
+@s81
+  goto 2482 -2338.2,4449.2
+  turnin 96435
+  accept 96255
+@s82
+  goto 2482 -2505.9,4419.2
+  complete 96255.1
+  kill 264306
+@s83
+  when quest complete 96255
+  goto 2482 -2635.7,4517.7
+  target 263757
+  turnin 96255
+  accept 96322
+@s84 opt
+  when quest done 96255
+  goto 2482 -2635.7,4517.7
+  target 263757
+  accept 96322
+@s85
+  when quest done 96255
+  goto 2482 -2635.7,4517.7
+  complete 96322.1
+@s86
+  when quest done 96255
+  goto 2482 -2601.4,4319.6
+  target 257753
+  turnin 95316
+  turnin 96322
+  accept 94782
+@s87 opt
+  goto 2482 -2601.4,4319.6
+  target 257753
+  turnin 95316
+  accept 94782
+@s88
+  goto 2482 -3469.4,4413.3
+  target 256222
+  turnin 96131
+  accept 92612
+@s89 << race=ORC or race=UNDEAD or race=TAUREN class=!DRUID or race=TROLL or race=SKYBORNE_H class=!DRUID
+  unless cooldown item 6948 >0
+  unless zone 1452
+  unless zone 1450
+  when quest log 92612,4842,5121
+  hs
+@s90 opt << class=DRUID
+  unless cooldown item 6948 >0
+  unless zone 1452
+  unless zone 1450
+  when quest log 4842,5121
+  hs
+@s91
+  when quest complete 969
+  goto 1452 -4712.92,6720.56
+  turnin 969
+  target 10307 | src=route,eglink status=unbestätigt
+@s92 until=next
+  when quest log 8464
+  complete 8464.1
+  kill 7439 | src=route,eglink status=unbestätigt
+  complete 8464.2
+  kill 7440 | src=route,eglink status=unbestätigt
+  complete 8464.3
+  kill 7438 | src=route,eglink status=unbestätigt
+@s93
+  when play group
+  when quest log 5121
+  goto 1452 -5268.92,6723.31
+  complete 5121.1
+  collect 12842 1 for=5123.1
+  accept 5123
+  use 12842
+  kill 10738 | src=route,eglink status=unbestätigt
+@s94 loop
+  when quest log 8464
+  goto 1452 -5116.27,6919.27 r=0
+  goto 1452 -5116.27,6919.27 r=50 via
+  goto 1452 -5031.07,6909.8 r=50 via
+  goto 1452 -4995.57,6862.47 r=50 via
+  goto 1452 -5045.27,6815.13 r=50 via
+  goto 1452 -5109.17,6853 r=50 via
+  goto 1452 -5173.07,6843.53 r=50 via
+  goto 1452 -5165.97,6767.8 r=50 via
+  goto 1452 -5109.17,6739.4 r=50 via
+  goto 1452 -5059.47,6767.8 r=50 via
+  goto 1452 -4974.27,6748.87 r=50 via
+  goto 1452 -5052.37,6682.6 r=50 via
+  goto 1452 -5144.67,6668.4 r=50 via
+  goto 1452 -5201.47,6748.87 r=50 via
+  goto 1452 -5173.07,6843.53 r=50 via
+  complete 8464.1
+  kill 7439 | src=route,eglink status=unbestätigt
+  complete 8464.2
+  kill 7440 | src=route,eglink status=unbestätigt
+  complete 8464.3
+  kill 7438 | src=route,eglink status=unbestätigt
+@s95
+  goto 1452 -2536.77,6395.57
+  turnin 5121 nowait
+  turnin 5123 nowait
+  turnin 4842 nowait
+  target 9298 | src=route,eglink status=unbestätigt
+@s95g opt
+  when quest log 5121
+  unless quest complete 5121
+  unless play group
+  abandon 5121
+@s96
+  when quest done 5123
+  goto 1452 -2536.77,6395.57
+  accept 5128
+  target 9298 | src=route,eglink status=unbestätigt
+@s97
+  when quest complete 8464
+  goto 1452 -2285.92,6900.38
+  turnin 8464
+  target 11556 | src=route,eglink status=unbestätigt
+@s98 until=next << class=DRUID
+  unless zone 1450
+  cast 18960
+@s99 until=next << race=ORC or race=UNDEAD or race=TAUREN class=!DRUID or race=TROLL or race=SKYBORNE_H class=!DRUID
+  unless zone 1450
+  unless zone 1448
+  goto 1448 66.3%,2.9% via
+  travel 1450
+@s100
+  goto 1450 -2678.4,8023.9
+  target 11802
+  turnin 92612
+  accept 96209
+@s101
+  goto 1450 -2339,7818.9
+  target 216289
+  turnin 96209
+  accept 95006
+@s102
+  goto 1450 -2319.9,7820.3
+  complete 95006.1
+  dialog
+  target 216289
+@s103
+  goto 1450 -2677.6,8021.4
+  target 11802
+  turnin 95006
+  accept 93773
+@s104 opt
+  unless cooldown item 6948 >0
+  unless zone 1452
+  unless zone 2482
+  hs
+@s105
+  unless zone 1452
+  unless zone 2482
+  target 12740
+  goto 1450 -2121.7,7466.3
+  fly 53 | src=route,plan status=unbestätigt
+@s106
+  goto 1452 -4669.4,6783.5
+  target 228216
+  turnin 92008
+  accept 92009
+@s107 until=s110
+  when quest log 92009
+  hint v29-s107
+@s108
+  unless zone 2482
+  goto 1452 -4610.04,6815.13
+  target 11139 | src=route,eglink status=unbestätigt
+  fly 3242 | src=route,plan status=unbestätigt
+@s109 until=next
+  goto 2482 -3126.6,4777.9 r=40 via
+  goto 2482 -3191.5,4824.3 r=30 via
+  goto 2482 -3090.4,4881.7 r=50
+@s110
+  goto 2482 -3021.6,4864.9
+  complete 92009.1
+@s111
+  goto 2482 -3012.5,4883.9
+  target 249235
+  turnin 92594
+  turnin 92009
+  accept 92011
+@s112
+  goto 2482 -3468.7,4412.7
+  target 256222
+  turnin 93773
+  accept 96930
+  accept 92171
+@s113
+  goto 2482 -2601,4318.2
+  target 257753
+  turnin 96930
+  accept 96931
+@s114
+  goto 2482 -1403,5036.5
+  target 244511
+  turnin 94782
+  accept 92609
+  accept 95026
+  accept 92592
+@s115
+  goto 2482 -1400.9,5076.6
+  target 265788
+  accept 91794
+@s116
+  goto 2482 -1371.9,5080.9
+  target 244512
+  turnin 96830
+  accept 96616
+@s117
+  goto 2482 -1574.6,4870.5
+  target 264089
+  accept 90865
+@s118 until=s136
+  complete 92609.1
+  kill 249053 | src=route,eglink status=unbestätigt
+@s119
+  goto 2482 -1639.2,4646.2
+  target 256978
+  accept 93952
+@s120 until=s136
+  collect 263439 8
+@s121 loop
+  goto 2482 38.3%,69.5% r=0
+  goto 2482 32.8%,70.7% r=0
+  goto 2482 30.1%,78.4% r=50 via
+  goto 2482 35.9%,76.2% r=50 via
+  goto 2482 38.3%,69.5% r=50 via
+  goto 2482 38.9%,66.8% r=60 via
+  goto 2482 36.2%,67.8% r=50 via
+  goto 2482 33.4%,67.9% r=50 via
+  goto 2482 32.8%,70.7% r=50 via
+  complete 93952.1
+  kill 252063
+@s122
+  goto 2482 30.1%,78.4% r=50 via
+  goto 2482 -1637.9,4646
+  target 256978
+  turnin 93952
+  accept 92111
+@s123 until=next
+  goto 2482 -1652.9,4584.9 r=20 via
+  goto 2482 -1643.2,4508.5 r=20
+@s124
+  goto 2482 -1655.3,4451
+  target 256646
+  turnin 92111
+  accept 93831
+@s125 until=s126
+  goto 2482 -1643.2,4508.5 r=20 via
+  goto 2482 -1652.9,4584.9 r=20
+@s126 loop
+  goto 2482 35.3%,74.2% r=0
+  goto 2482 25.7%,74.2% r=0
+  goto 2482 35.3%,74.2% r=30 via
+  goto 2482 25.7%,74.2% r=30 via
+  complete 93831.1
+@s127 until=next
+  goto 2482 -1652.9,4584.9 r=20 via
+  goto 2482 -1643.2,4508.5 r=20
+@s128
+  goto 2482 -1655.3,4447.8
+  target 256646
+  turnin 93831
+  accept 91697
+@s129
+  goto 2482 -1678.1,4464.5
+  target 256650 | src=route,eglink status=unbestätigt
+  complete 91697.1
+@s130
+  goto 2482 -1677.2,4473.6
+  target 256627 | src=route,eglink status=unbestätigt
+  complete 91697.2
+@s131
+  goto 2482 -1676.2,4474.3
+  target 256627
+  turnin 91697
+  accept 93826
+@s132
+  goto 2482 -1639,4480.1
+  target 256660
+  accept 93827
+@s133
+  goto 2482 -1648.1,4454.8
+  target 260661
+  accept 93825
+@s134 until=s136
+  goto 2482 -1643.2,4508.5 r=20 via
+  goto 2482 -1652.9,4584.9 r=20
+@s135 until=s136
+  complete 93825.1
+@s136 loop
+  goto 2482 35.3%,74.2% r=0
+  goto 2482 24.1%,63.4% r=0
+  goto 2482 30.1%,78.4% r=50 via
+  goto 2482 35.9%,76.2% r=50 via
+  goto 2482 35.3%,74.2% r=30 via
+  goto 2482 25.7%,74.2% r=30 via
+  goto 2482 24.1%,63.4% r=30 via
+  complete 93826.2
+  kill 252096 | src=route,eglink status=unbestätigt
+  complete 93826.1
+  kill 252116
+@s137 loop
+  goto 2482 35.3%,74.2% r=0
+  goto 2482 25.7%,74.2% r=0
+  goto 2482 35.3%,74.2% r=30 via
+  goto 2482 25.7%,74.2% r=30 via
+  complete 92609.1
+  kill 249053 | src=route,eglink status=unbestätigt
+@s138
+  goto 2482 35.9%,76.2% r=50 via
+  goto 2482 30.1%,78.4% r=50 via
+  goto 2482 -2147.5,4507.6
+  complete 93825.1
+@s139 until=next
+  goto 2482 -1652.9,4584.9 r=20 via
+  goto 2482 -1643.2,4508.5 r=20
+@s140
+  goto 2482 -1647.4,4456.2
+  target 260661
+  turnin 93825
+@s141
+  goto 2482 -1679,4467.1
+  target 256650
+  turnin 93826
+@s142 opt until=next
+  goto 2482 -1643.2,4508.5 r=20 via
+  goto 2482 -1652.9,4584.9 r=20
+@s143 opt
+  when item 263439 >=8
+  goto 2482 -1637.5,4644.4
+  target 256978
+  turnin 93925
+@s144 << class=HUNTER
+  goto 2482 -1402.4,5036.9
+  target 244511
+  turnin 92609
+@s145 until=s146
+  complete 95026.2
+@s146
+  goto 2482 -2013.8,5138.2
+  target 255683
+  accept 93615
+@s147
+  goto 2482 -2064.2,5045.8
+  target 267109
+  accept 96979
+@s148
+  goto 2482 -2362.9,5264
+  use 275991
+  complete 96979.1
+@s149
+  goto 2482 -2370.9,5245.3
+  target 267158
+  turnin 96931
+  accept 96939
+  accept 96964
+  accept 96978
+@s150
+  goto 2482 -2367.6,5449.8
+  complete 93615.3
+  target 255773 | src=route,eglink status=unbestätigt
+@s151
+  goto 2482 -2067.5,5045.4
+  target 267109
+  turnin 96979
+  accept 96991
+@s152
+  goto 2482 -1915.4,5309.4
+  target 255693
+  turnin 96978
+  accept 93617
+@s153 until=s155
+  complete 93617.1
+  kill 256809
+@s154 until=s156
+  complete 96616.1
+@s155
+  goto 2482 -2262.1,5206.7
+  complete 93615.1
+  target 255685 | src=route,eglink status=unbestätigt
+@s156 loop
+  goto 2482 33.6%,41.7% r=0
+  goto 2482 31.3%,44.5% r=0
+  goto 2482 33.6%,41.7% r=30 via
+  goto 2482 34%,48.4% r=30 via
+  goto 2482 31.3%,44.5% r=30 via
+  complete 93617.1
+  kill 256809
+@s157 loop
+  goto 2482 -2051.7,5356.9 r=0
+  goto 2482 -2051.7,5356.9 r=30 via
+  goto 2482 -1953.5,5314 r=30 via
+  goto 2482 -2107.1,5281.7 r=30 via
+  goto 2482 -2128.3,5143.5 r=30 via
+  goto 2482 -2221.9,5242.2 r=30 via
+  complete 96616.1
+@s158
+  goto 2482 -1918.6,5305
+  target 255693
+  turnin 93617
+@s159
+  goto 2482 -1862.5,5145.7
+  target 267113
+  turnin 96939
+  accept 92317
+  accept 96957
+@s160 until=s166
+  complete 95026.2
+  kill 249228 | src=route,eglink status=unbestätigt
+  complete 95026.1
+  kill 249247
+  complete 90865.1
+  kill 249237 | src=route,eglink status=unbestätigt
+  complete 96957.1
+@s161 until=s164
+  complete 92317.1
+  kill 249247
+  kill 249228 | src=route,eglink status=unbestätigt
+@s162 until=s165
+  goto 2482 -1718.5,5032.1
+  target 255009
+  accept 92100
+@s163
+  goto 2482 -1875.3,4968
+  complete 92592.1
+  use 274411
+@s164
+  goto 2482 -1863.3,4864.4
+  complete 93615.2
+  target 255771 | src=route,eglink status=unbestätigt
+@s165 opt
+  goto 2482 -1728.6,5143.4
+  complete 92317.1
+  kill 249247
+  kill 249228 | src=route,eglink status=unbestätigt
+@s166 opt
+  goto 2482 -1718.5,5032.1
+  target 255009
+  accept 92100
+@s167
+  goto 2482 -1728.6,5143.4
+  complete 95026.2
+  kill 249228 | src=route,eglink status=unbestätigt
+  complete 95026.1
+  kill 249247
+  complete 90865.1
+  kill 249237 | src=route,eglink status=unbestätigt
+  complete 96957.1
+@s168
+  goto 2482 -1575.8,4871.6
+  target 264089
+  turnin 90865
+@s169
+  goto 2482 -1402.4,5036.9
+  target 244511
+  turnin 92592
+  turnin 92609
+  turnin 95026
+  accept 92446
+  accept 95248
+  hint gruppe-spaeter
+@s170
+  goto 2482 -1372,5080.8
+  target 244512
+  turnin 96616
+@s171
+  goto 2482 -1228.9,5229.3
+  target 255038
+  turnin 92100
+  accept 96550
+@s172
+  goto 2482 -1228.9,5229.3
+  complete 96550.1
+  dialog
+@s173
+  goto 2482 -1228.9,5229.3
+  target 255038
+  turnin 96550
+@s174
+  goto 2482 -1862,5143.8
+  target 267113
+  turnin 96957
+@s175
+  goto 2482 -2014.1,5139.2
+  target 255683
+  turnin 93615
+@s176
+  goto 2482 -2385,5100.2
+  target 268168
+  accept 96145
+@s177 until=s181
+  complete 93827.1
+  kill 249220 | src=route,eglink status=unbestätigt
+  kill 249221 | src=route,eglink status=unbestätigt
+  kill 249222 | src=route,eglink status=unbestätigt
+  kill 260826 | src=route,eglink status=unbestätigt
+@s178
+  goto 2482 -2610.7,5001.9
+  accept 96296
+@s179 until=s187
+  complete 96296.1
+@s180
+  goto 2482 -2811.2,4826.5
+  target 254131
+  turnin 92171
+  accept 92500
+  accept 91883
+@s181
+  goto 2482 -2812.3,4825.6
+  target 260825
+  turnin 96145
+  accept 96252
+  accept 92147
+@s182 until=s188
+  complete 93827.1
+  complete 92147.1
+  kill 249220 | src=route,eglink status=unbestätigt
+  kill 249221 | src=route,eglink status=unbestätigt
+  kill 249222 | src=route,eglink status=unbestätigt
+  kill 260826 | src=route,eglink status=unbestätigt
+@s183 until=s186
+  complete 96252.1
+@s184 until=s185
+  complete 91883.1
+  kill 260826 | src=route,eglink status=unbestätigt
+@s185
+  goto 2482 -2582.5,4929.4
+  complete 92500.1
+@s186 opt loop
+  goto 2482 45%,59.4% r=0
+  goto 2482 51.2%,55.9% r=0
+  goto 2482 54.8%,62.7% r=0
+  goto 2482 45%,59.4% r=30 via
+  goto 2482 45.1%,57.9% r=20 via
+  goto 2482 46.3%,54.6% r=20 via
+  goto 2482 48%,55.1% r=20 via
+  goto 2482 48.5%,56.6% r=20 via
+  goto 2482 51.2%,55.9% r=20 via
+  goto 2482 52.4%,59.5% r=20 via
+  goto 2482 53.3%,56.8% r=20 via
+  goto 2482 55.8%,57% r=30 via
+  goto 2482 55.9%,60.6% r=30 via
+  goto 2482 54.8%,62.7% r=30 via
+  complete 91883.1
+  kill 260826 | src=route,eglink status=unbestätigt
+@s187 opt loop
+  goto 2482 45%,59.4% r=0
+  goto 2482 51.2%,55.9% r=0
+  goto 2482 54.8%,62.7% r=0
+  goto 2482 45%,59.4% r=30 via
+  goto 2482 45.1%,57.9% r=20 via
+  goto 2482 46.3%,54.6% r=20 via
+  goto 2482 48%,55.1% r=20 via
+  goto 2482 48.5%,56.6% r=20 via
+  goto 2482 51.2%,55.9% r=20 via
+  goto 2482 52.4%,59.5% r=20 via
+  goto 2482 53.3%,56.8% r=20 via
+  goto 2482 55.8%,57% r=30 via
+  goto 2482 55.9%,60.6% r=30 via
+  goto 2482 54.8%,62.7% r=30 via
+  complete 96252.1
+@s188 opt loop
+  goto 2482 45%,59.4% r=0
+  goto 2482 51.2%,55.9% r=0
+  goto 2482 54.8%,62.7% r=0
+  goto 2482 45%,59.4% r=30 via
+  goto 2482 45.1%,57.9% r=20 via
+  goto 2482 46.3%,54.6% r=20 via
+  goto 2482 48%,55.1% r=20 via
+  goto 2482 48.5%,56.6% r=20 via
+  goto 2482 51.2%,55.9% r=20 via
+  goto 2482 52.4%,59.5% r=20 via
+  goto 2482 53.3%,56.8% r=20 via
+  goto 2482 55.8%,57% r=30 via
+  goto 2482 55.9%,60.6% r=30 via
+  goto 2482 54.8%,62.7% r=30 via
+  complete 96296.1
+@s189 opt loop
+  goto 2482 45%,59.4% r=0
+  goto 2482 51.2%,55.9% r=0
+  goto 2482 54.8%,62.7% r=0
+  goto 2482 45%,59.4% r=30 via
+  goto 2482 45.1%,57.9% r=20 via
+  goto 2482 46.3%,54.6% r=20 via
+  goto 2482 48%,55.1% r=20 via
+  goto 2482 48.5%,56.6% r=20 via
+  goto 2482 51.2%,55.9% r=20 via
+  goto 2482 52.4%,59.5% r=20 via
+  goto 2482 53.3%,56.8% r=20 via
+  goto 2482 55.8%,57% r=30 via
+  goto 2482 55.9%,60.6% r=30 via
+  goto 2482 54.8%,62.7% r=30 via
+  complete 93827.1
+  complete 92147.1
+  kill 249220 | src=route,eglink status=unbestätigt
+  kill 249221 | src=route,eglink status=unbestätigt
+  kill 249222 | src=route,eglink status=unbestätigt
+  kill 260826 | src=route,eglink status=unbestätigt
+@s190
+  goto 2482 -2810.9,4826.6
+  target 254131
+  turnin 91883
+@s191
+  goto 2482 -2813,4826.1
+  target 260825
+  turnin 96252
+  turnin 92147
+  turnin 96296
+@s192
+  goto 2482 -2440.2,5561
+  target 249052
+  accept 95793
+@s193
+  goto 2482 -2440.3,5561.5
+  target 263406
+  accept 92960
+@s194 until=s224
+  complete 91794.1
+@s195 until=s202
+  complete 92011.3
+  complete 92011.2
+  complete 92011.1
+@s196 until=s219
+  complete 95793.1
+  complete 91794.2
+  kill 249229
+@s197 until=s199
+  complete 92960.1
+  kill 249230 | src=route,eglink status=unbestätigt
+@s198
+  goto 2482 -2633.2,5548.1
+  target 267121
+  accept 96959
+@s199
+  goto 2482 -3120.2,5705
+  target 267097
+  accept 97009
+@s200 until=s206
+  complete 97009.1
+  complete 92960.1
+  kill 249230 | src=route,eglink status=unbestätigt
+@s201
+  goto 2482 -3064,5343.2
+  accept 96998
+@s202
+  goto 2482 -3006.1,5164
+  target 259695
+  turnin 96964
+  accept 92335
+  accept 96971
+@s203 until=s223
+  complete 92011.3
+  complete 92011.2
+  complete 92011.1
+  complete 96971.1
+@s204
+  goto 2482 -2831.5,5376.7
+  complete 96959.2
+@s205
+  goto 2482 -2626.3,5466
+  complete 96959.1
+@s206
+  goto 2482 -2639.2,5506.1
+  complete 92335.1
+@s207 loop nocheck
+  goto 2482 55.6%,37.3% r=0
+  goto 2482 57.3%,42.2% r=0
+  goto 2482 50.9%,31.3% r=0
+  goto 2482 55.6%,37.3% r=70 via
+  goto 2482 60.1%,34.9% r=70 via
+  goto 2482 57.3%,42.2% r=70 via
+  goto 2482 53.2%,41.1% r=70 via
+  goto 2482 51%,35.2% r=70 via
+  goto 2482 50.9%,31.3% r=70 via
+  complete 92960.1
+  complete 97009.1
+  kill 249230 | src=route,eglink status=unbestätigt
+@s208 opt
+  when quest complete 95793
+  goto 2482 -2446.5,5562.6
+  target 249052
+  turnin 95793
+@s209
+  goto 2482 -2445.2,5561
+  target 263406
+  turnin 92960
+  accept 96003
+@s210
+  when quest complete 96959
+  goto 2482 -2633.2,5548.1
+  turnin 96959
+  accept 96983
+  target 267121
+  hint gruppe-spaeter
+@s211 opt
+  when quest done 96959
+  goto 2482 -2633.2,5548.1
+  accept 96983
+  target 267121
+  hint gruppe-spaeter
+@s212 until=s215
+  complete 97009.1
+  kill 249230 | src=route,eglink status=unbestätigt
+@s213
+  when play group
+  when quest log 96959
+  goto 2482 -3061.8,5579.6
+  complete 96983.1
+  kill 267439
+@s214
+  when quest complete 96983
+  goto 2482 -3058,5576.6
+  target 267121
+  turnin 96983
+@s214g opt
+  when quest log 96983
+  unless quest complete 96983
+  unless play group
+  abandon 96983
+@s215
+  goto 2482 -2963.4,5561.2
+  complete 96003.1
+  kill 263394
+  use 271879
+@s216 loop
+  goto 2482 55.6%,37.3% r=0
+  goto 2482 57.3%,42.2% r=0
+  goto 2482 50.9%,31.3% r=0
+  goto 2482 55.6%,37.3% r=70 via
+  goto 2482 60.1%,34.9% r=70 via
+  goto 2482 57.3%,42.2% r=70 via
+  goto 2482 53.2%,41.1% r=70 via
+  goto 2482 51%,35.2% r=70 via
+  goto 2482 50.9%,31.3% r=70 via
+  goto 2482 -2939.3,5510.6
+  complete 97009.1
+  kill 249230 | src=route,eglink status=unbestätigt
+@s217
+  goto 2482 -3119.6,5705
+  target 267097
+  turnin 97009
+  accept 97010
+@s218
+  goto 2482 -2787.9,5530.2
+  complete 97010.1
+  use 276145
+@s219
+  goto 2482 -2695.4,5393.2
+  complete 96003.2
+  kill 252457
+  use 271879
+@s220 loop
+  goto 2482 55.6%,37.3% r=0
+  goto 2482 57.3%,42.2% r=0
+  goto 2482 50.9%,31.3% r=0
+  goto 2482 55.6%,37.3% r=70 via
+  goto 2482 60.1%,34.9% r=70 via
+  goto 2482 57.3%,42.2% r=70 via
+  goto 2482 53.2%,41.1% r=70 via
+  goto 2482 51%,35.2% r=70 via
+  goto 2482 50.9%,31.3% r=70 via
+  complete 95793.1
+  complete 91794.2
+  kill 249229
+@s221
+  goto 2482 -2443.8,5557.7
+  target 263406
+  turnin 96003
+  accept 96025
+@s222
+  goto 2482 -2446.5,5562.6
+  target 249052
+  turnin 95793
+@s223 hidden
+@s224 loop
+  goto 2482 55.6%,37.3% r=0
+  goto 2482 57.3%,42.2% r=0
+  goto 2482 50.9%,31.3% r=0
+  goto 2482 55.6%,37.3% r=70 via
+  goto 2482 60.1%,34.9% r=70 via
+  goto 2482 57.3%,42.2% r=70 via
+  goto 2482 53.2%,41.1% r=70 via
+  goto 2482 51%,35.2% r=70 via
+  goto 2482 50.9%,31.3% r=70 via
+  complete 92011.3
+  complete 92011.2
+  complete 92011.1
+  complete 96971.1
+@s225
+  goto 2482 -2651.9,5572.8
+  complete 91794.1
+@s226
+  goto 2482 -3120.2,5704.8
+  target 267097
+  turnin 97010
+@s227
+  goto 2482 -3005.9,5164.6
+  target 259695
+  turnin 96971
+@s228
+  target 41861
+  goto 2482 -3307.3,5282.3
+  fp 559 | src=route,plan status=unbestätigt
+@s229
+  goto 2482 -3318.5,5208.7
+  target 243855
+  accept 92533
+@s230
+  goto 2482 -3299.1,5222.9
+  target 264795
+  turnin 96991
+  accept 92017
+@s231
+  goto 2482 -3318.9,5150.6
+  target 254915
+  turnin 95248
+  turnin 96025
+  accept 93584
+@s232
+  goto 2482 -3314.1,5133.2
+  target 40833
+  accept 93407
+@s233
+  goto 2482 -3383.4,5113.3
+  target 243815
+  accept 93197
+@s234
+  target 243815
+  goto 2482 -3383.4,5113.3
+  sethome 16849
+@s235
+  target 41861
+  goto 2482 -3308.6,5282
+  fly 3242 | src=route,plan status=unbestätigt
+@s236 until=next
+  goto 2482 -3126.6,4777.9 r=40 via
+  goto 2482 -3191.5,4824.3 r=30 via
+  goto 2482 -3090.4,4881.7 r=50
+@s237
+  goto 2482 -3011.8,4883.6
+  target 249235
+  turnin 92011
+  accept 92328
+@s238
+  goto 2482 -3026.2,4889.3
+  complete 92328.2
+@s239
+  goto 2482 -3026.2,4889.3
+  complete 92328.1
+@s240
+  goto 2482 -3012.5,4884.3
+  target 249235
+  turnin 92328
+  accept 92329
+@s241
+  goto 2482 -2976.3,4820.1
+  complete 92329.1
+@s242
+  goto 2482 -3010.7,4883.6
+  target 249235
+  turnin 92329
+@s243
+  goto 2482 -3470.5,4410.1
+  target 256222
+  turnin 92317
+  turnin 92500
+  turnin 92335
+  accept 90647
+@s244 until=next
+  hs
+@s245
+  goto 2482 -3314.1,5133.2
+  target 40833
+  turnin 90647
+  accept 92169
+@s246 until=s248
+  complete 92017.1
+  kill 249491 | src=route,eglink status=unbestätigt
+  complete 92017.2
+  kill 249490 | src=route,eglink status=unbestätigt
+@s247 until=s249
+  complete 93407.1
+@s248 loop
+  goto 2482 72.7%,43.8% r=0
+  goto 2482 72.3%,36.7% r=0
+  goto 2482 71.3%,27.4% r=0
+  goto 2482 78%,37.5% r=0
+  goto 2482 72.7%,43.8% r=50 via
+  goto 2482 73.6%,40.2% r=50 via
+  goto 2482 72.3%,36.7% r=50 via
+  goto 2482 73%,33.5% r=50 via
+  goto 2482 70.5%,31.3% r=50 via
+  goto 2482 71.3%,27.4% r=50 via
+  goto 2482 77.1%,31.8% r=50 via
+  goto 2482 78%,37.5% r=50 via
+  complete 92169.2
+  kill 264570 | src=route,eglink status=unbestätigt
+  kill 249551 | src=route,eglink status=unbestätigt
+  complete 92169.1
+  kill 264570 | src=route,eglink status=unbestätigt
+  kill 249551 | src=route,eglink status=unbestätigt
+  complete 93584.2
+  kill 264570 | src=route,eglink status=unbestätigt
+  complete 93584.1
+  kill 249551 | src=route,eglink status=unbestätigt
+  complete 92533.1
+  kill 249551 | src=route,eglink status=unbestätigt
+  complete 92533.2
+  kill 264570 | src=route,eglink status=unbestätigt
+  use 267079
+@s249 loop
+  goto 2482 80.3%,45.4% r=0
+  goto 2482 68.8%,24.2% r=0
+  goto 2482 81.7%,28.5% r=0
+  goto 2482 83.2%,38.7% r=80 via
+  goto 2482 80.3%,45.4% r=90 via
+  goto 2482 74.3%,47.9% r=80 via
+  goto 2482 68.8%,24.2% r=100 via
+  goto 2482 81.7%,28.5% r=100 via
+  complete 92017.1
+  kill 249491 | src=route,eglink status=unbestätigt
+  complete 92017.2
+  kill 249490 | src=route,eglink status=unbestätigt
+@s250 loop
+  goto 2482 73.1%,44.2% r=0
+  goto 2482 77.2%,40.2% r=0
+  goto 2482 73.1%,44.2% r=50 via
+  goto 2482 73.3%,39.6% r=50 via
+  goto 2482 75.3%,40% r=50 via
+  goto 2482 77.2%,40.2% r=50 via
+  complete 93407.1
+@s251
+  goto 2482 -3318.7,5207.1
+  target 243855
+  turnin 92533
+@s252
+  goto 2482 -3295.7,5223.2
+  target 264795
+  turnin 92017
+  accept 96302
+  accept 92016
+@s253
+  goto 2482 -3317.7,5151.2
+  target 254915
+  turnin 93584
+  accept 96303
+@s254
+  goto 2482 -3314.1,5133.2
+  target 40833
+  turnin 92169
+  turnin 93407
+  accept 92833
+  accept 93547
+  accept 93127
+@s255
+  goto 2482 -3358.2,5182.2
+  complete 93547.3
+@s256
+  goto 2482 -3392.3,5175.3
+  complete 93547.1
+@s257
+  goto 2482 -3324.7,5248.2
+  complete 93547.2
+@s258
+  goto 2482 -3305.1,5284.5
+  target 41861
+  accept 93444
+@s259
+  goto 2482 -3375.6,5378.9
+  complete 96302.1
+  use 273801
+@s260
+  goto 2482 -3297.7,5222.8
+  target 264795
+  turnin 96302
+@s261 until=s264
+  complete 96303.1
+  use 273857
+@s262
+  goto 2482 -3504.8,5457.3
+  complete 92016.1
+@s263
+  goto 2482 77%,35.9% r=15 via
+  goto 2482 -3584.8,5491.8
+  complete 92833.1
+  kill 267182
+  use 267079
+@s264
+  goto 2482 -3591.9,5485
+  accept 93521
+@s265 loop
+  goto 2482 -3525.4,5358.9 r=0
+  goto 2482 -3579.8,5394.1 r=50 via
+  goto 2482 -3525.4,5358.9 r=50 via
+  goto 2482 -3428.3,5436.8 r=50 via
+  goto 2482 -3431,5521.5 r=50 via
+  complete 96303.1
+  use 273857
+@s266 until=next
+  when quest log 93444
+  collect 274151 1
+  kill 249493 | src=route,eglink status=unbestätigt
+@s267
+  goto 2482 -3300.7,5674.4
+  complete 93127.2
+@s268
+  when quest log 93444
+  goto 2482 70.8%,27.6%
+  collect 274151 1
+  kill 249493 | src=route,eglink status=unbestätigt
+@s269
+  goto 2482 -3329.1,5804.4
+  complete 93444.1
+  complete 93444.2
+  use 274151
+@s270
+  goto 2482 -3805.6,5686.2
+  complete 93127.1
+@s271
+  goto 2482 -3865.6,5463.6
+  complete 93127.3
+@s272
+  goto 2482 -3317.7,5149
+  target 254915
+  turnin 96303
+@s273
+  goto 2482 -3314.1,5133.2
+  target 40833
+  turnin 92833
+  turnin 93521
+  turnin 93547
+  turnin 93127
+  accept 99670
+  accept 93848
+@s274
+  goto 2482 -3297.8,5223.6
+  target 264795
+  turnin 92016
+@s275
+  goto 2482 -3376.7,5117.6
+  target 255151
+  accept 93422
+@s276
+  when quest complete 93444
+  goto 2482 -3306.6,5279.1
+  target 41861
+  turnin 93444
+@s277
+  when quest done 93444
+  goto 2482 -3298.3,5222.6
+  target 264795
+  accept 96301
+@s278 opt until=next
+  complete 93422.1
+  complete 93422.2
+  kill 264508
+@s279
+  when quest done 93444
+  goto 2482 -3479.6,5395.8
+  complete 96301.1
+@s280
+  goto 2482 -3654,5633.2
+  complete 93422.1
+  complete 93422.2
+  kill 264508
+@s281
+  when quest complete 93422
+  goto 2482 -3377.8,5118.5
+  target 255151
+  turnin 93422
+@s282
+  when quest done 93444
+  goto 2482 -3299.1,5223.2
+  target 264795
+  turnin 96301
+@s283
+  target 41861
+  goto 2482 -3307.3,5282.3
+  fly 53 | src=route,plan status=unbestätigt
+@s284
+  goto 1452 -4639.36,6752.65
+  accept 3783
+  target 10305 | src=route,eglink status=unbestätigt
+@s285
+  goto 1452 -4671.1,6693.4
+  target 11118
+  turnin 93197
+  accept 93406
+@s286 nocheck
+  when quest log 3783
+  goto 1452 -5023.97,6516.93
+  complete 93406.1
+  complete 3783.1
+  kill 7457 | src=route,eglink status=unbestätigt
+  kill 7458 | src=route,eglink status=unbestätigt
+@s287
+  goto 1452 -5015,6408.4
+  complete 93406.1
+  kill 7458 | src=route,eglink status=unbestätigt
+@s288
+  goto 1452 -4639.36,6752.65
+  turnin 3783
+  accept 977
+  target 10305 | src=route,eglink status=unbestätigt
+@s289
+  goto 1452 -4671,6695.8
+  target 11118
+  turnin 93406
+  accept 93269
+@s290 loop
+  when quest log 4809
+  complete 4809.1
+  goto 1452 -5031.07,6299.2 r=75 via
+  goto 1452 -4363.67,6630.53 r=75 via
+  goto 1452 -4093.87,6763.07 r=75 via
+  goto 1452 -3667.87,6469.6 r=75 via
+  goto 1452 -3483.27,6583.2 r=75 via
+  goto 1452 -3099.87,6810.4 r=75 via
+  goto 1452 -4321.07,7331.07 r=75 via
+  goto 1452 -4363.67,7567.73 r=75 via
+  goto 1452 -4960.07,7226.93 r=75 via
+  goto 1452 -4590.87,7368.93 r=0
+  turnin 4809
+  goto 1452 -4692.11,6705.56
+  target 10468 | src=route,eglink status=unbestätigt
+  kill 7447 | src=route,eglink status=unbestätigt
+  kill 7448 | src=route,eglink status=unbestätigt
+  kill 7449 | src=route,eglink status=unbestätigt
+@s291
+  when quest complete 4809
+  goto 1452 -4692.11,6705.56
+  turnin 4809
+  target 10468 | src=route,eglink status=unbestätigt
+@s292 until=s296
+  unless zone 2482
+  goto 1452 -4610.04,6815.13
+  target 11139 | src=route,eglink status=unbestätigt
+  fly 3242 | src=route,plan status=unbestätigt
+@s293
+  goto 2482 -3469,4413.3
+  target 256222
+  turnin 93848
+@s294 until=s296
+  unless cooldown item 6948 >0
+  hs
+@s295 until=next
+  when cooldown item 6948 >0
+  target 260626
+  goto 2482 -2833.6,4390.3
+  fly 559 | src=route,plan status=unbestätigt
+@s296
+  goto 2482 -3383.7,5113.8
+  target 243815
+  turnin 93269
+@s297
+  when play group
+  when quest log 92446
+  goto 2482 -2166.6,4626.6
+  use 251780
+  complete 92446.1
+  kill 251199 | src=route,eglink status=unbestätigt
+@s298 until=next
+  goto 2482 -1652.9,4584.9 r=20 via
+  goto 2482 -1643.2,4508.5 r=20
+@s299
+  goto 2482 -1638.6,4480.3
+  target 256660
+  turnin 93827
+@s300 until=s303
+  goto 2482 -1643.2,4508.5 r=20 via
+  goto 2482 -1652.9,4584.9 r=20
+@s301
+  when quest log 96998
+  goto 2482 -1402.7,5036.7
+  target 244511
+  turnin 96998
+  accept 96999
+@s302
+  when quest complete 92446
+  goto 2482 -1403,5036.7
+  target 244511
+  turnin 92446
+@s302g opt
+  when quest log 92446
+  unless quest complete 92446
+  unless play group
+  abandon 92446
+@s303
+  goto 2482 -1400.7,5076.4
+  target 265788
+  turnin 91794
+@s304
+  goto 2482 -2369.4,5248.1
+  target 267158
+  turnin 99670
+@s305 until=next
+  area 367
+@s306
+  goto 1411 -4945,-792.6
+  target 3187
+  turnin 96999

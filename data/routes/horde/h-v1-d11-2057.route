@@ -1,0 +1,259 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d11-2057
+#kind    core
+#faction Horde
+#mode    speed
+#levels  59-59
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=s14
+  when dungeon 2057
+  hint vd11-s1
+@s2 until=s14
+  when dungeon 2057
+  when item 13704 <1
+  hint vd11-s2
+@s3 << class=SHAMAN
+  when dungeon 2057
+  unless level <58
+  collect 12800 1 for=7667.1
+  collect 18335 1 for=7667.2
+@s4 until=next << class=SHAMAN
+  when dungeon 2057
+  travel 1454
+@s5 << class=SHAMAN
+  when dungeon 2057
+  when item 12800 >=1
+  when item 18335 >=1
+  unless level <58
+  goto 1454 -4222.85,1937.88
+  accept 7667
+  turnin 7667
+  accept 8258
+  target 13417 | src=route,eglink status=unbestätigt
+@s6 opt << class=SHAMAN
+  when dungeon 2057
+  when quest done 8258
+  unless level <58
+  goto 1454 -4222.85,1937.88
+  accept 8258
+  target 13417 | src=route,eglink status=unbestätigt
+@s7 until=next
+  when dungeon 2057
+  area 2268
+@s8
+  when dungeon 2057
+  goto 1423 -5338.98,2260.03
+  accept 5529
+  target 11035 | src=route,eglink status=unbestätigt
+@s9
+  when dungeon 2057
+  when area 2268
+  goto 1423 -5345.06,2300.89
+  sethome 2268
+@s10 until=next
+  when dungeon 2057
+  travel 1420
+@s11
+  when dungeon 2057
+  goto 1420 -719.49,1680.25
+  accept 5341
+  target 11022 | src=route,eglink status=unbestätigt
+@s12 until=s14
+  when dungeon 2057
+  area 2298
+@s13
+  when dungeon 2057
+  goto 1422 -2602.79,1253.65
+  accept 5382
+  target 11216 | src=route,eglink status=unbestätigt
+@s14
+  when dungeon 2057
+  area 2057
+@s15 until=s27
+  when dungeon 2057
+  when quest log 5341
+  complete 5341.3
+  complete 5341.4
+  complete 5341.1
+  complete 5341.2
+@s16 until=s26
+  when dungeon 2057
+  when quest log 5529
+  collect 13920 1 for=5582
+  accept 5582
+  complete 5529.1
+@s17 << class=SHAMAN
+  when dungeon 2057
+  when quest log 8258
+  use 18746
+  complete 8258.1
+  kill 14516 | src=route,eglink status=unbestätigt
+@s18
+  when dungeon 2057
+  when quest log 5382
+  complete 5382.1
+  complete 5382.2
+  complete 5382.3
+  kill 11261 | src=route,eglink status=unbestätigt
+@s19 until=next
+  when dungeon 2057
+  goto 1422 -2602.79,1253.65 r=50
+@s20
+  when dungeon 2057
+  when quest complete 5382
+  goto 1422 -2602.79,1253.65
+  turnin 5382
+  accept 5515
+  target 11216 | src=route,eglink status=unbestätigt
+@s21 opt
+  when dungeon 2057
+  when quest done 5382
+  goto 1422 -2602.79,1253.65
+  accept 5515
+  target 11216 | src=route,eglink status=unbestätigt
+@s22
+  when dungeon 2057
+  when quest log 5515
+  complete 5515.1
+  kill 10503 | src=route,eglink status=unbestätigt
+@s23 until=next
+  when dungeon 2057
+  goto 1422 -2602.79,1253.65 r=50
+@s24
+  when dungeon 2057
+  when quest complete 5515
+  goto 1422 -2602.79,1253.65
+  turnin 5515
+  accept 5384
+  target 11216 | src=route,eglink status=unbestätigt
+@s25 opt
+  when dungeon 2057
+  when quest done 5384
+  goto 1422 -2602.79,1253.65
+  accept 5515
+  target 11216 | src=route,eglink status=unbestätigt
+@s26
+  when dungeon 2057
+  when quest log 5384
+  complete 5384.1
+  kill 10506 | src=route,eglink status=unbestätigt
+@s27
+  when dungeon 2057
+  when quest log 5529
+  collect 13920 1 for=5582
+  accept 5582
+  complete 5529.1
+@s28
+  when dungeon 2057
+  when quest log 5341
+  complete 5341.3
+  complete 5341.4
+  complete 5341.1
+  complete 5341.2
+@s29 until=next
+  when dungeon 2057
+  goto 1422 -2602.79,1253.65 r=50
+@s30
+  when dungeon 2057
+  when quest complete 5384
+  goto 1422 -2602.79,1253.65
+  turnin 5384
+  target 11216 | src=route,eglink status=unbestätigt
+@s31 until=next
+  when dungeon 2057
+  use 13544
+@s32
+  when dungeon 2057
+  when quest done 5384
+  goto 1422 -2616.55,1245.62
+  accept 5461
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544
+@s33 opt until=s35
+  when dungeon 2057
+  use 13544
+@s34 opt
+  when dungeon 2057
+  when quest log 5465
+  goto 1422 -2616.55,1245.62
+  turnin 5465
+  accept 5466
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544
+@s35 opt
+  when dungeon 2057
+  when quest done 5465
+  goto 1422 -2616.55,1245.62
+  accept 5466
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544
+@s36 opt
+  when dungeon 2057
+  when quest log 5466
+  use 13752
+  complete 5466.1
+  kill 10508 | src=route,eglink status=unbestätigt
+@s37 opt until=s39
+  when dungeon 2057
+  goto 1422 -2602.79,1253.65 r=50
+@s38 opt until=s39
+  when dungeon 2057
+  use 13544
+@s39 opt
+  when dungeon 2057
+  when quest complete 5466
+  goto 1422 -2616.55,1245.62
+  turnin 5466
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544
+@s40 until=next
+  when dungeon 2057
+  travel 1420
+@s41
+  when dungeon 2057
+  when quest complete 5341
+  goto 1420 -719.49,1680.25
+  turnin 5341
+  target 11022 | src=route,eglink status=unbestätigt
+@s42 until=s44
+  when dungeon 2057
+  when home 2268
+  unless area 2268
+  unless cooldown item 6948 >0
+  hs
+  use 6948
+@s43 until=s44
+  when dungeon 2057
+  area 2268
+@s44
+  when dungeon 2057
+  when quest complete 5529
+  goto 1423 -5338.98,2260.03
+  turnin 5529
+  target 11035 | src=route,eglink status=unbestätigt
+@s44a
+  when dungeon 2057
+  when quest complete 5582
+  goto 1423 -5338.98,2260.03
+  turnin 5582
+  target 11035 | src=route,eglink status=unbestätigt
+@s45 until=next << class=SHAMAN
+  when dungeon 2057
+  travel 1454
+@s46 << class=SHAMAN
+  when dungeon 2057
+  when quest complete 8258
+  goto 1454 -4222.85,1937.88
+  turnin 8258
+  target 13417 | src=route,eglink status=unbestätigt
+@s47
+  when dungeon 2057
+  when quest log 5461
+  hint vd11-s47

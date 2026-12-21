@@ -1,0 +1,154 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d08-1583-1
+#kind    core
+#faction Horde
+#mode    speed
+#levels  56-56
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=s8
+  when dungeon 1583.1
+  hint vd08-s1
+@s2 until=s5
+  when dungeon 1583.1
+  area 340
+@s3
+  when dungeon 1583.1
+  goto 1418 -2223.69,-6677.62
+  collect 12563 1 for=4903
+  accept 4903
+  target 9077 | src=route,eglink status=unbestätigt
+  dialog npc=0 choices=1,1,1,1,1
+@s4
+  when dungeon 1583.1
+  goto 1418 -2225.43,-6679.61
+  accept 4981
+  target 9080 | src=route,eglink status=unbestätigt
+@s5
+  when dungeon 1583.1
+  goto 1418 -2227.42,-6681.11
+  accept 4724
+  target 9081 | src=route,eglink status=unbestätigt
+@s6 until=s8
+  when dungeon 1583.1
+  travel 1428
+@s7
+  when dungeon 1583.1
+  goto 1428 -2194.06,-7460.71
+  accept 4862
+  target 10260 | src=route,eglink status=unbestätigt
+@s8
+  when dungeon 1583.1
+  goto 1428 -2194.06,-7460.71
+  accept 4729
+  target 10260 | src=route,eglink status=unbestätigt
+@s9 until=s20
+  when dungeon 1583.1
+  area 254
+@s10 until=s20
+  when dungeon 1583.1
+  goto 1415 -1230.35,-7526.21
+  area 1583
+@s11 pin
+  when dungeon 1583.1
+  when quest log 4903
+  complete 4903.4
+@s12
+  when dungeon 1583.1
+  when quest log 4981
+  turnin 4981
+  accept 4982
+  target 10257 | src=route,eglink status=unbestätigt
+@s13 opt
+  when dungeon 1583.1
+  when quest done 4981
+  accept 4982
+  target 10257 | src=route,eglink status=unbestätigt
+@s14
+  when dungeon 1583.1
+  when quest log 4982
+  complete 4982.1
+@s15
+  when dungeon 1583.1
+  when quest complete 4982
+  turnin 4982
+  accept 4983
+  target 10257 | src=route,eglink status=unbestätigt
+@s16 opt
+  when dungeon 1583.1
+  when quest done 4982
+  accept 4983
+  target 10257 | src=route,eglink status=unbestätigt
+@s17
+  when dungeon 1583.1
+  when quest log 4862
+  complete 4862.1
+@s18
+  when dungeon 1583.1
+  when quest log 4729
+  use 12262
+  complete 4729.1
+  kill 10221 | src=route,eglink status=unbestätigt
+@s19
+  when dungeon 1583.1
+  when quest log 4724
+  kill 10220 | src=route,eglink status=unbestätigt
+  complete 4724.1
+@s20
+  when dungeon 1583.1
+  when quest log 4903
+  complete 4903.2
+  kill 9196 | src=route,eglink status=unbestätigt
+  complete 4903.3
+  kill 9237 | src=route,eglink status=unbestätigt
+  complete 4903.1
+  kill 9568 | src=route,eglink status=unbestätigt
+@s21 after=s11 until=s25
+  when dungeon 1583.1
+  area 340
+@s22 after=s11
+  when dungeon 1583.1
+  when quest complete 4903
+  goto 1418 -2223.69,-6677.62
+  turnin 4903
+  accept 4941
+  target 9077 | src=route,eglink status=unbestätigt
+@s23 opt after=s11
+  when dungeon 1583.1
+  when quest done 4941
+  goto 1418 -2223.69,-6677.62
+  accept 4941
+  target 9077 | src=route,eglink status=unbestätigt
+@s24
+  when dungeon 1583.1
+  when quest log 4983
+  goto 1418 -2225.43,-6679.61
+  turnin 4983
+  target 9080 | src=route,eglink status=unbestätigt
+@s25
+  when dungeon 1583.1
+  when quest complete 4724
+  goto 1418 -2227.42,-6681.11
+  turnin 4724
+  target 9081 | src=route,eglink status=unbestätigt
+@s26 until=s28
+  when dungeon 1583.1
+  travel 1428
+@s27
+  when dungeon 1583.1
+  when quest complete 4729
+  turnin 4729
+  goto 1428 -2194.06,-7460.71
+  target 10260 | src=route,eglink status=unbestätigt
+@s28
+  when dungeon 1583.1
+  when quest complete 4862
+  turnin 4862
+  goto 1428 -2194.06,-7460.71
+  target 10260 | src=route,eglink status=unbestätigt

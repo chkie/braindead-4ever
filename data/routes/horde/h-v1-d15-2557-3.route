@@ -1,0 +1,60 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d15-2557-3
+#kind    core
+#faction Horde
+#mode    speed
+#levels  59-59
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1
+  when dungeon 2557.3
+  collect 18258 1
+  collect 14048 4
+  collect 8170 8
+  collect 14341 2
+  collect 15994 1
+  collect 3829 1
+@s2 until=s4
+  when dungeon 2557.3
+  travel 1444
+@s3 loop
+  when dungeon 2557.3
+  goto 1444 288.24,-4441.94 r=0
+  goto 1444 288.24,-4441.94 r=30 via
+  goto 1444 271.56,-4405.8 r=30 via
+  goto 1444 213.88,-4393.75 r=30 via
+  goto 1444 119.36,-4369.66 r=30 via
+  accept 7481
+  target 14373 | src=route,eglink status=unbestätigt
+@s4
+  when dungeon 2557.3
+  goto 1414 1077.08,-3519.58 r=15
+@s5
+  when dungeon 2557.3
+  when quest log 7481
+  complete 7481.1
+@s6
+  when dungeon 2557.3
+  hint vd15-s6
+@s7
+  when dungeon 2557.3
+  unless zone 1444
+  hint vd15-s7
+@s8 until=next
+  when dungeon 2557.3
+  travel 1444
+@s9 loop
+  when dungeon 2557.3
+  goto 1444 288.24,-4441.94 r=0
+  goto 1444 288.24,-4441.94 r=30 via
+  goto 1444 271.56,-4405.8 r=30 via
+  goto 1444 213.88,-4393.75 r=30 via
+  goto 1444 119.36,-4369.66 r=30 via
+  turnin 7481
+  target 14373 | src=route,eglink status=unbestätigt

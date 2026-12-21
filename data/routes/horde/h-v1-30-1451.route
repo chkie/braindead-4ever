@@ -1,0 +1,961 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-30-1451
+#kind    core
+#faction Horde
+#mode    speed
+#levels  59-59
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=s17
+  area 2255
+@s2
+  when quest done 4808
+  goto 1452 -4690.27,6706.27
+  accept 4809
+  target 10468 | src=route,eglink status=unbestätigt
+@s3
+  goto 1452 -4713.7,6717.15
+  accept 5054
+  target 10303 | src=route,eglink status=unbestätigt
+@s4
+  when quest open 977
+  goto 1452 -4673.23,6695.38
+  sethome 2255
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR or class=ROGUE
+  target 11118 | src=route,eglink status=unbestätigt
+@s5
+  goto 1452 -4639.15,6753.13
+  accept 3783
+  target 10305 | src=route,eglink status=unbestätigt
+@s6 until=next << class=HUNTER
+  when zone 1452
+  goto 1452 -4604.29,6738.64
+  stable
+  target 11119 | src=route,eglink status=unbestätigt
+@s7 << class=HUNTER
+  when zone 1452
+  goto 1452 -4420.47,7283.73 r=70 via
+  goto 1452 -4548.27,7681.33
+  learn 3666
+  link "https://www.wow-petopia.com/classic/training.php"
+  kill 7456 | src=route,eglink status=unbestätigt
+@s8 until=next << class=HUNTER
+  area 2255
+@s9 << class=HUNTER
+  when zone 1452
+  goto 1452 -4604.29,6738.64
+  stable
+  target 11119 | src=route,eglink status=unbestätigt
+@s10 until=next
+  complete 3783.1
+  kill 7457 | src=route,eglink status=unbestätigt
+  kill 7458 | src=route,eglink status=unbestätigt
+  kill 7460 | src=route,eglink status=unbestätigt
+  kill 7459 | src=route,eglink status=unbestätigt
+@s11 loop
+  goto 1452 -4818.07,7253.44 r=0
+  goto 1452 -4336.69,7002.57 r=70 via
+  goto 1452 -4612.17,6970.39 r=70 via
+  goto 1452 -4757.72,7074.05 r=70 via
+  goto 1452 -4749.2,7204.21 r=70 via
+  goto 1452 -4818.07,7253.44 r=70 via
+  goto 1452 -4906.82,7397.81 r=70 via
+  complete 5054.1
+  scan 10806 | src=route,eglink status=unbestätigt
+@s12
+  when quest complete 5054
+  goto 1452 -4713.7,6717.15
+  turnin 5054
+  accept 5055
+  target 10303 | src=route,eglink status=unbestätigt
+@s13 until=s15
+  when quest log 4809
+  complete 4809.1
+  kill 7447 | src=route,eglink status=unbestätigt
+  kill 7448 | src=route,eglink status=unbestätigt
+  kill 7449 | src=route,eglink status=unbestätigt
+@s14 loop
+  when quest log 5055
+  goto 1452 -4491.47,5527.67 r=0
+  goto 1452 -4200.37,6356 r=0
+  goto 1452 -4335.27,6053.07 r=0
+  goto 1452 -4612.17,5901.6 r=0
+  goto 1452 -4747.07,5745.4 r=0
+  goto 1452 -4200.37,6356 r=60 via
+  goto 1452 -4335.27,6053.07 r=60 via
+  goto 1452 -4612.17,5901.6 r=60 via
+  goto 1452 -4747.07,5745.4 r=60 via
+  goto 1452 -4491.47,5527.67 r=60 via
+  complete 5055.1
+  scan 10807 | src=route,eglink status=unbestätigt
+@s15 loop
+  goto 1452 -5038.17,6559.53 r=0
+  goto 1452 -5038.17,6559.53 r=50 via
+  goto 1452 -4924.57,6630.53 r=50 via
+  goto 1452 -4995.57,6469.6 r=50 via
+  goto 1452 -5016.87,6365.47 r=50 via
+  goto 1452 -5116.27,6374.93 r=50 via
+  goto 1452 -5116.27,6460.13 r=50 via
+  goto 1452 -5087.87,6498 r=50 via
+  goto 1452 -5116.27,6550.07 r=50 via
+  goto 1452 -5173.07,6569 r=50 via
+  goto 1452 -5215.67,6578.47 r=50 via
+  goto 1452 -5251.17,6640 r=50 via
+  goto 1452 -5272.47,6554.8 r=50 via
+  goto 1452 -5293.77,6545.33 r=50 via
+  goto 1452 -5307.97,6602.13 r=50 via
+  goto 1452 -5378.97,6602.13 r=50 via
+  goto 1452 -5414.47,6649.47 r=50 via
+  goto 1452 -5322.17,6720.47 r=50 via
+  goto 1452 -5414.47,6649.47 r=50 via
+  goto 1452 -5378.97,6602.13 r=50 via
+  goto 1452 -5307.97,6602.13 r=50 via
+  goto 1452 -5251.17,6640 r=50 via
+  goto 1452 -5215.67,6578.47 r=50 via
+  goto 1452 -5173.07,6569 r=50 via
+  complete 3783.1
+  kill 7457 | src=route,eglink status=unbestätigt
+  kill 7458 | src=route,eglink status=unbestätigt
+  kill 7460 | src=route,eglink status=unbestätigt
+@s16
+  goto 1452 -4639.15,6753.13
+  turnin 3783
+  accept 977
+  target 10305 | src=route,eglink status=unbestätigt
+@s17
+  when quest complete 5055
+  goto 1452 -4713.7,6717.15
+  turnin 5055
+  target 10303 | src=route,eglink status=unbestätigt
+@s18 group
+  when quest done 5055
+  goto 1452 -4713.7,6717.15
+  accept 5056
+  target 10303 | src=route,eglink status=unbestätigt
+@s19 loop
+  goto 1452 -5038.17,6559.53 r=0
+  goto 1452 -5038.17,6559.53 r=40 via
+  goto 1452 -4924.57,6630.53 r=40 via
+  goto 1452 -4995.57,6469.6 r=40 via
+  goto 1452 -5016.87,6365.47 r=40 via
+  goto 1452 -5116.27,6374.93 r=40 via
+  goto 1452 -5116.27,6460.13 r=40 via
+  goto 1452 -5087.87,6498 r=40 via
+  goto 1452 -5116.27,6550.07 r=40 via
+  goto 1452 -5173.07,6569 r=40 via
+  goto 1452 -5215.67,6578.47 r=40 via
+  goto 1452 -5251.17,6640 r=40 via
+  goto 1452 -5272.47,6554.8 r=40 via
+  goto 1452 -5293.77,6545.33 r=40 via
+  goto 1452 -5307.97,6602.13 r=40 via
+  goto 1452 -5378.97,6602.13 r=40 via
+  goto 1452 -5414.47,6649.47 r=40 via
+  goto 1452 -5322.17,6720.47 r=40 via
+  goto 1452 -5414.47,6649.47 r=40 via
+  goto 1452 -5378.97,6602.13 r=40 via
+  goto 1452 -5307.97,6602.13 r=40 via
+  goto 1452 -5251.17,6640 r=40 via
+  goto 1452 -5215.67,6578.47 r=40 via
+  goto 1452 -5173.07,6569 r=40 via
+  complete 977.1
+  kill 7460 | src=route,eglink status=unbestätigt
+  kill 7459 | src=route,eglink status=unbestätigt
+@s20 loop
+  when quest log 4809
+  goto 1452 -5116.27,6251.87 r=0
+  goto 1452 -5116.27,6251.87 r=60 via
+  goto 1452 -5016.87,6053.07 r=60 via
+  goto 1452 -4832.27,6299.2 r=60 via
+  goto 1452 -4690.27,6403.33 r=60 via
+  goto 1452 -4448.87,6403.33 r=60 via
+  goto 1452 -4392.07,6327.6 r=60 via
+  goto 1452 -4250.07,6214 r=60 via
+  goto 1452 -4235.87,6337.07 r=60 via
+  goto 1452 -3767.27,6403.33 r=60 via
+  goto 1452 -3497.47,6535.87 r=60 via
+  goto 1452 -3440.67,6829.33 r=60 via
+  goto 1452 -3724.67,6800.93 r=60 via
+  goto 1452 -3824.07,6905.07 r=60 via
+  goto 1452 -4150.67,6791.47 r=60 via
+  goto 1452 -4335.27,7321.6 r=60 via
+  goto 1452 -4264.27,7473.07 r=60 via
+  goto 1452 -4434.67,7596.13 r=60 via
+  goto 1452 -4619.27,7416.27 r=60 via
+  goto 1452 -5031.07,7264.8 r=60 via
+  goto 1452 -4974.27,6990.27 r=60 via
+  goto 1452 -4747.07,6819.87 r=60 via
+  goto 1452 -4661.87,6564.27 r=60 via
+  complete 4809.1
+  kill 7447 | src=route,eglink status=unbestätigt
+  kill 7448 | src=route,eglink status=unbestätigt
+  kill 7449 | src=route,eglink status=unbestätigt
+@s21 until=next group
+  when quest done 5055
+  area 2241
+@s22 until=next loop group
+  when quest done 5055
+  goto 1452 -3983.11,7996.57 r=0
+  goto 1452 -3905.01,7857.89 r=50 via
+  goto 1452 -3761.59,7958.23 r=50 via
+  goto 1452 -3846.79,8114.91 r=50 via
+  goto 1452 -3763.01,8159.87 r=50 via
+  goto 1452 -3843.24,8200.58 r=50 via
+  goto 1452 -4004.41,8092.66 r=50 via
+  goto 1452 -3983.11,7996.57 r=50 via
+  collect 12733 1 for=5056.1
+  kill 7434 | src=route,eglink status=unbestätigt
+  kill 7433 | src=route,eglink status=unbestätigt
+  kill 7432 | src=route,eglink status=unbestätigt
+  kill 7430 | src=route,eglink status=unbestätigt
+  kill 7431 | src=route,eglink status=unbestätigt
+@s23 group=3
+  when quest done 5055
+  goto 1452 -3843.95,8071.83
+  use 12733
+  complete 5056.1
+  scan 10737 | src=route,eglink status=unbestätigt
+@s24 until=s33 << class=WARRIOR or class=PALADIN or class=HUNTER or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  unless rules hardcore
+  deathskip
+@s25 until=s33 << class=SHAMAN
+  when home 2255
+  unless area 255
+  hs
+  use 6948
+@s26 << class=SHAMAN
+  when quest complete 4809
+  goto 1452 -4673.23,6695.38
+  vendor
+  target 11118 | src=route,eglink status=unbestätigt
+@s27
+  when quest complete 4809
+  goto 1452 -4690.27,6706.27
+  turnin 4809
+  target 10468 | src=route,eglink status=unbestätigt
+@s28 group
+  when quest complete 5056
+  goto 1452 -4713.7,6717.15
+  turnin 5056
+  target 10303 | src=route,eglink status=unbestätigt
+@s29 opt group
+  when quest log 5057
+  goto 1452 -4713.7,6717.15
+  turnin 5057
+  target 10303 | src=route,eglink status=unbestätigt
+@s30
+  goto 1452 -4640.57,6748.87
+  turnin 977
+  accept 5163
+  target 10305 | src=route,eglink status=unbestätigt
+@s31
+  goto 1452 -4683.17,6706.27
+  use 12928
+  complete 5163.1
+  target 10978 | src=route,eglink status=unbestätigt
+@s32 << class=WARRIOR or class=PALADIN or class=HUNTER or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  when area 2255
+  goto 1452 -4673.23,6695.38
+  vendor << class=PALADIN or class=HUNTER or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR or class=ROGUE
+  target 11118 | src=route,eglink status=unbestätigt
+@s33 until=next
+  unless zone 1448
+  goto 1452 -4610.04,6815.13
+  fly 48 | src=route,plan status=unbestätigt
+  target 11139 | src=route,eglink status=unbestätigt
+@s34
+  when quest done 5123
+  goto 1448 -1298.88,3999.2
+  turnin 5128
+  target 10920 | src=route,eglink status=unbestätigt
+@s35 until=next << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when cooldown item 6948 >0
+  area 431
+@s36 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when cooldown item 6948 >0
+  unless zone 1447
+  goto 1440 -2520.05,2305.55
+  fly 22 | src=route,plan status=unbestätigt
+  target 12616 | src=route,eglink status=unbestätigt
+@s37 until=next << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when home 2255
+  unless area 255
+  unless cooldown item 6948 >0
+  hs
+  use 6948
+@s38 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  unless zone 1452
+  goto 1452 -4673.23,6695.38 r=30
+@s39 until=end << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when zone 1452
+  goto 1452 -4610.04,6815.13
+  fly 22 | src=route,plan status=unbestätigt
+  target 11139 | src=route,eglink status=unbestätigt
+@s40 opt << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when zone 1452
+  goto 1452 -4610.04,6815.13
+  fly 22 | src=route,plan status=unbestätigt
+  target 11139 | src=route,eglink status=unbestätigt
+@s41 opt << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when zone 1448
+  goto 1440 -2520.05,2305.55
+  fly 22 | src=route,plan status=unbestätigt
+  target 12616 | src=route,eglink status=unbestätigt
+@s42 << class=MAGE
+  unless zone 1456
+  cast 3566
+@s43 << class=MAGE
+  unless level <56
+  unless level >58
+  goto 1456 253.85,-995.78
+  learn 10157
+  target 3049 | src=route,eglink status=unbestätigt
+@s44 opt << class=MAGE
+  unless level <58
+  goto 1456 253.85,-995.78
+  learn 10054
+  target 3049 | src=route,eglink status=unbestätigt
+@s45 until=next
+  when play auction
+  collect 2592 60
+  collect 4306 60
+  collect 4338 60
+  collect 14047 60
+@s46
+  goto 1456 64.72,-1147.82
+  turnin 7820
+  turnin 7821
+  turnin 7822
+  turnin 7823
+  target 8674 | src=route,eglink status=unbestätigt
+  target 14728 | src=route,eglink status=unbestätigt
+@s47
+  goto 1456 -274.5,-1067.1
+  turnin 4987
+  target 5770 | src=route,eglink status=unbestätigt
+@s48 << class=HUNTER
+  unless level <56
+  unless level >58
+  goto 1456 -100.29,-1454.47
+  learn 14305
+  target 3040 | src=route,eglink status=unbestätigt
+@s49 opt << class=HUNTER
+  unless level <58
+  goto 1456 -100.29,-1454.47
+  learn 14322
+  target 3040 | src=route,eglink status=unbestätigt
+@s50 << class=WARRIOR
+  unless level <56
+  unless level >58
+  goto 1456 -84.12,-1444.8
+  learn 20662
+  target 3043 | src=route,eglink status=unbestätigt
+@s51 opt << class=WARRIOR
+  unless level <58
+  goto 1456 -84.12,-1444.8
+  learn 11597
+  target 3043 | src=route,eglink status=unbestätigt
+@s52 << class=SHAMAN
+  unless level <56
+  unless level >58
+  goto 1456 278.27,-996.89
+  learn 10432
+  target 3031 | src=route,eglink status=unbestätigt
+@s53 opt << class=SHAMAN
+  unless level <58
+  goto 1456 278.27,-996.89
+  learn 10473
+  target 3031 | src=route,eglink status=unbestätigt
+@s54 << class=PRIEST
+  unless level <56
+  unless level >58
+  goto 1456 260.32,-1007.12
+  learn 10929
+  target 3045 | src=route,eglink status=unbestätigt
+@s55 opt << class=PRIEST
+  unless level <58
+  goto 1456 260.32,-1007.12
+  learn 10947
+  target 3045 | src=route,eglink status=unbestätigt
+@s56 << class=PALADIN
+  unless level <56
+  unless level >58
+  goto 1458 418.5,1782.6
+  learn 10301
+  target 260093 | src=route,eglink status=unbestätigt
+@s57 opt << class=PALADIN
+  unless level <58
+  goto 1458 418.5,1782.6
+  learn 19943
+  target 260093 | src=route,eglink status=unbestätigt
+@s58 << class=DRUID
+  unless level <56
+  unless level >58
+  goto 1456 -281.38,-1039.27
+  learn 22829
+  target 3033 | src=route,eglink status=unbestätigt
+@s59 opt << class=DRUID
+  unless level <58
+  goto 1456 -281.38,-1039.27
+  learn 9850
+  target 3033 | src=route,eglink status=unbestätigt
+@s60 until=s63
+  unless zone 1446
+  goto 1456 25.9,-1196.73
+  fly 40 | src=route,plan status=unbestätigt
+  target 2995 | src=route,eglink status=unbestätigt
+@s61
+  goto 1446 -3776.39,-7105.5
+  accept 4504
+  target 7876 | src=route,eglink status=unbestätigt
+@s62
+  goto 1446 -3744.65,-7112.4
+  use 12928
+  complete 5163.2
+  target 7583 | src=route,eglink status=unbestätigt
+@s63
+  when quest done 4496
+  goto 1446 -3730.85,-7117
+  accept 4507
+  target 5594 | src=route,eglink status=unbestätigt
+@s64
+  unless zone 1449
+  goto 1446 -3779.15,-7048
+  fly 79 | src=route,plan status=unbestätigt
+  target 7824 | src=route,eglink status=unbestätigt
+@s65
+  goto 1449 -1083.57,-6198.53
+  use 12928
+  complete 5163.3
+  target 10977 | src=route,eglink status=unbestätigt
+@s66 loop
+  goto 1449 -1213.07,-6329.27 r=0
+  goto 1449 -1213.07,-6329.27 r=60 via
+  goto 1449 -1246.37,-6403.27 r=60 via
+  goto 1449 -1309.27,-6474.8 r=60 via
+  goto 1449 -1364.77,-6556.2 r=60 via
+  goto 1449 -1449.87,-6526.6 r=60 via
+  goto 1449 -1483.17,-6632.67 r=60 via
+  goto 1449 -1398.07,-6647.47 r=60 via
+  goto 1449 -1287.07,-6736.27 r=60 via
+  goto 1449 -1242.67,-6862.07 r=60 via
+  goto 1449 -1190.87,-6719 r=60 via
+  goto 1449 -1250.07,-6575.93 r=60 via
+  goto 1449 -1235.27,-6472.33 r=60 via
+  goto 1449 -1083.57,-6487.13 r=60 via
+  goto 1449 -994.77,-6484.67 r=60 via
+  goto 1449 -1050.27,-6358.87 r=60 via
+  complete 4504.1
+  kill 6517 | src=route,eglink status=unbestätigt
+  kill 6527 | src=route,eglink status=unbestätigt
+  kill 6519 | src=route,eglink status=unbestätigt
+  kill 6518 | src=route,eglink status=unbestätigt
+@s67
+  when quest log 4507
+  goto 1449 -1322.22,-7939.51 r=40 via
+  goto 1449 -1307.05,-8002.16 r=30 via
+  goto 1449 -1138.7,-7994.27 r=30 via
+  goto 1449 -1072.84,-7964.17
+  danger 54 | src=eglink status=unbestätigt
+  use 11833
+  complete 4507.1
+  link "https://youtu.be/eaqyd9KEIQ4"
+@s68 until=s78
+  goto 1451 -530.97,-6502.59 r=70 via
+  goto 1449 -582.22,-6223.45 r=70 via
+  goto 1449 -396.85,-6280.18 r=70 via
+  goto 1451 -314.31,-6398.06
+  travel 1451
+@s69
+  when quest log 1124
+  goto 1451 -314.31,-6398.06
+  turnin 1124
+  accept 1125
+  target 13220 | src=route,eglink status=unbestätigt
+@s70 opt
+  when quest done 1124
+  goto 1451 -314.31,-6398.06
+  accept 1125
+  target 13220 | src=route,eglink status=unbestätigt
+@s71 until=s137
+  xp 60
+@s72
+  when phase 4
+  goto 1451 733.13,-6852.89
+  accept 8277
+  target 15189 | src=route,eglink status=unbestätigt
+@s73 solo << class=HUNTER or class=MAGE,WARLOCK
+  when phase 4
+  goto 1451 750.55,-6845.69
+  accept 8283
+@s74 group
+  when phase 4
+  when play group
+  goto 1451 750.55,-6845.69
+  accept 8283
+@s75 until=next
+  when phase 4
+  goto 1451 755.77,-6847.78
+  accept 8280
+  target 15191 | src=route,eglink status=unbestätigt
+@s76
+  when phase 4
+  goto 1451 809.77,-6824.78
+  accept 8284
+  target 15183 | src=route,eglink status=unbestätigt
+@s77
+  when phase 4
+  goto 1451 823.7,-6752.77
+  accept 8304
+  target 15181 | src=route,eglink status=unbestätigt
+@s78
+  when phase 4
+  goto 1451 845.64,-6835.93
+  accept 8318
+  target 15306 | src=route,eglink status=unbestätigt
+@s79 until=s91
+  when phase 4
+  complete 8280.1
+  kill 11740 | src=route,eglink status=unbestätigt
+@s80 until=s91
+  when phase 4
+  complete 8277.1
+  kill 11735 | src=route,eglink status=unbestätigt
+  complete 8277.2
+  kill 11738 | src=route,eglink status=unbestätigt
+@s81 until=s85
+  use 20461
+  collect 20461 1 for=8308
+  accept 8308
+@s82 until=next
+  unless rules hardcore
+  when quest done 1124
+  complete 1125.1
+  kill 12178 | src=route,eglink status=unbestätigt
+  complete 1125.2
+  kill 12179 | src=route,eglink status=unbestätigt
+@s83 until=next
+  when rules hardcore
+  when quest done 1124
+  complete 1125.1
+  kill 12178 | src=route,eglink status=unbestätigt
+  complete 1125.2
+  kill 12179 | src=route,eglink status=unbestätigt
+@s84
+  when quest log 5527
+  goto 1451 335.34,-7244.07
+  complete 5527.1
+@s85 loop
+  unless rules hardcore
+  when quest done 1124
+  goto 1451 391.77,-7087.27 r=0
+  goto 1451 391.77,-7087.27 r=50 via
+  goto 1451 315.13,-7087.27 r=50 via
+  goto 1451 322.1,-7156.96 r=50 via
+  goto 1451 356.93,-7249.88 r=50 via
+  goto 1451 356.93,-7319.56 r=50 via
+  goto 1451 447.5,-7254.52 r=50 via
+  goto 1451 426.6,-7184.83 r=50 via
+  complete 1125.1
+  kill 12178 | src=route,eglink status=unbestätigt
+  complete 1125.2
+  kill 12179 | src=route,eglink status=unbestätigt
+@s86 loop
+  when rules hardcore
+  when quest done 1124
+  goto 1451 391.77,-7087.27 r=0
+  goto 1451 391.77,-7087.27 r=50 via
+  goto 1451 315.13,-7087.27 r=50 via
+  goto 1451 322.1,-7156.96 r=50 via
+  goto 1451 356.93,-7249.88 r=50 via
+  goto 1451 356.93,-7319.56 r=50 via
+  goto 1451 447.5,-7254.52 r=50 via
+  goto 1451 426.6,-7184.83 r=50 via
+  complete 1125.1
+  kill 12178 | src=route,eglink status=unbestätigt
+  complete 1125.2
+  kill 12179 | src=route,eglink status=unbestätigt
+@s87
+  when quest done 1124
+  goto 1451 -314.31,-6398.06
+  turnin 1125
+  accept 1126
+  target 13220 | src=route,eglink status=unbestätigt
+@s88 until=s89
+  use 20461
+  collect 20461 1 for=8308
+  accept 8308
+@s89
+  when quest done 1124
+  goto 1451 439.84,-7179.03
+  complete 1126.1
+  kill 13136 | src=route,eglink status=unbestätigt
+  kill 13301 | src=route,eglink status=unbestätigt
+@s90
+  when quest done 1124
+  goto 1451 -314.31,-6398.06
+  turnin 1126
+  accept 6844
+  target 13220 | src=route,eglink status=unbestätigt
+@s91 loop
+  when phase 4
+  goto 1451 1858.25,-6448.47 r=0
+  goto 1451 1858.25,-6448.47 r=50 via
+  goto 1451 1837.35,-6318.39 r=50 via
+  goto 1451 1788.58,-6255.67 r=50 via
+  goto 1451 1781.62,-6176.69 r=50 via
+  goto 1451 1698.02,-6185.98 r=50 via
+  goto 1451 1610.93,-6267.28 r=50 via
+  goto 1451 1698.02,-6318.39 r=50 via
+  goto 1451 1788.58,-6469.38 r=50 via
+  complete 8284.1
+@s92 until=next
+  when phase 4
+  complete 8280.1
+  kill 11740 | src=route,eglink status=unbestätigt
+@s93 loop
+  when phase 4
+  goto 1451 740.1,-6339.29 r=0
+  goto 1451 740.1,-6339.29 r=70 via
+  goto 1451 635.6,-6264.96 r=70 via
+  goto 1451 503.23,-6274.25 r=70 via
+  goto 1451 356.93,-6343.94 r=70 via
+  goto 1451 398.73,-6460.08 r=70 via
+  goto 1451 336.03,-6515.83 r=70 via
+  goto 1451 280.3,-6613.4 r=70 via
+  goto 1451 182.77,-6701.67 r=70 via
+  goto 1451 426.6,-6669.15 r=70 via
+  goto 1451 572.9,-6720.25 r=70 via
+  goto 1451 691.33,-6608.75 r=70 via
+  goto 1451 628.63,-6464.73 r=70 via
+  complete 8277.1
+  kill 11735 | src=route,eglink status=unbestätigt
+  complete 8277.2
+  kill 11738 | src=route,eglink status=unbestätigt
+@s94 loop
+  when phase 4
+  goto 1451 336.03,-6515.83 r=0
+  goto 1451 740.1,-6339.29 r=70 via
+  goto 1451 635.6,-6264.96 r=70 via
+  goto 1451 503.23,-6274.25 r=70 via
+  goto 1451 356.93,-6343.94 r=70 via
+  goto 1451 398.73,-6460.08 r=70 via
+  goto 1451 336.03,-6515.83 r=70 via
+  goto 1451 280.3,-6613.4 r=70 via
+  goto 1451 182.77,-6701.67 r=70 via
+  goto 1451 426.6,-6669.15 r=70 via
+  goto 1451 572.9,-6720.25 r=70 via
+  goto 1451 691.33,-6608.75 r=70 via
+  goto 1451 628.63,-6464.73 r=70 via
+  complete 8280.1
+  kill 11740 | src=route,eglink status=unbestätigt
+@s95
+  when phase 4
+  goto 1451 806.28,-6824.78
+  turnin 8284
+  accept 8285
+  target 15183 | src=route,eglink status=unbestätigt
+@s96
+  when phase 4
+  goto 1451 755.77,-6847.78
+  turnin 8280
+  accept 8281
+  target 15191 | src=route,eglink status=unbestätigt
+@s97
+  when phase 4
+  goto 1451 733.13,-6852.89
+  turnin 8277
+  accept 8278
+  target 15189 | src=route,eglink status=unbestätigt
+@s98 until=s102
+  when phase 4
+  goto 1451 1168.2,-7197.15 r=0
+  complete 8281.1
+  kill 11741 | src=route,eglink status=unbestätigt
+@s99 until=s102
+  when phase 4
+  goto 1451 359.72,-7445 r=0
+  goto 1451 770.4,-7258.93 r=0
+  complete 8278.1
+  kill 11737 | src=route,eglink status=unbestätigt
+  complete 8278.2
+  kill 11736 | src=route,eglink status=unbestätigt
+  complete 8278.3
+  kill 11739 | src=route,eglink status=unbestätigt
+@s100
+  when phase 4
+  complete 8304.2
+  goto 1451 1099.93,-8012.95
+  complete 8304.1
+  goto 1451 1115.95,-8022.48
+  dialog
+@s101
+  when quest log 8308
+  goto 1451 1098.88,-8014.11
+  turnin 8308
+@s102
+  when phase 4
+  goto 1451 197.05,-7578.57
+  turnin 8285
+  accept 8279
+@s103 until=next
+  when phase 4
+  complete 8281.1
+  kill 11741 | src=route,eglink status=unbestätigt
+@s104 loop
+  when phase 4
+  goto 1451 370.87,-7426.42 r=0
+  goto 1451 370.87,-7426.42 r=70 via
+  goto 1451 552,-7333.5 r=70 via
+  goto 1451 767.97,-7305.63 r=70 via
+  goto 1451 872.47,-7226.65 r=70 via
+  goto 1451 1116.3,-7124.44 r=70 via
+  goto 1451 1332.27,-7105.85 r=70 via
+  goto 1451 1276.53,-6873.56 r=70 via
+  goto 1451 1367.1,-6762.06 r=70 via
+  goto 1451 1569.13,-6966.48 r=70 via
+  goto 1451 1388,-7096.56 r=70 via
+  goto 1451 1332.27,-7203.42 r=70 via
+  goto 1451 1332.27,-7361.38 r=70 via
+  goto 1451 1346.2,-7477.52 r=70 via
+  goto 1451 1165.07,-7458.94 r=70 via
+  goto 1451 1053.6,-7384.6 r=70 via
+  goto 1451 837.63,-7407.83 r=70 via
+  goto 1451 698.3,-7421.77 r=70 via
+  goto 1451 482.33,-7454.29 r=70 via
+  goto 1451 356.93,-7496.1 r=70 via
+  complete 8278.2
+  kill 11736 | src=route,eglink status=unbestätigt
+@s105 loop
+  when phase 4
+  goto 1451 370.87,-7426.42 r=0
+  goto 1451 370.87,-7426.42 r=70 via
+  goto 1451 552,-7333.5 r=70 via
+  goto 1451 767.97,-7305.63 r=70 via
+  goto 1451 872.47,-7226.65 r=70 via
+  goto 1451 1116.3,-7124.44 r=70 via
+  goto 1451 1332.27,-7105.85 r=70 via
+  goto 1451 1276.53,-6873.56 r=70 via
+  goto 1451 1367.1,-6762.06 r=70 via
+  goto 1451 1569.13,-6966.48 r=70 via
+  goto 1451 1388,-7096.56 r=70 via
+  goto 1451 1332.27,-7203.42 r=70 via
+  goto 1451 1332.27,-7361.38 r=70 via
+  goto 1451 1346.2,-7477.52 r=70 via
+  goto 1451 1165.07,-7458.94 r=70 via
+  goto 1451 1053.6,-7384.6 r=70 via
+  goto 1451 837.63,-7407.83 r=70 via
+  goto 1451 698.3,-7421.77 r=70 via
+  goto 1451 482.33,-7454.29 r=70 via
+  goto 1451 356.93,-7496.1 r=70 via
+  complete 8281.1
+  kill 11741 | src=route,eglink status=unbestätigt
+@s106 loop
+  when phase 4
+  goto 1451 1053.6,-7965.33 r=0
+  goto 1451 1053.6,-7965.33 r=70 via
+  goto 1451 1192.93,-7988.56 r=70 via
+  goto 1451 1206.87,-7891 r=70 via
+  goto 1451 1353.17,-7737.69 r=70 via
+  goto 1451 1422.83,-7839.9 r=70 via
+  goto 1451 1576.1,-7937.46 r=70 via
+  goto 1451 1680.6,-7863.13 r=70 via
+  goto 1451 1722.4,-7751.63 r=70 via
+  goto 1451 1576.1,-7733.04 r=70 via
+  goto 1451 1436.77,-7695.88 r=70 via
+  goto 1451 1332.27,-7616.9 r=70 via
+  goto 1451 1192.93,-7565.79 r=70 via
+  goto 1451 1039.67,-7547.21 r=70 via
+  goto 1451 907.3,-7575.08 r=70 via
+  goto 1451 997.87,-7714.46 r=70 via
+  goto 1451 956.07,-7821.31 r=70 via
+  goto 1451 956.07,-7946.75 r=70 via
+  complete 8278.1
+  kill 11737 | src=route,eglink status=unbestätigt
+  complete 8278.3
+  kill 11739 | src=route,eglink status=unbestätigt
+@s107
+  when phase 4
+  goto 1451 755.77,-6847.78
+  turnin 8281
+  target 15191 | src=route,eglink status=unbestätigt
+@s108
+  when phase 4
+  turnin 8278
+  target 15189 | src=route,eglink status=unbestätigt
+  goto 1451 733.13,-6852.89
+  accept 8282
+  target 15190 | src=route,eglink status=unbestätigt
+  goto 1451 739.4,-6852.66
+@s109
+  when phase 4
+  goto 1451 823.7,-6755.09
+  turnin 8304
+  target 15181 | src=route,eglink status=unbestätigt
+@s110 until=s113
+  when phase 4
+  collect 20404 10 for=8323.1
+  kill 11882 | src=route,eglink status=unbestätigt
+  kill 11880 | src=route,eglink status=unbestätigt
+  kill 11881 | src=route,eglink status=unbestätigt
+  kill 11883 | src=route,eglink status=unbestätigt
+  kill 15213 | src=route,eglink status=unbestätigt
+@s111
+  when phase 4
+  goto 1451 1114.21,-6939.07
+  complete 8279.3
+  scan 11804 | src=route,eglink status=unbestätigt
+@s112
+  when phase 4
+  goto 1451 1619.99,-6808.99
+  complete 8279.1
+@s113
+  when phase 4
+  goto 1451 1977.38,-7964.64
+  complete 8279.2
+@s114 loop
+  when phase 4
+  goto 1451 1203.03,-7036.63 r=0
+  goto 1451 1564.6,-6670.54 r=0
+  goto 1451 1824.46,-7958.6 r=0
+  goto 1451 1203.03,-7036.63 r=80 via
+  goto 1451 1564.6,-6670.54 r=80 via
+  goto 1451 1824.46,-7958.6 r=80 via
+  collect 20404 10 for=8323.1
+  kill 11882 | src=route,eglink status=unbestätigt
+  kill 11880 | src=route,eglink status=unbestätigt
+  kill 11881 | src=route,eglink status=unbestätigt
+  kill 11883 | src=route,eglink status=unbestätigt
+  kill 15213 | src=route,eglink status=unbestätigt
+@s115 until=next group
+  when phase 4
+  when play group
+  complete 8282.1
+@s116 group=3
+  when phase 4
+  when play group
+  goto 1451 970,-8100.06
+  complete 8283.1
+  kill 11737 | src=route,eglink status=unbestätigt
+@s117 group
+  when phase 4
+  when play group
+  goto 1451 987.42,-8081.48
+  complete 8282.1
+@s118 until=next solo << class=HUNTER or class=MAGE,WARLOCK
+  when phase 4
+  complete 8282.1
+@s119 solo << class=HUNTER or class=MAGE,WARLOCK
+  when phase 4
+  goto 1451 970,-8100.06
+  complete 8283.1
+  kill 11737 | src=route,eglink status=unbestätigt
+@s120 solo << class=HUNTER or class=MAGE,WARLOCK
+  when phase 4
+  goto 1451 987.42,-8081.48
+  complete 8282.1
+@s121 solo << class=WARRIOR or class=PALADIN or class=ROGUE or class=PRIEST or class=SHAMAN or class=DRUID
+  when phase 4
+  goto 1451 987.42,-8081.48
+  complete 8282.1
+@s122
+  when phase 4
+  goto 1451 196.7,-7579.73
+  turnin 8279
+  accept 8287
+  accept 8323
+  turnin 8323
+@s123
+  when phase 4
+  goto 1451 739.4,-6852.66
+  turnin 8282
+  target 15190 | src=route,eglink status=unbestätigt
+@s124 group
+  when phase 4
+  when play group
+  when quest complete 8283
+  goto 1451 767.97,-6738.83
+  turnin 8283
+  target 15182 | src=route,eglink status=unbestätigt
+@s125 solo << class=HUNTER or class=MAGE,WARLOCK
+  when phase 4
+  goto 1451 767.97,-6738.83
+  turnin 8283
+  target 15182 | src=route,eglink status=unbestätigt
+@s126
+  when phase 4
+  goto 1451 823.7,-6752.77
+  turnin 8287
+  target 15181 | src=route,eglink status=unbestätigt
+@s127 loop
+  when phase 4
+  goto 1451 1185.97,-7012.94 r=0
+  goto 1451 1185.97,-7012.94 r=50 via
+  goto 1451 1206.87,-6975.77 r=50 via
+  goto 1451 1185.97,-6947.9 r=50 via
+  goto 1451 1130.23,-6943.25 r=50 via
+  goto 1451 1095.4,-7017.58 r=50 via
+  goto 1451 1144.17,-7031.52 r=50 via
+  complete 8318.1
+  kill 11882 | src=route,eglink status=unbestätigt
+  kill 11880 | src=route,eglink status=unbestätigt
+  kill 11881 | src=route,eglink status=unbestätigt
+  kill 11883 | src=route,eglink status=unbestätigt
+  kill 15213 | src=route,eglink status=unbestätigt
+@s128
+  when phase 4
+  goto 1451 845.64,-6835.93
+  turnin 8318
+  target 15306 | src=route,eglink status=unbestätigt
+@s129 until=next
+  when realm hardcore
+  unless zone 1449
+  goto 1451 841.46,-6810.15
+  fly 79 | src=route,plan status=unbestätigt
+  target 15178 | src=route,eglink status=unbestätigt
+@s130
+  when realm hardcore
+  when quest complete 3962
+  goto 1449 -1119.01,-6166.42
+  turnin 3962
+  target 8737 | src=route,eglink status=unbestätigt
+@s131 until=next
+  unless rules hardcore
+  unless zone 1449
+  goto 1451 841.46,-6810.15
+  fly 79 | src=route,plan status=unbestätigt
+  target 15178 | src=route,eglink status=unbestätigt
+@s132
+  unless rules hardcore
+  when quest complete 3962
+  goto 1449 -1119.01,-6166.42
+  turnin 3962
+  target 8737 | src=route,eglink status=unbestätigt
+@s133 opt
+  abandon 3962
+@s134 until=s137
+  when zone 1451
+  goto 1451 841.46,-6810.15
+  fly 40 | src=route,plan status=unbestätigt
+  target 15178 | src=route,eglink status=unbestätigt
+@s135 until=s137
+  when zone 1449
+  goto 1449 -1140.18,-6110.23
+  fly 40 | src=route,plan status=unbestätigt
+  target 10583 | src=route,eglink status=unbestätigt
+@s136
+  goto 1446 -3776.39,-7105.5
+  turnin 4504
+  target 7876 | src=route,eglink status=unbestätigt
+@s137
+  goto 1446 -3729.47,-7115.16
+  turnin 4507
+  accept 4509
+  target 5594 | src=route,eglink status=unbestätigt
