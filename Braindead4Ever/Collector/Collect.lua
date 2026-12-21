@@ -94,6 +94,32 @@ local function Call(fn, ...)
 	end
 end
 
+-- XP buffs at a kill or turn-in (simulator calibration): food "Well Fed XP Boost" (kill XP +5 %) and the
+-- stacks of the sleeping bag's "Well-Rested" (+1 % per stack). One "buff" record whenever the state changes,
+-- so the XP of each kill can be read without guessing the bonus. Spell IDs from the client tables 1.60.1.
+C.BUFF_FOOD, C.BUFF_BAG = 1243969, 429959
+local lastBuff
+local function NoteBuffs()
+	local get = api.GetPlayerAuraBySpellID
+	if not get then
+		return
+	end
+	local food = Call(get, C.BUFF_FOOD)
+	local bag = Call(get, C.BUFF_BAG)
+	local stacks = 0
+	if type(bag) == "table" then
+		stacks = Num(bag.applications) or 1
+		if stacks < 1 then
+			stacks = 1
+		end
+	end
+	local state = (food and 1 or 0) .. ":" .. stacks
+	if state ~= lastBuff then
+		lastBuff = state
+		Rec("buff", nil, nil, nil, food and 1 or 0, stacks)
+	end
+end
+
 -- NPC name in the client language, once per NPC and session (Plan: NPC names come from the collectors).
 local function NoteNpc(k, id, name, map, x, y)
 	if k ~= "c" or not id or npcSeen[id] then
@@ -432,6 +458,7 @@ local function Start()
 		return
 	end
 	own:Open(Header())
+	lastBuff = nil
 	Here("zone")
 	Rec("group", nil, nil, nil, Num(GetNumGroupMembers()) or 0)
 	QueueScan()
@@ -469,6 +496,7 @@ local function Init()
 		GetNodeInfo = "C_Traits.GetNodeInfo",
 		GetForeverExperiencePreset = "C_GameRules.GetForeverExperiencePreset",
 		IsHardcoreActive = "C_GameRules.IsHardcoreActive",
+		GetPlayerAuraBySpellID = "C_UnitAuras.GetPlayerAuraBySpellID",
 	}) do
 		api[name] = M.Optional(path)
 	end
@@ -620,6 +648,7 @@ local events = {
 		if not ctx.at then
 			map, x, y = Pos()
 		end
+		NoteBuffs()
 		Rec("turnin", map, x, y, q, ctx.k, ctx.id, Num(UnitLevel("player")), Num(xp), Num(money))
 	end,
 	-- QUEST_REMOVED comes for turn-ins too. After 1 s the completion flag decides (chapter 06 §3).
@@ -865,15 +894,42 @@ local events = {
 	PLAYER_DEAD = function()
 		Here("death")
 	end,
-	-- Kills by the player (XP per kill comes from the xp records). Both GUIDs can be secret.
+	-- Kills by the player, the player's pet and party members (XP per kill comes from the xp records).
+	-- The last field says who struck the killing blow: none = the player, "p" = own pet, "g" = a party
+	-- member or a party member's pet. Kills by anyone else are not recorded. Both GUIDs can be secret.
 	PARTY_KILL = function(_, _, attackerGUID, targetGUID)
-		local me, attacker = Str((Call(UnitGUID, "player"))), Str(attackerGUID)
-		if not (me and attacker == me) then
+		local attacker = Str(attackerGUID)
+		if not attacker then
 			return
+		end
+		local who
+		if attacker ~= Str((Call(UnitGUID, "player"))) then
+			if attacker == Str((Call(UnitGUID, "pet"))) then
+				who = "p"
+			else
+				for i = 1, 4 do
+					local unit = "party" .. i
+					if
+						attacker == Str((Call(UnitGUID, unit)))
+						or attacker == Str((Call(UnitGUID, "partypet" .. i)))
+					then
+						who = "g"
+						break
+					end
+				end
+			end
+			if not who then
+				return
+			end
 		end
 		local kind, id = ParseGUID(targetGUID)
 		if kind and U.KIND[kind] == "c" and id then
-			Here("kill", id)
+			NoteBuffs()
+			if who then
+				Here("kill", id, who)
+			else
+				Here("kill", id) -- same record as before 1.0, no empty field
+			end
 		end
 	end,
 	GROUP_ROSTER_UPDATE = function()
@@ -936,14 +992,23 @@ function C.ShowExport(all)
 	end
 	ns.ShowCopy(L.EXPORT_TITLE, text, {
 		hint = more and L.EXPORT_MORE or nil,
+		prompt = L.COPY_PROMPT,
+		closeOnCopy = true,
 		onCopy = function()
 			own:Ack(ownLast)
+			print(more and L.EXPORT_COPIED_MORE or L.EXPORT_COPIED)
 		end,
 	})
 end
 
 ns.Commands.export = function(rest)
 	C.ShowExport(rest == "all")
+end
+
+-- /bdexport: the short way to the export window (owner 22.12.2026: "so kurz und einfach wie möglich").
+SLASH_BRAINDEADEXPORT1 = "/bdexport"
+SlashCmdList.BRAINDEADEXPORT = function(msg)
+	Guard.Call("slash", C.ShowExport, (msg or ""):lower():match("^%s*all%s*$") ~= nil)
 end
 
 M.Define("collector", {
@@ -989,6 +1054,7 @@ M.Define("collector", {
 			"C_Traits.GetNodeInfo",
 			"C_GameRules.GetForeverExperiencePreset",
 			"C_GameRules.IsHardcoreActive",
+			"C_UnitAuras.GetPlayerAuraBySpellID",
 		},
 		events = {
 			"QUEST_DETAIL",

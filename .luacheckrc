@@ -299,6 +299,7 @@ globals = {
 	"SLASH_BRAINDEADFOREVER1",
 	"SLASH_BRAINDEADFOREVER2",
 	"SLASH_BRAINDEADFOREVER3",
+	"SLASH_BRAINDEADEXPORT1",
 	"SlashCmdList",
 	-- key bindings (Bindings.xml, UI/Bindings.lua): the handler and the names on Blizzard's binding page
 	"BraindeadForeverBinding",

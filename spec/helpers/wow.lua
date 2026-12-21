@@ -266,6 +266,7 @@ local function NewWorld(flavor)
 			xp = 120,
 			xpMax = 400,
 			rested = nil,
+			auras = {}, -- spellID -> aura data (C_UnitAuras.GetPlayerAuraBySpellID), e.g. { applications = 3 }
 			map = 1429,
 			x = 0.4231,
 			y = 0.6512,
@@ -430,6 +431,11 @@ function M.reset(opts)
 	local RACES = { [1] = { "Human", "Mensch" }, [2] = { "Orc", "Orc" }, [3] = { "Dwarf", "Zwerg" } }
 	local CLASSES = { [1] = { "Warrior", "Krieger" }, [3] = { "Hunter", "Jäger" }, [8] = { "Mage", "Magier" } }
 	local lang = opts.locale == "deDE" and 2 or 1
+	_G.C_UnitAuras = {
+		GetPlayerAuraBySpellID = function(id)
+			return W.player.auras[id]
+		end,
+	}
 	_G.C_CreatureInfo = {
 		GetRaceInfo = function(id)
 			local r = RACES[id]
@@ -952,6 +958,7 @@ function M.reset(opts)
 	_G.SLASH_BRAINDEADFOREVER1 = nil
 	_G.SLASH_BRAINDEADFOREVER2 = nil
 	_G.SLASH_BRAINDEADFOREVER3 = nil
+	_G.SLASH_BRAINDEADEXPORT1 = nil
 	-- the key binding handler holds the last session's namespace (UI/Bindings.lua): a fresh client has none
 	_G.BraindeadForeverBinding = nil
 	_G.BraindeadForeverDB = opts.saved

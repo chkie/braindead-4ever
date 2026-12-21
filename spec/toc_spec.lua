@@ -17,6 +17,7 @@ local ALLOWED_NEW_GLOBALS = {
 	SLASH_BRAINDEADFOREVER1 = true,
 	SLASH_BRAINDEADFOREVER2 = true,
 	SLASH_BRAINDEADFOREVER3 = true,
+	SLASH_BRAINDEADEXPORT1 = true,
 	-- Interface (Welle 5): font copies of Blizzard objects (CreateFont needs a name).
 	BraindeadForeverFontHeader = true,
 	BraindeadForeverFontStep = true,

@@ -58,9 +58,14 @@ L.MSG_AFTER_COMBAT = "Braindead 4ever: nach dem Kampf erneut versuchen"
 
 L.COPY_STATUS = "%d Zeichen. Mit Strg+C kopieren."
 L.COPY_DONE = "Kopiert."
+L.COPY_COUNT = "%d Zeichen."
+L.COPY_PROMPT = "Zum Kopieren Strg+C drücken (Mac: Cmd+C)."
 
 L.EXPORT_TITLE = "Braindead 4ever: Daten teilen"
-L.EXPORT_MORE = "Weitere Daten warten: nach dem Einfügen /bd4 export erneut ausführen."
+L.EXPORT_MORE = "Weitere Daten warten: nach dem Einfügen /bdexport erneut eingeben."
+L.EXPORT_COPIED = "Braindead 4ever: kopiert. Jetzt in unserem Discord im Kanal #exports mit Strg+V einfügen."
+L.EXPORT_COPIED_MORE =
+	"Braindead 4ever: kopiert. Jetzt in unserem Discord im Kanal #exports mit Strg+V einfügen, danach /bdexport erneut eingeben für den Rest."
 L.EXPORT_NOTHING = "Braindead 4ever: noch keine neuen Daten zum Teilen"
 L.EXPORT_FAILED = "Braindead 4ever: Export fehlgeschlagen (%s)"
 L.EXPORT_OFF = "Braindead 4ever: der Datensammler läuft nicht, siehe /bd4 status"
