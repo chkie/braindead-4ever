@@ -279,7 +279,7 @@ Format 2 (2026-12-18) carries the Horde route for levels 1 to 60 of version 1: s
 | `until=next` | as `until=<id>`, with the next step of the module |
 | `until=end` | companion step that ends only with its own counted parts, at the latest with the module |
 | `after=<id>` | the step comes only after step `<id>` of the same module is done |
-| `loop` | the step's `goto` points form a round trip that repeats (a patrol, an area to clear) |
+| `loop` | the step's `goto` points form a round trip that repeats (a patrol, an area to clear); with a `target` or `scan` NPC, an `accept` or `turnin` and no `kill`, `collect`, `use` or `complete` the arrow walks it back and forth (docs/ROUTE-RUNTIME.md) |
 | `pin` | the step stays on top of the step window until its own parts are done |
 | `hidden` | the step is not shown; it runs in the background (detection only) |
 | `nocheck` | the player cannot check the step by hand |

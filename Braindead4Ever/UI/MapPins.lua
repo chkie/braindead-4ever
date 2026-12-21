@@ -343,7 +343,8 @@ end
 -- Waypoints on the minimap ----------------------------------------------------------------------------
 
 -- The waypoints still ahead of the current step: from the next one to the last (with the goal); a round trip
--- all of them, from the next one on. Empty for a step without waypoints.
+-- all of them, from the next one on; a patrol to its turn and back. Empty for a step without waypoints.
+-- Returns the list, the step key and the progress it was made for (with the direction on a patrol).
 function P.WayPoints()
 	local cur = C.Current()
 	local pts = cur and Nav.Points(cur)
@@ -352,7 +353,17 @@ function P.WayPoints()
 		return out, cur and cur.key, nil
 	end
 	local n, from = #pts, Nav.progress[cur.key] or 1
-	if pts.loop then
+	if pts.patrol then
+		local back = Nav.dir[cur.key] == -1
+		local a, b, step = from, back and 1 or n, back and -1 or 1
+		for i = a, b, step do
+			out[#out + 1] = pts[i]
+		end
+		for i = b - step, back and n or 1, -step do
+			out[#out + 1] = pts[i]
+		end
+		return out, cur.key, back and -from or from
+	elseif pts.loop then
 		for i = 0, n - 1 do
 			out[#out + 1] = pts[((from - 1 + i) % n) + 1]
 		end
@@ -438,7 +449,11 @@ end
 -- Places dots and line for the player's position now.
 function P.WayDraw()
 	local cur = C.Current()
-	if cur and (cur.key ~= wayKey or (Nav.progress[cur.key] or 1) ~= wayFrom) then
+	local from = cur and (Nav.progress[cur.key] or 1)
+	if cur and Nav.dir[cur.key] == -1 then
+		from = -from
+	end
+	if cur and (cur.key ~= wayKey or from ~= wayFrom) then
 		wayList, wayKey, wayFrom = P.WayPoints()
 	end
 	local dotsUsed, dashesUsed = 0, 0
