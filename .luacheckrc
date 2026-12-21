@@ -14,7 +14,9 @@ read_globals = {
 	-- WoW API used by the addon
 	-- namespaces list their used functions, so a misspelled field is W143
 	C_AddOns = { fields = { "GetAddOnMetadata" } },
-	C_ChatInfo = { fields = { "RegisterAddonMessagePrefix", "SendAddonMessage" } },
+	C_ChatInfo = { fields = { "RegisterAddonMessagePrefix", "SendAddonMessage", "SendChatMessage" } },
+	-- quiet mode (UI/Quiet.lua; Blizzard_ChatFrameBase forever, ChatFrameFilters.lua)
+	ChatFrameUtil = { fields = { "AddMessageEventFilter" } },
 	C_EncodingUtil = {
 		fields = { "CompressString", "DecodeBase64", "DecompressString", "DeserializeJSON", "EncodeBase64", "SerializeJSON" },
 	},
@@ -231,6 +233,8 @@ read_globals = {
 	"UnitRace",
 	"UnitXP",
 	"UnitXPMax",
+	"UnitIsDND",
+	"DeclineGroup",
 	-- loot, flight master, strings
 	"ERR_NEWTAXIPATH",
 	"GetLootSlotLink",
@@ -298,4 +302,5 @@ globals = {
 files["spec/**/*.lua"] = {
 	std = "+busted",
 	globals = { "_G", "C_EncodingUtil", "C_Map", "C_QuestLog", "C_GossipInfo", "C_Item", "Enum" }, -- tests swap single stand-ins
+	read_globals = { EventRegistry = { fields = { "RegisterCallback", "TriggerEvent" } } }, -- the stand-in fires callbacks
 }

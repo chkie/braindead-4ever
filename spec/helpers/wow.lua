@@ -89,6 +89,15 @@ local BASE_EVENTS = {
 	"CHAT_MSG_ADDON",
 	"CHAT_MSG_CHANNEL",
 	"CHAT_MSG_CHANNEL_NOTICE",
+	-- UI/Quiet.lua (Forever UI source, branch forever, Blizzard_APIDocumentationGenerated)
+	"CHAT_MSG_WHISPER",
+	"CHAT_MSG_BN_WHISPER",
+	"CHAT_MSG_GUILD",
+	"CHAT_MSG_OFFICER",
+	"CHAT_MSG_PARTY",
+	"CHAT_MSG_SAY",
+	"CHAT_MSG_SYSTEM",
+	"PARTY_INVITE_REQUEST",
 	"UPDATE_CHAT_WINDOWS",
 	"ADDON_RESTRICTION_STATE_CHANGED",
 	"ADDON_ACTION_BLOCKED",
@@ -290,7 +299,10 @@ local function NewWorld(flavor)
 		channels = {}, -- joined channel name -> number
 		refuse = {}, -- channel name -> notice kind sent on join
 		removedFromChat = {},
-		chatFilters = {},
+		chatFilters = {}, -- event -> { fn, ... } (ChatFrameUtil.AddMessageEventFilter)
+		dnd = false, -- the game's "do not disturb" status (UnitIsDND("player"))
+		declined = 0, -- DeclineGroup calls
+		bnSent = {}, -- Battle.net whispers { id, text }
 		cvars = { questTextContrast = "0", showInGameNavigation = "0" },
 		serverTime = 1793836800, -- 2026-11-05 00:00 UTC
 		ctrl = false,
@@ -796,6 +808,9 @@ function M.reset(opts)
 		SendChatMessage = function(msg, chatType, _, target)
 			local line = { msg = msg, chatType = chatType, target = target, at = M.clock, press = M.pressing == true }
 			W.chat[#W.chat + 1] = line
+			if chatType == "DND" and not W.dndRefused then -- /dnd: each call switches the status (SlashCommands.lua)
+				W.dnd = not W.dnd
+			end
 			if chatType == "CHANNEL" and not M.pressing then
 				M.fire("ADDON_ACTION_BLOCKED", "Braindead4Ever", "C_ChatInfo.SendChatMessage()")
 				return
@@ -853,7 +868,19 @@ function M.reset(opts)
 	}
 	_G.ChatFrameUtil = {
 		AddMessageEventFilter = function(event, fn)
-			W.chatFilters[event] = fn
+			W.chatFilters[event] = W.chatFilters[event] or {}
+			table.insert(W.chatFilters[event], fn)
+		end,
+	}
+	_G.UnitIsDND = function(who)
+		return who == "player" and W.dnd
+	end
+	_G.DeclineGroup = function()
+		W.declined = W.declined + 1
+	end
+	_G.C_BattleNet = {
+		SendWhisper = function(id, text)
+			W.bnSent[#W.bnSent + 1] = { id = id, text = text }
 		end,
 	}
 
@@ -952,6 +979,18 @@ function M.fire(event, ...)
 			handler(f, event, ...)
 		end
 	end
+end
+
+-- A chat message like the client: every frame that registered the event gets it, and the chat window shows
+-- it unless a message filter returns true (ChatFrameFilters.lua). Returns whether the line is shown.
+function M.chat(event, ...)
+	M.fire(event, ...)
+	for _, fn in ipairs(M.world.chatFilters[event] or {}) do
+		if fn(_G.ChatFrame1, event, ...) then
+			return false
+		end
+	end
+	return true
 end
 
 -- A key press the client hands to every keyboard frame that lets it pass (OnKeyDown), or with
@@ -1067,6 +1106,7 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/UI/MapPins.lua",
 		"Braindead4Ever/UI/QuestWatch.lua",
 		"Braindead4Ever/UI/Auto.lua",
+		"Braindead4Ever/UI/Quiet.lua",
 		"Braindead4Ever/UI/Minimap.lua",
 		"Braindead4Ever/UI/Settings.lua",
 		"Braindead4Ever/UI/Bindings.lua",

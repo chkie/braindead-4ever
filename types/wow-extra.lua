@@ -226,3 +226,11 @@ C_SkillInfo = {}
 ---@param ID number
 ---@return SkillLineAttributes?
 function C_SkillInfo.GetSkillLineInfoByID(ID) end
+
+---Chat message filters (Blizzard_ChatFrameBase/Shared/ChatFrameFilters.lua, forever). A filter that returns
+---true hides the message in that chat frame.
+ChatFrameUtil = {}
+
+---@param event string
+---@param filter fun(chatFrame: table, event: string, ...: any): boolean?, ...
+function ChatFrameUtil.AddMessageEventFilter(event, filter) end

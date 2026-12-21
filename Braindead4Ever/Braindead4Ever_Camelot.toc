@@ -51,6 +51,7 @@ UI\TomTom.lua
 UI\MapPins.lua
 UI\QuestWatch.lua
 UI\Auto.lua
+UI\Quiet.lua
 UI\Minimap.lua
 UI\Settings.lua
 UI\Bindings.lua
