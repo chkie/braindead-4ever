@@ -23,6 +23,7 @@
   turnin 900005 nowait
   turnin any 900006,900007
   collect 17031 1 for=900003.1
+  danger 14
   when quest done all:900008,900009
   when quest complete 900010
   when quest open 900011,900012 << class=MAGE

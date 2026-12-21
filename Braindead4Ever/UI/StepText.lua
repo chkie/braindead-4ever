@@ -75,6 +75,7 @@ local SRC_AT = {
 	[V.REP] = 4,
 	[V.JUMP] = 3,
 	[V.CHOOSE] = 3,
+	[V.DANGER] = 3,
 }
 ST.SRC_AT = SRC_AT
 -- Order in texts. The game data projects show as one "open game data": the interface names no other addon

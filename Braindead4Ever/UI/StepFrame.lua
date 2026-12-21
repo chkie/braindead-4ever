@@ -290,6 +290,9 @@ local function Build()
 			ns.Menu.Open(W)
 		end
 	end)
+	-- hostile creatures near the waypoints well above the character (docs/ROUTE-RUNTIME.md §Format 2, danger)
+	W.danger = FS(W, "small")
+	W.danger:SetTextColor(T.RGB(RED_FONT_COLOR))
 	W.reach = FS(W, "small")
 	W.reach:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 	-- the legacy talent to buy next while points are free (UI/Legacy.lua)
@@ -753,6 +756,11 @@ function SF.Layout()
 		W.rule:Hide()
 		W.xpHit:Hide()
 	end
+	if W.danger:IsShown() and not mini then
+		W.danger:SetWidth(lwidth)
+		Place(W.danger, lx, y + 4)
+		y = y + 4 + Height(W.danger)
+	end
 	if W.reach:IsShown() and not mini then
 		W.reach:SetWidth(lwidth)
 		Place(W.reach, lx, y + 4)
@@ -771,6 +779,7 @@ function SF.Layout()
 	-- mini view hides details, next steps, XP and the route note (design v2 "Mini-Modus")
 	W.detail:SetAlpha(mini and 0 or 1)
 	W.xp:SetAlpha(mini and 0 or 1)
+	W.danger:SetAlpha(mini and 0 or 1)
 	W.reach:SetAlpha(mini and 0 or 1)
 	W.legacy:SetAlpha(mini and 0 or 1)
 	for _, row in ipairs(W.next) do
@@ -1203,10 +1212,36 @@ function SF.Render(info, mode)
 	RenderNext(mode ~= "done" and info or nil)
 	local b = info and view.balance
 	SetLine(W.xp, info and ST.XP(b) or nil)
+	SetLine(W.danger, mode ~= "done" and info and SF.DangerLine(info) or nil)
 	SetLine(W.reach, info and ST.Reach(b) or nil)
 	SetLine(W.legacy, info and SF.LegacyLine() or nil)
 	SetLine(W.status, StatusMessage())
 	SF.Layout()
+end
+
+-- Levels above the character from which the step window warns: where Blizzard shows a creature in red
+-- (DifficultyUtil.GetRelativeDifficultyColor, "impossible"); the line is red as well.
+SF.DANGER_FROM = 5
+
+-- Parts of a step that lead to the creatures instead of past them: their waypoints are laid for the task.
+local TASK
+-- The warning of a step whose waypoints pass hostile creatures 5 or more levels above the character, or nil.
+-- A walk promises that the arrow leads past them; a step with a task only names the level.
+function SF.DangerLine(info)
+	local V = ns.Routes.VERB
+	TASK = TASK or { [V.COMPLETE] = true, [V.KILL] = true, [V.COLLECT] = true, [V.USE] = true }
+	local top, task
+	for _, el in ipairs(info.step or {}) do
+		if el[1] == V.DANGER and (el[2] or 0) > (top or 0) then
+			top = el[2]
+		end
+		task = task or TASK[el[1]]
+	end
+	local own = top and ((UnitEffectiveLevel and UnitEffectiveLevel("player")) or UnitLevel("player"))
+	if not (own and top - own >= SF.DANGER_FROM) then
+		return nil
+	end
+	return (task and L.DANGER_TASK or L.DANGER):format(top)
 end
 
 -- The legacy talent to buy next (UI/Legacy.lua), or nil.

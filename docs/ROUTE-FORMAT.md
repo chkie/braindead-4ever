@@ -373,6 +373,7 @@ Format 2 extends some elements of format 1 and adds new ones. The column "counte
 | `hint <key>` | a hint text from the text table, in the player's language | no |
 | `link "<url>"` | a link the player can copy | no |
 | `jump <id>`, `jump <module>/<id>` | when the step becomes current and its conditions hold, the route goes on at step `<id>`, a later step; the steps between count as passed. Inside the module a step with `when picked` may jump back: the steps from `<id>` on are open again and answers given there are cleared | no |
+| `danger <level>` | the highest level of the hostile creatures near the step's waypoints; the step window warns when it lies 5 or more above the character | no |
 | `choose <key> ...` | the step window offers 1 to 9 answers, one text key of the text table each; the answer is remembered and the step is done, also without an answer when its other counted parts are done | yes |
 
 NPC, item, spell, flight point and area values are game IDs; names come from the client at runtime.
@@ -567,6 +568,7 @@ New elements continue the codes of format 1; extended elements keep their code a
 | rep | 35 | `{ 35, factionID, standing, sources, status }` |
 | jump | 36 | `{ 36, "id", sources, status }`; `"<module>/<id>"` for a step of another module |
 | choose | 37 | `{ 37, { "key", ... }, sources, status }` |
+| danger | 38 | `{ 38, level, sources, status }` |
 
 `sources` gets the bit 32 for `route`.
 

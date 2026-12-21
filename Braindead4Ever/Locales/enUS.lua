@@ -177,6 +177,8 @@ L.XP_TOGO = "%s %s to go"
 L.XP_STEP = "this step +%s %s"
 L.REACH = "The route falls short of %s. About %s XP missing, roughly %s level %s enemies."
 L.REACH_NEXT = "The route falls short of the next zone. About %s XP missing, roughly %s level %s enemies."
+L.DANGER = "Enemies up to level %d roam here. Follow the arrow, it leads you past them."
+L.DANGER_TASK = "Enemies up to level %d roam here."
 L.LEGACY_NEXT = "Buy %s in the Legacy window (free points: %d)"
 -- Tooltip of the XP line (Welle 5b): planned level here against the character's, quests skipped earlier
 L.TT_XP_TITLE = "Level"

@@ -87,7 +87,7 @@ def _element(el):
 # Compiled form 2 (docs/ROUTE-FORMAT.md §Compiled form 2): new elements continue the codes of format 1.
 VERB_CODE2 = dict(VERB_CODE, learn=13, use=14, cast=15, vendor=16, destroy=17, abandon=18, bank=19, equip=20,
                   stable=21, deathskip=22, dialog=23, target=24, kill=25, scan=26, line=27, pin=28, timer=29,
-                  hint=30, link=31, area=32, fly=33, skill=34, rep=35, jump=36, choose=37)
+                  hint=30, link=31, area=32, fly=33, skill=34, rep=35, jump=36, choose=37, danger=38)
 COND_CODE = {"level": 5, "zone": 6, "area": 7, "item": 8, "gear": 9, "money": 10, "cooldown": 11, "aura": 12,
              "home": 13, "skill": 14, "rep": 15, "dungeon": 16, "rules": 17, "realm": 18, "play": 19, "phase": 20,
              "spell": 21, "picked": 22, "flight": 23}
@@ -168,6 +168,8 @@ def _element2(el):
         vals += [a["faction"], STANDING_CODE[a["standing"]]]
     elif v == "jump":
         vals.append(_lua_str(a["to"]))
+    elif v == "danger":
+        vals.append(a["level"])
     elif v == "choose":
         vals.append("{ %s }" % ", ".join(_lua_str(k) for k in a["keys"].split()))
     vals += [_src_mask(el.src), STATUS_CODE[el.status]]

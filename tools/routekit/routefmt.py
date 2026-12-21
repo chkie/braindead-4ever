@@ -80,6 +80,9 @@ VERBS2 = {
     "hint": [r"(?P<key>[a-z0-9]+(?:-[a-z0-9]+)*)"],
     "link": [r'"(?P<url>[^"\s]+)"'],
     "jump": [r"(?P<to>(?:[A-Za-z0-9-]+/)?[a-z0-9]+)"],
+    # the highest level of the hostile creatures near the step's waypoints: the step window warns when it lies
+    # 5 or more above the character
+    "danger": [r"(?P<level>[1-9]\d?)"],
     # answers in the step window, one text key each (1 to 9): the step is done with an answer, or when its other
     # counted parts are done
     "choose": [r"(?P<keys>[a-z0-9]+(?:-[a-z0-9]+)*(?:\s+[a-z0-9]+(?:-[a-z0-9]+)*){0,8})"],

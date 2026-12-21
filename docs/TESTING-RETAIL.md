@@ -112,6 +112,7 @@ The route uses Forever quest IDs; the old Elwynn quests have the same IDs in Ret
 14. Legacy points (Forever, a character with free legacy points): a gold line under the XP line names the talent to buy next. Buy it in Blizzard's legacy window: the line follows at once and is gone when no point is free. With 6 or more points: note how many ranks of Well Rested it takes until Talented can be bought.
 15. Waypoints on the minimap (Forever, route in format 2, a step with waypoints): gold dots on the minimap with a dashed line from the character, the next dot larger. Walk to it: it goes and the next one grows. Turn on "Rotate minimap" in Blizzard's settings: dots and line turn with the map. Note whether the line looks right at the round edge and on a square minimap of another addon.
 16. Patrol (Forever, route in format 2, a step at a quest giver who walks a path, e.g. in the Barrens): the arrow leads along the path. At its end it turns and leads back, at the start it turns again. The minimap shows the way to the turn and back. Note whether the arrow turns where the NPC turns.
+17. Danger line (Forever, route in format 2, a character 5 or more levels below the enemies along a step with waypoints): a red line under the step names the highest enemy level. Follow the arrow and note whether it leads past the enemies. At a level 4 or fewer below the line is gone.
 
 ## 5. Situations per screenshot
 

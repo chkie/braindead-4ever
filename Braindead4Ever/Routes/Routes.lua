@@ -69,6 +69,7 @@ R.VERB = {
 	REP = 35,
 	JUMP = 36,
 	CHOOSE = 37,
+	DANGER = 38,
 }
 -- Bits of the sources field.
 R.SOURCE = { polestar = 1, att = 2, eglink = 4, own = 8, plan = 16, route = 32 }

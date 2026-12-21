@@ -345,5 +345,20 @@ class DungeonPart(LevelPoints):
     test_parse = test_compile_appends_points = test_points_need_a_level = None
 
 
+class Danger(unittest.TestCase):
+    """"danger <level>": the highest level of the hostile creatures near the step's waypoints."""
+
+    def test_parse_and_compile(self):
+        mod = routefmt.parse(HEAD2 + "@a1\n  goto 1413 -100,-2000 via\n  goto 1413 -120,-2050\n  danger 30\n")
+        self.assertEqual([], mod.errors)
+        el = mod.steps[0].elements[2]
+        self.assertEqual(("danger", 30), (el.verb, el.args["level"]))
+        self.assertEqual("{ 38, 30, 32, 0 }", compiler._element2(el))
+
+    def test_bad_level(self):
+        for bad in ("", "0", "x", "100"):
+            self.assertTrue(msgs(HEAD2 + "@a1\n  goto 1413 -100,-2000 via\n  danger %s\n" % bad), bad)
+
+
 if __name__ == "__main__":
     unittest.main()
