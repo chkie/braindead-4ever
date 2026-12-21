@@ -142,6 +142,10 @@ ZONES = {
 # C_Map.GetWorldPosFromMapPos(uiMapID, CreateVector2D(0, 0)) and (1, 1).
 CHANGED_FRAMES = {1412, 1423, 1433, 1453}
 
+# Maps inside an instance that zone conditions of the route name (Scarlet Monastery): known to the game, without a
+# frame in the facts, so nothing is drawn on them.
+INSTANCE_MAPS = {304, 305}
+
 # Continents and other maps that are not a zone for routing purposes (Polestar ui_map, 947 Azeroth).
 NOT_ZONES = {947, 1414, 1415, 1463, 1464}
 

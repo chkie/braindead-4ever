@@ -1,0 +1,133 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d06-1337
+#kind    core
+#faction Horde
+#mode    speed
+#levels  45-46
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s20 until=s22
+  when dungeon 1337
+  unless cooldown item 6948 >0
+  unless zone 1454
+  when home 1637
+  hs
+  use 6948
+@s21 until=s22
+  when dungeon 1337
+  travel 1454
+@s22
+  when dungeon 1337
+  goto 1454 -4516.27,1932.17
+  accept 2283
+  turnin 2283
+  accept 2284
+  target 6986 | src=route,eglink status=unbestätigt
+@s24
+  when dungeon 1337
+  goto 1415 -2254.67,-7434.69 r=15
+@s26
+  when dungeon 1337
+  when quest log 2284
+  turnin 2284
+  accept 2318
+  target 6912 | src=route,eglink status=unbestätigt
+@s27 opt
+  when dungeon 1337
+  when quest done 2284
+  accept 2318
+  target 6912 | src=route,eglink status=unbestätigt
+@s28 until=s31
+  when dungeon 1337
+  area 340
+@s29
+  when dungeon 1337
+  when quest log 2318
+  goto 1418 -2139.36,-6653.25
+  turnin 2318
+  target 6868 | src=route,eglink status=unbestätigt
+@s30
+  when dungeon 1337
+  when quest done 2318
+  goto 1418 -2139.36,-6653.25
+  accept 2338
+  turnin 2338
+  timer 63
+  target 6868 | src=route,eglink status=unbestätigt
+@s31
+  when dungeon 1337
+  when quest done 2338
+  goto 1418 -2139.36,-6653.25
+  accept 2339
+  target 6868 | src=route,eglink status=unbestätigt
+@s32
+  when dungeon 1337
+  goto 1415 -2254.67,-7434.69 r=15
+@s34
+  when dungeon 1337
+  when quest log 2339
+  complete 2339.3
+  kill 6908 | src=route,eglink status=unbestätigt
+  complete 2339.2
+  kill 4854 | src=route,eglink status=unbestätigt
+  complete 2339.1
+  kill 7291 | src=route,eglink status=unbestätigt
+@s35
+  when dungeon 1337
+  when quest log 2339
+  complete 2339.4
+  kill 2748 | src=route,eglink status=unbestätigt
+@s39 until=s44
+  when dungeon 1337
+  travel 1418
+@s43
+  when dungeon 1337
+  when quest complete 2339
+  goto 1418 -2139.36,-6653.25
+  turnin 2339
+  accept 2340
+  target 6868 | src=route,eglink status=unbestätigt
+@s44 opt
+  when dungeon 1337
+  when quest done 2339
+  goto 1418 -2139.36,-6653.25
+  accept 2340
+  target 6868 | src=route,eglink status=unbestätigt
+@s45 until=s49
+  when dungeon 1337
+  unless cooldown item 6948 >0
+  unless zone 1454
+  when home 1637
+  hs
+  use 6948
+@s46 until=s49
+  when dungeon 1337
+  travel 1454
+@s48
+  when dungeon 1337
+  when quest complete 2340
+  goto 1454 -4516.27,1932.17
+  turnin 2340
+  accept 2341
+  target 6986 | src=route,eglink status=unbestätigt
+@s49 opt
+  when dungeon 1337
+  when quest done 2340
+  goto 1454 -4516.27,1932.17
+  accept 2341
+  target 6986 | src=route,eglink status=unbestätigt
+@s66 until=next
+  when dungeon 1337
+  area 340
+@s67
+  when dungeon 1337
+  when quest log 2341
+  goto 1418 -2139.36,-6653.25
+  turnin 2341
+  target 6868 | src=route,eglink status=unbestätigt
