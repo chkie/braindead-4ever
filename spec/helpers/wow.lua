@@ -1107,6 +1107,7 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/UI/QuestWatch.lua",
 		"Braindead4Ever/UI/Auto.lua",
 		"Braindead4Ever/UI/Quiet.lua",
+		"Braindead4Ever/UI/Intro.lua",
 		"Braindead4Ever/UI/Minimap.lua",
 		"Braindead4Ever/UI/Settings.lua",
 		"Braindead4Ever/UI/Bindings.lua",
