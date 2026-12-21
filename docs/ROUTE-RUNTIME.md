@@ -221,6 +221,13 @@ costs the sum of its legs (docs/ROUTE-FORMAT.md §Service NPCs and flights).
 - **Frequent Flier** (legacy tree `LEGACY_TREE_ADVENTURE_ID`, node 110300, rank at least 1): divided by 1.2 (the
   flight mount flies 20 % faster, spell 1225490).
 - Without a start or a way the text stays as before.
+- **Countdown during a flight:** no event names the flight point chosen on the map; a secure post-hook on
+  `TakeTaxiNode` reads it with its name from `C_TaxiMap.GetAllTaxiNodes` and the seconds of the way the game flies
+  there (as above, Frequent Flier included). The flight starts when `UnitOnTaxi` holds 1 second after
+  `PLAYER_CONTROL_LOST` and the choice lies at most 10 seconds back; it ends with `PLAYER_CONTROL_GAINED`. Meanwhile
+  a line above the status line, also in the mini view, reads "Flight to Sun Rock, Stonetalon Mountains: 2:13 left",
+  "…: landing any moment" at 0, without seconds only "Flight to …" (`SF.FlightLine`, every 0.5 seconds). The clock
+  runs from the choice, as the recorded flight times do. After a reload in the air there is no line.
 
 ## Legacy points
 

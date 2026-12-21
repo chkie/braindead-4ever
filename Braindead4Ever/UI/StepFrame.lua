@@ -298,6 +298,9 @@ local function Build()
 	-- the legacy talent to buy next while points are free (UI/Legacy.lua)
 	W.legacy = FS(W, "small")
 	W.legacy:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
+	-- during a flight: where to and the time left (Routes/FlightTime.lua), also in the mini view
+	W.flight = FS(W, "small")
+	W.flight:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 	W.status = FS(W, "status")
 	W.status:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 
@@ -771,6 +774,11 @@ function SF.Layout()
 		Place(W.legacy, lx, y + 4)
 		y = y + 4 + Height(W.legacy)
 	end
+	if W.flight:IsShown() then
+		W.flight:SetWidth(lwidth)
+		Place(W.flight, lx, y + 6)
+		y = y + 6 + Height(W.flight)
+	end
 	if W.status:IsShown() then
 		W.status:SetWidth(lwidth)
 		Place(W.status, lx, y + 10)
@@ -1215,8 +1223,28 @@ function SF.Render(info, mode)
 	SetLine(W.danger, mode ~= "done" and info and SF.DangerLine(info) or nil)
 	SetLine(W.reach, info and ST.Reach(b) or nil)
 	SetLine(W.legacy, info and SF.LegacyLine() or nil)
+	view.flight = SF.FlightLine()
+	SetLine(W.flight, view.flight)
 	SetLine(W.status, StatusMessage())
 	SF.Layout()
+end
+
+-- During a flight: where to and the time left as m:ss ("landing any moment" at 0), or only where to without a
+-- value; nil on the ground.
+function SF.FlightLine()
+	local f = ns.FlightTime and ns.FlightTime.Flying()
+	if not f then
+		return nil
+	end
+	local head = f.name and L.FLIGHT_TO:format(f.name) or L.FLIGHT
+	if not f.left then
+		return head
+	end
+	local s = math.ceil(f.left)
+	if s <= 0 then
+		return head .. ": " .. L.FLIGHT_LANDING
+	end
+	return head .. ": " .. L.FLIGHT_LEFT:format(("%d:%02d"):format(math.floor(s / 60), s % 60))
 end
 
 -- Levels above the character from which the step window warns: where Blizzard shows a creature in red
@@ -1542,6 +1570,14 @@ function SF.Tick(elapsed)
 		return
 	end
 	acc = 0
+	if view.flight then
+		local line = SF.FlightLine()
+		if line ~= view.flight then
+			view.flight = line
+			SetLine(W.flight, line)
+			SF.Layout()
+		end
+	end
 	if view.mode ~= "done" and view.info and Nav.Follow(view.info) then
 		SF.Retarget() -- a waypoint passed: the arrow and the map go on to the next point
 	end

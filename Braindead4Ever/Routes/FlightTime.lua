@@ -27,7 +27,10 @@ of the Ace3 libraries used as well as that of the covered work.
 -- model value) from the flight point the step starts at (Route.FlightOrigin). With the map open: the way the
 -- game flies, read like Blizzard_FlightMap does (GetNumRoutes, TaxiGetNodeSlot); it depends on the flight
 -- points the character knows. A leg without seconds costs the straight distance times secondsPerYard. With the
--- legacy talent Frequent Flier the flight mount is 20 % faster (spell 1225490, effect 2).
+-- legacy talent Frequent Flier the flight mount is 20 % faster (spell 1225490, effect 2). During a flight the
+-- step window counts down to the landing: no event names the chosen flight point, a secure post-hook on
+-- TakeTaxiNode does (as Collector/Collect.lua); the flight runs from PLAYER_CONTROL_LOST with UnitOnTaxi to
+-- PLAYER_CONTROL_GAINED.
 local _, ns = ...
 local M, U = ns.Modules, ns.Util
 local Num = U.Num
@@ -36,11 +39,15 @@ local FT = {
 	FREQUENT_FLIER_NODE = 110300, -- node of the adventure tree (LegacyConsts.LEGACY_TREE_ADVENTURE_ID)
 	FREQUENT_FLIER_SPEED = 1.2,
 	MAX_LEGS = 12, -- legs of one trip read from the map at most (chosen value)
+	TAXI_DELAY = 1, -- UnitOnTaxi after PLAYER_CONTROL_LOST (as Collector/Collect.lua)
+	CHOICE_AGE = 10, -- seconds from the choice on the map to the take-off at most (chosen value)
 }
 ns.FlightTime = FT
 
 local ways = {} -- "from>to" -> seconds of the quickest way over the facts, false without one
 local fromMap = {} -- destination node -> { from = node, seconds } of the last map the player opened
+local chosen -- { name, seconds, at } of the flight point chosen last (TakeTaxiNode)
+local flying -- the chosen flight while the character is on it
 
 local function Facts()
 	return ns.FlightFacts or {}
@@ -127,18 +134,19 @@ function FT.Factor()
 	return rank > 0 and 1 / FT.FREQUENT_FLIER_SPEED or 1
 end
 
--- The open flight map: per flight point of the route the way the game flies there and its seconds.
-function FT.MapOpened()
+-- The open flight map: slot -> node, the node the character stands at, reachable node -> slot, slot -> name.
+local function ReadMap()
 	local FP = Enum and Enum.FlightPathState
 	local mapID = Num(GetTaxiMapID())
+	local slots, here, reach, names = {}, nil, {}, {}
 	if not (FP and mapID) then
-		return
+		return slots, here, reach, names
 	end
-	local slots, here, reach = {}, nil, {}
 	for _, n in ipairs(C_TaxiMap.GetAllTaxiNodes(mapID) or {}) do
 		local node, slot = Num(n.nodeID), Num(n.slotIndex)
 		if node and slot then
 			slots[slot] = node
+			names[slot] = type(n.name) == "string" and n.name or nil
 			if Num(n.state) == FP.Current then
 				here = node
 			elseif Num(n.state) == FP.Reachable then
@@ -146,23 +154,35 @@ function FT.MapOpened()
 			end
 		end
 	end
+	return slots, here, reach, names
+end
+
+-- Seconds of the way the game flies to `slot` (Blizzard_FlightMap: GetNumRoutes, TaxiGetNodeSlot), or nil.
+local function MapSeconds(slot, slots, here, node)
+	local legs = Num(GetNumRoutes(slot))
+	if not (legs and legs >= 1 and legs <= FT.MAX_LEGS) then
+		return nil
+	end
+	local path = { slots[Num(TaxiGetNodeSlot(slot, 1, true))] }
+	for leg = 1, legs do
+		path[#path + 1] = slots[Num(TaxiGetNodeSlot(slot, leg, false))]
+	end
+	return #path == legs + 1 and path[1] == here and path[#path] == node and FT.Trip(path) or nil
+end
+
+-- The open flight map: per flight point of the route the way the game flies there and its seconds.
+function FT.MapOpened()
+	local slots, here, reach = ReadMap()
 	if not here then
 		return
 	end
 	local changed = false
 	for _, node in ipairs(ns.Route and ns.Route.Flights() or {}) do
 		local slot = reach[node]
-		local legs = slot and Num(GetNumRoutes(slot))
-		if legs and legs >= 1 and legs <= FT.MAX_LEGS then
-			local path = { slots[Num(TaxiGetNodeSlot(slot, 1, true))] }
-			for leg = 1, legs do
-				path[#path + 1] = slots[Num(TaxiGetNodeSlot(slot, leg, false))]
-			end
-			local s = #path == legs + 1 and path[1] == here and path[#path] == node and FT.Trip(path)
-			if s then
-				fromMap[node] = { from = here, seconds = s }
-				changed = true
-			end
+		local s = slot and MapSeconds(slot, slots, here, node)
+		if s then
+			fromMap[node] = { from = here, seconds = s }
+			changed = true
 		end
 	end
 	if changed and ns.StepFrame and ns.StepFrame.Refresh then
@@ -186,8 +206,45 @@ function FT.Seconds(key, node)
 	return s and s * FT.Factor() or nil
 end
 
+-- TakeTaxiNode(slot): the flight point chosen on the map, its name and the seconds of the way there.
+function FT.Chosen(slot)
+	local s = Num(slot)
+	local slots, here, _, names = ReadMap()
+	local node = s and slots[s]
+	if not (node and here and node ~= here) then
+		chosen = nil
+		return
+	end
+	local secs = MapSeconds(s, slots, here, node)
+	chosen = { name = names[s], seconds = secs and secs * FT.Factor() or nil, at = GetTime() }
+end
+
+-- The flight the character is on: { name, left } (left in seconds, at least 0, nil without a value), or nil.
+function FT.Flying()
+	if not (flying and M.IsActive("flighttime")) then
+		return nil
+	end
+	local left = flying.seconds and math.max(0, flying.seconds - (GetTime() - flying.at))
+	return { name = flying.name, left = left }
+end
+
+local function Refresh()
+	if ns.StepFrame and ns.StepFrame.Refresh then
+		ns.StepFrame.Refresh(true)
+	end
+end
+
+local hooked = false
+local function Hook()
+	if hooked or not (hooksecurefunc and M.Optional("TakeTaxiNode") and M.Optional("GetNumRoutes")) then
+		return
+	end
+	hooksecurefunc("TakeTaxiNode", ns.Guard.Wrap("flighttime", FT.Chosen))
+	hooked = true
+end
+
 function FT.Reset()
-	ways, fromMap = {}, {}
+	ways, fromMap, chosen, flying = {}, {}, nil, nil
 end
 
 M.Define("flighttime", {
@@ -200,10 +257,34 @@ M.Define("flighttime", {
 			"TaxiGetNodeSlot",
 			"C_Traits.GetConfigIDByTreeID",
 			"C_Traits.GetNodeInfo",
+			"TakeTaxiNode",
+			"UnitOnTaxi",
 		},
-		events = { "TAXIMAP_OPENED" },
+		events = { "TAXIMAP_OPENED", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED" },
 	},
+	init = Hook,
 	events = {
+		PLAYER_CONTROL_LOST = function()
+			if not M.Optional("UnitOnTaxi") then
+				return
+			end
+			C_Timer.After(
+				FT.TAXI_DELAY,
+				ns.Guard.Wrap("flighttime", function()
+					local c = chosen
+					if UnitOnTaxi("player") and c and GetTime() - c.at <= FT.CHOICE_AGE + FT.TAXI_DELAY then
+						flying, chosen = c, nil
+						Refresh()
+					end
+				end)
+			)
+		end,
+		PLAYER_CONTROL_GAINED = function()
+			if flying then
+				flying = nil
+				Refresh()
+			end
+		end,
 		TAXIMAP_OPENED = function()
 			if
 				M.Optional("GetTaxiMapID")

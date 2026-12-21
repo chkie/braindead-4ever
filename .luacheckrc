@@ -230,6 +230,7 @@ read_globals = {
 	"UnitGUID",
 	"UnitLevel",
 	"UnitEffectiveLevel",
+	"UnitOnTaxi",
 	"UnitName",
 	"UnitRace",
 	"UnitXP",
