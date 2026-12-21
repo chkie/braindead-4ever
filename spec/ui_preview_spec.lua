@@ -184,12 +184,12 @@ describe("Developer preview", function()
 			verbs[i] = s.step[1][1]
 			assert.is_true(has(s.step[1]), "element of step " .. i .. " is not in the route data")
 		end
-		assert.are.same({ V.TRAIN, V.SETHOME, V.FP, V.TRAVEL }, verbs)
-		assert.are.equal(2, steps[4].step[1][2]) -- travel how 2: fly
+		assert.are.same({ V.TRAIN, V.SETHOME, V.FP, V.FLY }, verbs)
+		assert.are.equal(23, steps[4].step[1][2]) -- fly to node 23
 		assert.are.equal("Learn new skills at your trainer", W.step.text)
 		assert.are.equal("Set your hearthstone at the inn", W.next[1].text.text)
 		assert.are.equal("Get the flight path", W.next[2].text.text)
-		assert.are.equal("Fly to Westfall", W.next[3].text.text)
+		assert.are.equal("Fly to the next flight point", W.next[3].text.text)
 		-- world map: the tracking symbols of the three services, no service symbol for the flight
 		local kinds = {}
 		for _, p in ipairs(ns.MapPins.Collect()) do
@@ -201,7 +201,7 @@ describe("Developer preview", function()
 		assert.are.equal("Beim Lehrer neue Fähigkeiten lernen", WD.step.text)
 		assert.are.equal("Ruhestein im Gasthaus setzen", WD.next[1].text.text)
 		assert.are.equal("Flugpunkt holen", WD.next[2].text.text)
-		assert.are.equal("Nach Westfall fliegen", WD.next[3].text.text)
+		assert.are.equal("Zum nächsten Flugpunkt fliegen", WD.next[3].text.text)
 		assert.are.same({}, wow.errors)
 	end)
 

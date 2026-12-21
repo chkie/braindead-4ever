@@ -2,32 +2,17 @@
 -- Which modules make the route for a race and class.
 #faction Horde
 #mode speed
-start h-speed-start-durotar << race=ORC,TROLL
-start h-speed-start-mulgore << race=TAUREN
-start h-speed-start-tirisfal << race=UNDEAD
-start h-speed-start-zephras << race=SKYBORNE_H
-core h-speed-core-01-1421 h-speed-core-02-1413 h-speed-core-03-1440 h-speed-core-04-1421 h-speed-core-05-1441 h-speed-core-06-1424 h-speed-core-07-1441 h-speed-core-08-1413 h-speed-core-09-1442 h-speed-core-10-1440 h-speed-core-11-1434 h-speed-core-12-1441
-insert after h-speed-core-02-1413 h-speed-class-orc-warlock-01 << race=ORC class=WARLOCK
-insert after h-speed-core-04-1421 h-speed-class-orc-warlock-03 << race=ORC class=WARLOCK
-insert after h-speed-core-06-1424 h-speed-class-undead-mage-05 << race=UNDEAD class=MAGE
-insert after h-speed-core-02-1413 h-speed-class-undead-warlock-01 << race=UNDEAD class=WARLOCK
-insert after h-speed-core-04-1421 h-speed-class-undead-warlock-03 << race=UNDEAD class=WARLOCK
-insert after h-speed-core-01-1421 h-speed-class-tauren-warrior-00 << race=TAUREN class=WARRIOR
-insert after h-speed-core-06-1424 h-speed-class-troll-mage-05 << race=TROLL class=MAGE
-insert after h-speed-core-02-1413 h-speed-class-troll-warlock-01 << race=TROLL class=WARLOCK
-insert after h-speed-core-04-1421 h-speed-class-troll-warlock-03 << race=TROLL class=WARLOCK
-#mode explorer
-start h-explorer-start-durotar << race=ORC,TROLL
-start h-explorer-start-mulgore << race=TAUREN
-start h-explorer-start-tirisfal << race=UNDEAD
-start h-explorer-start-zephras << race=SKYBORNE_H
-core h-explorer-core-01-1421 h-explorer-core-02-1413 h-explorer-core-03-1440 h-explorer-core-04-1421 h-explorer-core-05-1441 h-explorer-core-06-1424 h-explorer-core-07-1441 h-explorer-core-08-1413 h-explorer-core-09-1442 h-explorer-core-10-1440 h-explorer-core-11-1434 h-explorer-core-12-1441
-insert after h-explorer-core-02-1413 h-explorer-class-orc-warlock-01 << race=ORC class=WARLOCK
-insert after h-explorer-core-04-1421 h-explorer-class-orc-warlock-03 << race=ORC class=WARLOCK
-insert after h-explorer-core-06-1424 h-explorer-class-undead-mage-05 << race=UNDEAD class=MAGE
-insert after h-explorer-core-02-1413 h-explorer-class-undead-warlock-01 << race=UNDEAD class=WARLOCK
-insert after h-explorer-core-04-1421 h-explorer-class-undead-warlock-03 << race=UNDEAD class=WARLOCK
-insert after h-explorer-core-01-1421 h-explorer-class-tauren-warrior-00 << race=TAUREN class=WARRIOR
-insert after h-explorer-core-06-1424 h-explorer-class-troll-mage-05 << race=TROLL class=MAGE
-insert after h-explorer-core-02-1413 h-explorer-class-troll-warlock-01 << race=TROLL class=WARLOCK
-insert after h-explorer-core-04-1421 h-explorer-class-troll-warlock-03 << race=TROLL class=WARLOCK
+start h-v1-s01-1411 << race=ORC
+start h-v1-s01-1411 << race=TROLL
+start h-v1-s05-1420 << race=UNDEAD
+start h-v1-s07-1412 << race=TAUREN
+start h-v1-s09-2521 << race=SKYBORNE_H
+insert after start h-v1-s02-1411 << race=ORC
+insert after start h-v1-s02-1411 << race=TROLL
+insert after start h-v1-s03-1411 << race=ORC
+insert after start h-v1-s03-1411 << race=TROLL
+insert after start h-v1-s04-1458 << race=ORC class=!HUNTER,SHAMAN
+insert after start h-v1-s04-1458 << race=TROLL class=!HUNTER,SHAMAN
+insert after start h-v1-s06-1420 << race=UNDEAD
+insert after start h-v1-s08-1412 << race=TAUREN
+insert after start h-v1-s10-2521 << race=SKYBORNE_H
