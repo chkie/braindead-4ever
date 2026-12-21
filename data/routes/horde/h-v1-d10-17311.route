@@ -1,0 +1,735 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d10-17311
+#kind    core
+#faction Horde
+#mode    speed
+#levels  59-59
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=next << class=PALADIN
+  when dungeon 17311
+  when quest open 99187
+  unless quest log 99187
+  travel 1420
+@s2 << class=PALADIN
+  when dungeon 17311
+  goto 1420 17.6%,67.5%
+  accept 93030
+  target 276110
+@s3 << class=PALADIN
+  when dungeon 17311
+  when quest log 93030
+  goto 1420 17.6%,67.5%
+  complete 93030.1
+  target 276110
+@s4 << class=PALADIN
+  when dungeon 17311
+  when quest log 93030
+  goto 1420 17.6%,67.5%
+  turnin 93030
+  target 276110
+@s5 << class=PALADIN
+  when dungeon 17311
+  when quest done 93030
+  goto 1420 17.6%,67.5%
+  accept 99187
+  target 276110
+@s6
+  when dungeon 17311
+  choose vd10-s6-1 vd10-s6-2 vd10-s6-3
+@s6j1 hidden
+  when dungeon 17311
+  when picked s6 1
+  jump s35
+@s6j2 hidden
+  when dungeon 17311
+  when picked s6 2
+  jump s7
+@s6j3 hidden
+  when dungeon 17311
+  when picked s6 3
+  jump s67
+@s7 hidden
+  when dungeon 17311
+  unless rep 576 <neutral
+  rep 576 neutral
+@s7j hidden
+  when dungeon 17311
+  unless rep 576 <neutral
+  jump s35
+@s8
+  when dungeon 17311
+  choose vd10-s8-1 vd10-s8-2
+@s8j1 hidden
+  when dungeon 17311
+  when picked s8 1
+  jump s9
+@s8j2 hidden
+  when dungeon 17311
+  when picked s8 2
+  jump s24
+@s9 opt
+  when dungeon 17311
+  when zone 1447
+  goto 1447 -4392.67,3661.19
+  fly 48 | src=route,plan status=unbestätigt
+  target 8610
+@s10 opt
+  when dungeon 17311
+  when zone 1452
+  goto 1452 -4610.04,6815.13
+  fly 48 | src=route,plan status=unbestätigt
+  target 11139
+@s11
+  when dungeon 17311
+  travel 1448
+@s12
+  when dungeon 17311
+  goto 1448 -1290.83,3875
+  accept 8460
+  target 11554
+@s13 loop
+  when dungeon 17311
+  when quest log 8460
+  goto 1448 -1129.83,3518.5 r=50 via
+  goto 1448 -1049.33,3614.33 r=50 via
+  goto 1448 -1037.83,3737 r=50 via
+  goto 1448 -1152.83,3706.33 r=50 via
+  complete 8460.1
+  kill 7153
+  complete 8460.2
+  kill 7155
+  complete 8460.3
+  kill 7154
+@s14
+  when dungeon 17311
+  when quest log 8460
+  goto 1448 -1290.83,3875
+  turnin 8460
+  target 11554
+@s15
+  when dungeon 17311
+  when quest done 8460
+  goto 1448 -1290.83,3875
+  accept 8462
+  target 11554
+@s16 opt
+  when dungeon 17311
+  when quest done 8460
+  when item 21377 >=5
+  goto 1448 -1290.83,3875
+  turnin 8466
+  target 11554
+@s17
+  when dungeon 17311
+  when quest log 8462
+  goto 1448 -2078.58,6822.83
+  turnin 8462
+  target 15395
+@s18
+  when dungeon 17311
+  goto 1448 -2078.58,6822.83
+  accept 8461
+  target 15395
+@s19 loop
+  when dungeon 17311
+  when quest log 8461
+  goto 1448 -1991.76,6634.62 r=50 via
+  goto 1448 -1954.96,6731.22 r=50 via
+  goto 1448 -1904.36,6856.18 r=50 via
+  complete 8461.1
+  kill 7156
+  complete 8461.2
+  kill 7157
+  complete 8461.3
+  kill 7158
+@s20
+  when dungeon 17311
+  when quest log 8461
+  goto 1448 -2078.58,6822.83
+  turnin 8461
+  target 15395
+@s21 until=s22
+  when dungeon 17311
+  when quest done 8461
+  pin 1448 -2078.58,6822.83
+  turnin 8467
+  target 15395
+@s22 loop
+  when dungeon 17311
+  pin 1448 -2078.58,6822.83
+  goto 1448 -1991.76,6634.62 r=50 via
+  goto 1448 -1954.96,6731.22 r=50 via
+  goto 1448 -1904.36,6856.18 r=50 via
+  rep 576 neutral
+  kill 7156
+  kill 7157
+  kill 7158
+  choose vd10-s22-1
+@s22j1 hidden
+  when dungeon 17311
+  when picked s22 1
+  jump s23
+@s22j hidden
+  when dungeon 17311
+  unless picked s22 1
+  jump s35
+@s23
+  when dungeon 17311
+  when quest done 8461
+  when zone 1448
+  goto 1448 -2078.58,6822.83
+  accept 8465
+  target 15395
+@s24 opt
+  when dungeon 17311
+  when zone 1447
+  goto 1447 -4392.67,3661.19
+  fly 53 | src=route,plan status=unbestätigt
+  target 8610
+@s25 opt
+  when dungeon 17311
+  when zone 1448
+  goto 1448 -338.63,5064.48
+  fly 53 | src=route,plan status=unbestätigt
+  target 11900
+@s26 opt
+  when dungeon 17311
+  when zone 1448
+  goto 1448 -1962.43,6811.72
+  rep 576 unfriendly
+  kill 7156
+  kill 7157
+  kill 7158
+@s27 until=s30
+  when dungeon 17311
+  when zone 1448
+  unless rep 576 <unfriendly
+  goto 1448 -2105.03,6831.27 r=40 via
+  goto 1448 -2076.86,7012.97 r=40 via
+  goto 1448 -2176.33,7020.25 r=40 via
+  goto 1448 -2282.13,6918.67 r=40 via
+  travel 1452
+@s28
+  when dungeon 17311
+  travel 1452
+@s29
+  when dungeon 17311
+  when quest log 8465
+  goto 1452 -2285.92,6900.38
+  turnin 8465 nowait
+  target 11556
+@s30
+  when dungeon 17311
+  goto 1452 -2285.92,6900.38
+  accept 8464
+  target 11556
+@s31 loop
+  when dungeon 17311
+  when quest log 8464
+  goto 1452 -5116.27,6919.27 r=50 via
+  goto 1452 -4995.57,6862.47 r=50 via
+  goto 1452 -5059.47,6767.8 r=50 via
+  goto 1452 -5173.07,6843.53 r=50 via
+  complete 8464.1
+  kill 7439
+  complete 8464.2
+  kill 7440
+  complete 8464.3
+  kill 7438
+@s32
+  when dungeon 17311
+  when quest log 8464
+  goto 1452 -2285.92,6900.38
+  turnin 8464
+  target 11556
+@s33 until=s34
+  when dungeon 17311
+  when quest done 8464
+  pin 1452 -2285.92,6900.38
+  turnin 8469
+  target 11556
+@s34 loop
+  when dungeon 17311
+  pin 1452 -2285.92,6900.38
+  goto 1452 -5116.27,6919.27 r=50 via
+  goto 1452 -4995.57,6862.47 r=50 via
+  goto 1452 -5059.47,6767.8 r=50 via
+  goto 1452 -5173.07,6843.53 r=50 via
+  rep 576 neutral
+  kill 7439
+  kill 7440
+  kill 7438
+@s35 opt
+  when dungeon 17311
+  when zone 1448
+  goto 1448 -338.63,5064.48
+  fly 44 | src=route,plan status=unbestätigt
+  target 11900
+@s36 opt
+  when dungeon 17311
+  when zone 1452
+  goto 1452 -4610.04,6815.13
+  fly 44 | src=route,plan status=unbestätigt
+  target 11139
+@s37
+  when dungeon 17311
+  travel 1447
+@s38
+  when dungeon 17311
+  goto 1447 -5405.6,4026.4
+  accept 86746
+  target 235903
+@s39 loop
+  when dungeon 17311
+  when quest log 86746
+  goto 1447 -6221.6,4614.2 r=45 via
+  goto 1447 -6166.2,4613.8 r=45 via
+  goto 1447 -6175.9,4615.9 r=45 via
+  complete 86746.1
+  kill 6200
+  complete 86746.2
+  kill 6201
+  complete 86746.3
+  kill 6202
+@s40
+  when dungeon 17311
+  when quest log 86746
+  goto 1447 -5404.9,4026.7
+  turnin 86746
+  target 235903
+@s41 until=s42 opt
+  when dungeon 17311
+  when quest done 86746
+  unless rep 576 >=neutral
+  when item 235256 >=5
+  goto 1447 -5404.9,4026.7
+  turnin 86747
+  target 235903
+@s42 loop
+  when dungeon 17311
+  pin 1447 -5404.9,4026.7
+  goto 1447 -6221.6,4614.2 r=45 via
+  goto 1447 -6166.2,4613.8 r=45 via
+  goto 1447 -6175.9,4615.9 r=45 via
+  rep 576 neutral
+  kill 6200
+  kill 6201
+  kill 6202
+@s43
+  when dungeon 17311
+  when quest done 86746
+  goto 1447 -5404.9,4026.7
+  accept 86752
+  target 235903
+@s44
+  when dungeon 17311
+  when quest log 86752
+  goto 1447 -5416.9,4660.7
+  turnin 86752
+  target 236573
+@s45
+  when dungeon 17311
+  when quest done 86752
+  goto 1447 -5416.9,4660.7
+  accept 86791
+  target 236573
+@s46
+  when dungeon 17311
+  when quest log 86791
+  goto 1447 -6468.1,4615.2
+  turnin 86791
+  target 236770
+@s47
+  when dungeon 17311
+  when quest done 86791
+  goto 1447 -6468.1,4615.2
+  accept 86777
+  accept 86792
+  target 236770
+@s48 until=s50
+  when dungeon 17311
+  when quest log 86792
+  complete 86792.1
+  kill 236874
+  complete 86792.2
+  kill 236867
+  complete 86792.3
+  kill 236876
+@s49
+  when dungeon 17311
+  goto 1447 -6653.4,4846.7
+  accept 86796
+  target 237007
+@s50
+  when dungeon 17311
+  when quest log 86796
+  complete 86796.1
+  target 237007
+@s51
+  when dungeon 17311
+  when quest log 86777
+  goto 1447 -6424,4468.2
+  complete 86777.1
+  kill 236496
+@s52 loop
+  when dungeon 17311
+  when quest log 86792
+  goto 1447 -6545.1,4758.2 r=45 via
+  goto 1447 -6648.9,4847.8 r=45 via
+  goto 1447 -6592.6,4624.4 r=45 via
+  complete 86792.1
+  kill 236874
+  complete 86792.2
+  kill 236867
+  complete 86792.3
+  kill 236876
+@s53
+  when dungeon 17311
+  when quest log 86777,86792,86796
+  goto 1447 -6473.5,4615.5
+  turnin 86777 nowait
+  turnin 86792 nowait
+  turnin 86796 nowait
+  target 236770
+@s54
+  when dungeon 17311
+  when quest done 86777
+  when quest done 86792,86796
+  goto 1447 -6473.5,4615.5
+  accept 86797
+  target 236770
+@s55
+  when dungeon 17311
+  when quest log 86797
+  goto 1447 -5422.3,4660.4
+  turnin 86797
+  target 236573
+@s56
+  when dungeon 17311
+  when quest done 86797
+  goto 1447 -5422.3,4660.4
+  accept 86798
+  target 236573
+@s57 until=s62
+  when dungeon 17311
+  when quest log 86798
+  when quest open 86814
+  unless quest log 86814
+  unless zone 1448
+  unless zone 1450
+  unless zone 1452
+  goto 1447 -4390.6,3664.6
+  fly 69 | src=route,plan status=unbestätigt
+  target 8610
+@s58
+  when dungeon 17311
+  when quest log 86798
+  goto 1448 -2108.2,7029.5
+  turnin 86798
+  target 11555
+@s59
+  when dungeon 17311
+  when quest done 86798
+  goto 1448 -2108.2,7029.5
+  accept 87346
+  target 11555
+@s60
+  when dungeon 17311
+  when quest log 87346
+  goto 1448 -1959.8,6848.7
+  complete 87346.1
+  kill 9462
+@s61
+  when dungeon 17311
+  when quest log 87346
+  goto 1448 -2108.8,7030.9
+  turnin 87346
+  target 11555
+@s62
+  when dungeon 17311
+  when quest done 87346
+  goto 1448 -2108.8,7030.9
+  accept 86814
+  target 11555
+@s63 until=s66
+  when dungeon 17311
+  when quest log 86814
+  when quest open 86814,92065
+  unless zone 1447
+  goto 1450 -2122.8,7467.1
+  fly 44 | src=route,plan status=unbestätigt
+  target 12740
+@s64
+  when dungeon 17311
+  when quest log 86814
+  goto 1447 66.8%,18.8%
+  complete 86814.1
+  kill 235892
+@s65
+  when dungeon 17311
+  when quest log 86814
+  goto 1447 -5423.6,4660.6
+  turnin 86814
+  target 236573
+@s66
+  when dungeon 17311
+  when quest done 86814
+  goto 1447 -5423.6,4660.6
+  accept 92065
+  target 236573
+@s67 opt
+  when dungeon 17311
+  when zone 1448
+  goto 1448 -338.63,5064.48
+  fly 44 | src=route,plan status=unbestätigt
+  target 11900
+@s68 opt
+  when dungeon 17311
+  when zone 1452
+  goto 1452 -4610.04,6815.13
+  fly 44 | src=route,plan status=unbestätigt
+  target 11139
+@s69
+  when dungeon 17311
+  travel 1447
+@s70
+  when dungeon 17311
+  unless rep 576 <neutral
+  goto 1447 -5371.4,4663.1
+  accept 92066
+  target 249853
+@s71 opt
+  when dungeon 17311
+  goto 1447 -5426.4,3897.4
+  accept 92069
+  target 8405
+@s72 opt
+  when dungeon 17311
+  unless level <55
+  goto 1447 -5404.9,4026.7
+  accept 97327
+  target 235903
+@s73
+  when dungeon 17311
+  goto 1447 -4417.6,3601
+  accept 92346
+  target 8587
+@s74 until=s76
+  when dungeon 17311
+  unless zone 1456
+  when quest log 92346
+  when quest open 92343
+  unless quest log 92343
+  goto 1447 -4389.1,3661.4
+  fly 22 | src=route,plan status=unbestätigt
+  target 8610
+@s75
+  when dungeon 17311
+  when quest log 92346
+  goto 1456 -270.8,-1064.8
+  turnin 92346
+  target 5770
+@s76
+  when dungeon 17311
+  when quest done 92346
+  goto 1456 -270.8,-1064.8
+  accept 92343
+  target 5770
+@s77
+  when dungeon 17311
+  unless level <52
+  goto 1412 422.9,-656.1
+  accept 97198
+  target 259118
+@s78 until=s79
+  when dungeon 17311
+  unless zone 1447
+  goto 1456 26.8,-1194.2
+  fly 44 | src=route,plan status=unbestätigt
+  target 2995
+@s79
+  when dungeon 17311
+  goto 1447 38.7%,33.4% r=30 via
+  goto 1452 66.6%,84.4%
+  area 17311
+@s80 until=s100
+  when dungeon 17311
+  use 249698
+  accept 92070
+  kill 247248
+  kill 255247
+@s81 until=s100
+  when dungeon 17311
+  when quest log 97327
+  complete 97327.1
+  kill 247237
+  kill 247248
+@s82
+  when dungeon 17311
+  kill 247206
+@s83
+  when dungeon 17311
+  kill 247195
+  kill 268878
+@s84
+  when dungeon 17311
+  when quest log 92069
+  complete 92069.1
+  kill 247195
+@s85
+  when dungeon 17311
+  kill 247198
+  kill 258668
+@s86
+  when dungeon 17311
+  when quest log 92069
+  complete 92069.2
+  kill 247198
+@s87 until=s99
+  when dungeon 17311
+  when quest log 92343
+  complete 92343.1
+@s88
+  when dungeon 17311
+  target 248765
+  kill 248781
+  kill 247231
+@s89
+  when dungeon 17311
+  kill 247209
+  kill 277474
+  kill 248217
+  kill 248218
+@s90
+  when dungeon 17311
+  when quest log 97198
+  complete 97198.1
+  kill 247209
+@s91 << class=PALADIN
+  when dungeon 17311
+  when quest log 99187
+  complete 99187.1
+  kill 247209
+@s92
+  when dungeon 17311
+  when quest log 92066
+  complete 92066.2
+@s93 opt
+  when dungeon 17311
+  when item 249695 >=1
+  turnin 92067
+  target 249717
+@s94
+  when dungeon 17311
+  when quest log 92066
+  complete 92066.1
+@s95
+  when dungeon 17311
+  kill 247996
+  kill 247207
+@s96
+  when dungeon 17311
+  kill 247234
+@s97
+  when dungeon 17311
+  when quest log 92065
+  complete 92065.1
+  kill 247234
+@s98
+  when dungeon 17311
+  when quest log 96088
+  complete 96088.2
+  kill 247234
+@s99
+  when dungeon 17311
+  when quest log 92343
+  complete 92343.1
+@s100
+  when dungeon 17311
+  travel 1447
+@s101
+  when dungeon 17311
+  when quest complete 92066
+  goto 1447 -5377.4,4661.6
+  turnin 92066
+  target 249853
+@s102
+  when dungeon 17311
+  when quest complete 92065
+  goto 1447 -5418.5,4664
+  turnin 92065
+  target 236573
+@s103
+  when dungeon 17311
+  when quest log 92070
+  unless rep 576 <neutral
+  goto 1447 -5463.4,4727.2
+  turnin 92070
+  target 249855
+@s104 opt
+  when dungeon 17311
+  unless level <55
+  when item 273050 >=5
+  goto 1447 -5408,4027.5
+  accept 97327
+  target 235903
+@s105 opt
+  when dungeon 17311
+  when quest complete 97327
+  goto 1447 -5408,4027.5
+  turnin 97327
+  target 235903
+@s106 opt
+  when dungeon 17311
+  when quest done 97327
+  when item 273050 >=5
+  goto 1447 -5408,4027.5
+  turnin 96246
+  target 235903
+@s107
+  when dungeon 17311
+  when quest complete 92069
+  goto 1447 -5424.3,3896.8
+  turnin 92069
+  target 8405
+@s108 until=s110
+  when dungeon 17311
+  when quest log 92343,97198
+  unless zone 1456
+  unless zone 1412
+  goto 1447 -4389.1,3661.4
+  fly 22 | src=route,plan status=unbestätigt
+  target 8610
+@s109
+  when dungeon 17311
+  when quest complete 92343
+  goto 1456 -270.8,-1064.8
+  turnin 92343
+  target 5770
+@s110
+  when dungeon 17311
+  when quest complete 97198
+  goto 1412 422.9,-656.1
+  turnin 97198
+  target 259118
+@s111 << class=PALADIN
+  when dungeon 17311
+  when quest complete 99187
+  goto 1420 17.6%,67.5%
+  turnin 99187
+  target 276110
+@s112
+  when dungeon 17311
+  when quest open 92065,92066
+  choose vd10-s112-1 vd10-s112-2
+@s112j1 hidden
+  when dungeon 17311
+  when picked s112 1
+  jump s6

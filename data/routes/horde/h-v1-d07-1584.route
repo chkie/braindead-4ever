@@ -1,0 +1,480 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d07-1584
+#kind    core
+#faction Horde
+#mode    speed
+#levels  55-56
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1
+  when dungeon 1584
+  when quest done 3481
+  goto 1454 -4375.87,1627.79
+  collect 10575 1 for=4022.1
+  target 3309 | src=route,eglink status=unbestätigt
+@s2 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when dungeon 1584
+  when zone 1454
+  goto 1454 -4439.41,1633.87
+  sethome 1637
+  target 6929 | src=route,eglink status=unbestätigt
+@s3 until=s11
+  when dungeon 1584
+  hint vd07-s3
+@s4 until=next
+  when dungeon 1584
+  travel 1411
+@s5
+  when dungeon 1584
+  unless zone 1418
+  unless zone 1428
+  unless zone 1427
+  goto 1411 -4648.55,1321.88 r=40
+  travel 1434
+@s6 until=s24
+  when dungeon 1584
+  unless zone 1418
+  unless zone 1427
+  unless zone 1428
+  goto 1434 146.93,-12415.22
+  fly 21 | src=route,plan status=unbestätigt
+  target 1387 | src=route,eglink status=unbestätigt
+@s7
+  when dungeon 1584
+  goto 1418 -2172.95,-6676.79
+  accept 4081
+@s8
+  when dungeon 1584
+  goto 1418 -2161.5,-6690.39
+  accept 3906
+  scan 9084 | src=route,eglink status=unbestätigt
+@s9
+  when dungeon 1584
+  when quest done 3906
+  goto 1418 -2151.3,-6681.6
+  accept 7201
+  accept 4134
+  target 9078 | src=route,eglink status=unbestätigt
+@s10
+  when dungeon 1584
+  goto 1418 -2151.3,-6681.6
+  accept 4134
+  target 9078 | src=route,eglink status=unbestätigt
+@s11
+  when dungeon 1584
+  goto 1418 -2154.54,-6682.27
+  accept 4061
+  target 9079 | src=route,eglink status=unbestätigt
+@s12 until=next
+  when dungeon 1584
+  hint vd07-s12
+@s13
+  when dungeon 1584
+  unless zone 1428
+  goto 1418 -2178.17,-6631.85
+  fly 70 | src=route,plan status=unbestätigt
+  target 2861 | src=route,eglink status=unbestätigt
+@s14
+  when dungeon 1584
+  goto 1428 -2175.08,-7498.01
+  accept 4123
+  target 9536 | src=route,eglink status=unbestätigt
+@s15
+  when dungeon 1584
+  goto 1428 -2201.62,-7459.75
+  accept 4136
+  target 9544 | src=route,eglink status=unbestätigt
+@s16 loop
+  when dungeon 1584
+  goto 1428 -2240.05,-7897.58 r=0
+  goto 1428 -2104.43,-7712.92 r=60 via
+  goto 1428 -1948.89,-7741.03 r=60 via
+  goto 1428 -1820,-7797.44 r=60 via
+  goto 1428 -2000.44,-7815.4 r=60 via
+  goto 1428 -2121.71,-7874.35 r=60 via
+  goto 1428 -2240.05,-7897.58 r=60 via
+  complete 4061.1
+  kill 7039 | src=route,eglink status=unbestätigt
+@s17
+  when dungeon 1584
+  when item 10575 >=1
+  when quest done 3481
+  goto 1428 -3051.16,-7647.39
+  accept 4022
+  turnin 4022
+  target 9459 | src=route,eglink status=unbestätigt
+@s18
+  when dungeon 1584
+  when quest open 4022
+  goto 1428 -3051.16,-7647.39
+  collect 10575 1 for=4022.1
+  accept 4022
+  turnin 4022
+  target 9459 | src=route,eglink status=unbestätigt
+@s19
+  when dungeon 1584
+  when quest done 4022
+  goto 1428 -3051.16,-7647.39
+  accept 4024
+  target 9459 | src=route,eglink status=unbestätigt
+@s20 until=s24
+  when dungeon 1584
+  area 25
+@s21
+  when dungeon 1584
+  unless realm hardcore
+  unless rules hardcore
+  goto 1415 -1115.6,-7595.67
+  accept 3801
+  turnin 3801
+  accept 3802
+  target 8888 | src=route,eglink status=unbestätigt
+@s22
+  when dungeon 1584
+  when realm hardcore
+  goto 1415 -1126.86,-7583.47
+  cast 417803
+@s23
+  when dungeon 1584
+  when realm hardcore
+  goto 1415 -1115.6,-7595.67
+  accept 3801
+  turnin 3801
+  accept 3802
+  target 8888 | src=route,eglink status=unbestätigt
+@s24
+  when dungeon 1584
+  goto 1415 -1039.92,-7508.61
+  accept 7848
+  target 14387 | src=route,eglink status=unbestätigt
+@s25
+  when dungeon 1584
+  when quest log 3906
+  complete 3906.1
+  kill 9026 | src=route,eglink status=unbestätigt
+@s26
+  when dungeon 1584
+  area 1584
+@s27
+  when dungeon 1584
+  when quest log 4081
+  complete 4081.1
+  kill 8891 | src=route,eglink status=unbestätigt
+  complete 4081.2
+  kill 8890 | src=route,eglink status=unbestätigt
+  complete 4081.3
+  kill 8892 | src=route,eglink status=unbestätigt
+@s28 until=s36
+  when dungeon 1584
+  hint vd07-s28
+@s29
+  when dungeon 1584
+  when quest complete 3906
+  goto 1418 -2161.5,-6690.39
+  turnin 3906
+  scan 9084 | src=route,eglink status=unbestätigt
+@s30
+  when dungeon 1584
+  when quest done 3906
+  goto 1418 -2161.5,-6690.39
+  accept 3907
+  scan 9084 | src=route,eglink status=unbestätigt
+@s31
+  when dungeon 1584
+  when quest complete 4061
+  goto 1418 -2154.54,-6682.27
+  turnin 4061
+  target 9079 | src=route,eglink status=unbestätigt
+@s32
+  when dungeon 1584
+  when quest done 4061
+  goto 1418 -2154.54,-6682.27
+  accept 4062
+  target 9079 | src=route,eglink status=unbestätigt
+@s33
+  when dungeon 1584
+  when quest complete 4081
+  goto 1418 -2223.69,-6677.62
+  turnin 4081
+  target 9077 | src=route,eglink status=unbestätigt
+@s34
+  when dungeon 1584
+  when quest done 3906
+  goto 1418 -2227.42,-6681.11
+  accept 3981
+  target 9081 | src=route,eglink status=unbestätigt
+@s35
+  when dungeon 1584
+  when quest done 4081
+  goto 1418 -2177.92,-6665.19
+  accept 4082
+@s36
+  when dungeon 1584
+  when quest done 4061
+  goto 1418 -2724.67,-6633.51
+  turnin 4062
+  accept 4063
+  target 2921 | src=route,eglink status=unbestätigt
+@s37
+  when dungeon 1584
+  area 1584
+@s38 until=s50
+  when dungeon 1584
+  when quest log 7201
+  complete 7201.1
+@s39 until=next
+  when dungeon 1584
+  hint vd07-s39
+@s40
+  when dungeon 1584
+  when quest log 4123
+  complete 4123.1
+  link "https://youtu.be/694e1n_aiKY"
+@s41
+  when dungeon 1584
+  when quest log 3802
+  complete 3802.1
+  target 9056 | src=route,eglink status=unbestätigt
+@s42
+  when dungeon 1584
+  when quest log 3907
+  complete 3907.1
+  target 9017 | src=route,eglink status=unbestätigt
+@s43
+  when dungeon 1584
+  when quest complete 3802
+  turnin 3802
+@s44 until=next
+  when dungeon 1584
+  when quest log 4082
+  complete 4082.1
+  kill 8894 | src=route,eglink status=unbestätigt
+  complete 4082.2
+  kill 8893 | src=route,eglink status=unbestätigt
+  complete 4082.3
+  kill 8895 | src=route,eglink status=unbestätigt
+@s45
+  when dungeon 1584
+  when quest log 4024
+  use 11231
+  complete 4024.1
+  kill 9016 | src=route,eglink status=unbestätigt
+@s46
+  when dungeon 1584
+  when quest log 4082
+  complete 4082.1
+  kill 8894 | src=route,eglink status=unbestätigt
+  complete 4082.2
+  kill 8893 | src=route,eglink status=unbestätigt
+  complete 4082.3
+  kill 8895 | src=route,eglink status=unbestätigt
+@s47
+  when dungeon 1584
+  turnin 3981
+  accept 3982
+  target 9020 | src=route,eglink status=unbestätigt
+@s48
+  when dungeon 1584
+  when quest done 3981
+  complete 3982.1
+  target 9020 | src=route,eglink status=unbestätigt
+@s49
+  when dungeon 1584
+  when quest done 3981
+  turnin 3982
+  accept 4001
+  target 9020 | src=route,eglink status=unbestätigt
+@s50
+  when dungeon 1584
+  when quest done 3981
+  complete 4001.1
+  target 9021 | src=route,eglink status=unbestätigt
+  dialog
+@s51 until=next
+  when dungeon 1584
+  unless zone 1454
+  when home 1637
+  unless spell 3567 << class=MAGE
+  hs
+  use 6948
+@s52
+  when dungeon 1584
+  when quest done 3982
+  goto 1454 -4125.79,1920.1
+  turnin 4001
+  accept 4002
+  target 4949 | src=route,eglink status=unbestätigt
+@s53
+  when dungeon 1584
+  when quest done 3982
+  goto 1454 -4125.79,1920.1
+  complete 4002.1
+  target 4949 | src=route,eglink status=unbestätigt
+@s54
+  when dungeon 1584
+  when quest done 3982
+  goto 1454 -4125.79,1920.1
+  turnin 4002
+  accept 4003
+  target 4949 | src=route,eglink status=unbestätigt
+@s55 until=s59
+  when dungeon 1584
+  hint vd07-s55
+@s56
+  when dungeon 1584
+  when quest complete 3907
+  goto 1418 -2161.5,-6690.39
+  turnin 3907
+  scan 9084 | src=route,eglink status=unbestätigt
+@s57
+  when dungeon 1584
+  when quest complete 7201
+  goto 1418 -2151.3,-6681.6
+  turnin 7201
+  target 9078 | src=route,eglink status=unbestätigt
+@s58
+  when dungeon 1584
+  when quest complete 4082
+  goto 1418 -2223.69,-6677.62
+  turnin 4082
+  target 9077 | src=route,eglink status=unbestätigt
+@x1
+  when dungeon 1584
+  when quest done 3906
+  goto 1418 -2151.3,-6681.6
+  accept 7201
+  accept 4134
+  scan 9078 | src=route,eglink status=unbestätigt
+@s59
+  when dungeon 1584
+  area 1584
+@x2
+  when dungeon 1584
+  when quest log 7201
+  complete 7201.1
+@s60 until=s68
+  when dungeon 1584
+  when quest log 7201
+  complete 7201.1
+@x3
+  when dungeon 1584
+  when quest log 7201
+  complete 7201.1
+@s61
+  when dungeon 1584
+  complete 4063.1
+  kill 8983 | src=route,eglink status=unbestätigt
+  complete 4063.2
+  kill 8907 | src=route,eglink status=unbestätigt
+@s62 until=next
+  when dungeon 1584
+  when quest log 4134
+  complete 4134.1
+  target 9537 | src=route,eglink status=unbestätigt
+@s63
+  when dungeon 1584
+  when quest log 4136
+  complete 4136.1
+  target 9543 | src=route,eglink status=unbestätigt
+  dialog
+@s64
+  when dungeon 1584
+  when quest log 4134
+  complete 4134.1
+  kill 9537 | src=route,eglink status=unbestätigt
+@s65
+  when dungeon 1584
+  when quest log 7848
+  complete 7848.1
+@s66
+  when dungeon 1584
+  when quest log 4003
+  complete 4003.1
+  kill 9019 | src=route,eglink status=unbestätigt
+@s67
+  when dungeon 1584
+  when quest complete 4003
+  turnin 4003
+  accept 4004
+  target 8929 | src=route,eglink status=unbestätigt
+@s68
+  when dungeon 1584
+  when quest done 4003
+  accept 4004
+  target 8929 | src=route,eglink status=unbestätigt
+@s69 until=s72
+  when dungeon 1584
+  hint vd07-s69
+@x4
+  when dungeon 1584
+  when quest complete 7201
+  goto 1418 -2151.3,-6681.6
+  turnin 7201
+  scan 9078 | src=route,eglink status=unbestätigt
+@s70
+  when dungeon 1584
+  when quest complete 4134
+  goto 1418 -2151.3,-6681.6
+  turnin 4134
+  target 9078 | src=route,eglink status=unbestätigt
+@s71
+  when dungeon 1584
+  when quest complete 7201
+  goto 1418 -2151.3,-6681.6
+  turnin 7201
+  target 9078 | src=route,eglink status=unbestätigt
+@s72
+  when dungeon 1584
+  when quest done 4062
+  goto 1418 -2724.67,-6633.51
+  turnin 4063
+  target 2921 | src=route,eglink status=unbestätigt
+@s73
+  when dungeon 1584
+  unless zone 1428
+  goto 1418 -2178.17,-6631.85
+  fly 70 | src=route,plan status=unbestätigt
+  target 2861 | src=route,eglink status=unbestätigt
+@s74
+  when dungeon 1584
+  when quest complete 4123
+  goto 1428 -2175.08,-7498.01
+  turnin 4123
+  target 9536 | src=route,eglink status=unbestätigt
+@s75
+  when dungeon 1584
+  when quest complete 4136
+  goto 1428 -2201.62,-7459.75
+  turnin 4136
+  target 9544 | src=route,eglink status=unbestätigt
+@s76
+  when dungeon 1584
+  when quest complete 4024
+  goto 1428 -3051.16,-7647.39
+  turnin 4024
+  target 9459 | src=route,eglink status=unbestätigt
+@s77
+  when dungeon 1584
+  when quest complete 7848
+  goto 1415 -1039.92,-7508.61
+  turnin 7848
+  target 14387 | src=route,eglink status=unbestätigt
+@s78 until=next
+  when dungeon 1584
+  unless zone 1454
+  when home 1637
+  unless spell 3567 << class=MAGE
+  hs
+  use 6948
+@s79
+  when dungeon 1584
+  when quest done 4003
+  goto 1454 -4125.79,1920.1
+  turnin 4004
+  target 4949 | src=route,eglink status=unbestätigt

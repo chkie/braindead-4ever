@@ -1,0 +1,142 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-31-1450
+#kind    core
+#faction Horde
+#mode    speed
+#levels  59-60
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=next
+  unless rules hardcore
+  unless zone 1449
+  goto 1451 841.46,-6810.15
+  fly 79 | src=route,plan status=unbestätigt
+  target 15178 | src=route,eglink status=unbestätigt
+@s2
+  unless rules hardcore
+  goto 1449 -1118.72,-6166.22
+  turnin 3962
+  target 8737 | src=route,eglink status=unbestätigt
+@s3 until=s6
+  when zone 1451
+  goto 1451 841.46,-6810.15
+  fly 40 | src=route,plan status=unbestätigt
+  target 15178 | src=route,eglink status=unbestätigt
+@s4 until=s6
+  when zone 1449
+  goto 1449 -1140.18,-6110.23
+  fly 40 | src=route,plan status=unbestätigt
+  target 10583 | src=route,eglink status=unbestätigt
+@s5
+  goto 1446 -3776.39,-7105.5
+  turnin 4504
+  target 7876 | src=route,eglink status=unbestätigt
+@s6
+  goto 1446 -3729.47,-7115.16
+  turnin 4507
+  accept 4509
+  target 5594 | src=route,eglink status=unbestätigt
+@s7 until=next
+  when home 2255
+  unless area 255
+  unless zone 1452
+  hs
+  use 6948
+@s8
+  goto 1452 -4673.23,6695.38
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  vendor << class=WARRIOR or class=ROGUE
+  target 11118 | src=route,eglink status=unbestätigt
+@s9
+  goto 1452 -4639.15,6753.13
+  turnin 5163
+  target 10305 | src=route,eglink status=unbestätigt
+@s9a
+  when quest complete 5160
+  goto 1452 -4189,6108.5
+  turnin 5160
+  target 10929 | src=eglink status=unbestätigt
+@s10 until=s15 << class=DRUID
+  unless zone 1450
+  cast 18960
+@s11 until=s15 << race=ORC or race=UNDEAD or race=TAUREN class=!DRUID or race=TROLL or race=SKYBORNE_H class=!DRUID
+  unless zone 1450
+  goto 1452 -4610.04,6815.13
+  fly 69 | src=route,plan status=unbestätigt
+  target 11139 | src=route,eglink status=unbestätigt
+@s12
+  when quest done 1126
+  goto 1450 -2483.16,7880.79 r=30 via
+  goto 1450 -2417.23,7943.57
+  turnin 6844
+  accept 6845
+  target 11939 | src=route,eglink status=unbestätigt
+@s13
+  when quest done 1126
+  goto 1450 -2574.2,7797.47
+  turnin 6845
+  target 11801 | src=route,eglink status=unbestätigt
+@s14
+  when quest complete 5527
+  goto 1450 -2574.2,7797.47
+  turnin 5527
+  target 11801 | src=route,eglink status=unbestätigt
+@s15
+  when quest done 1126
+  goto 1450 -2483.16,7880.79 r=30 via
+  goto 1450 -2417.23,7943.57
+  accept 1185
+  turnin 1185
+  target 11939 | src=route,eglink status=unbestätigt
+@s16 loop
+  goto 1448 -1991.76,6634.62 r=0
+  goto 1448 -1904.36,6856.18 r=50 via
+  goto 1448 -1962.43,6811.72 r=50 via
+  goto 1448 -1954.96,6731.22 r=50 via
+  goto 1448 -1991.76,6634.62 r=50 via
+  xp 60
+@s17 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  unless zone 1454
+  goto 1450 -2122.22,7466.3
+  fly 23 | src=route,plan status=unbestätigt
+  target 12740 | src=route,eglink status=unbestätigt
+@s18 until=next << class=MAGE
+  unless zone 1454
+  cast 3567
+@s19
+  goto 1454 -4473.07,1839.84
+  turnin 4509
+  accept 4511
+  target 7010 | src=route,eglink status=unbestätigt
+@s20
+  goto 1454 -4377.7,1625.63
+  turnin 4511
+  target 3309 | src=route,eglink status=unbestätigt
+@s21 until=s23
+  when play auction
+  collect 2592 60
+  collect 4306 60
+  collect 4338 60
+  collect 14047 60
+@s22
+  goto 1454 -4572.94,1794.57
+  turnin 7826
+  turnin 7827
+  turnin 7831
+  turnin 7824
+  target 14726 | src=route,eglink status=unbestätigt
+@s23
+  goto 1454 -4209.24,1451.46
+  turnin 7833
+  turnin 7834
+  turnin 7835
+  turnin 7836
+  target 14727 | src=route,eglink status=unbestätigt
+@s24
+  link "https://discord.gg/Braindead4ever"

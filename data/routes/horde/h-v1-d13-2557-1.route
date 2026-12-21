@@ -1,0 +1,79 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d13-2557-1
+#kind    core
+#faction Horde
+#mode    speed
+#levels  59-59
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=s4
+  when dungeon 2557.1
+  travel 1444
+@s2
+  when dungeon 2557.1
+  goto 1444 147.16,-4397.46
+  accept 7489
+  target 7776 | src=route,eglink status=unbestätigt
+@s3
+  when dungeon 2557.1
+  goto 1444 96.42,-4097.36
+  accept 7441
+  target 14355 | src=route,eglink status=unbestätigt
+@s4
+  when dungeon 2557.1
+  goto 1414 937.24,-3735.48 r=15
+@s5
+  when dungeon 2557.1
+  when quest log 7441
+  collect 18249 1
+  complete 7441.1
+  target 14354 | src=route,eglink status=unbestätigt
+  dialog
+@s6
+  when dungeon 2557.1
+  complete 7489.1
+  kill 14327 | src=route,eglink status=unbestätigt
+@s7
+  when dungeon 2557.1
+  when quest log 7463
+  collect 18501 1 for=5526.1
+  kill 11492 | src=route,eglink status=unbestätigt
+@s8
+  when dungeon 2557.1
+  when quest complete 7441
+  goto 1444 96.42,-4097.36
+  turnin 7441
+  target 14355 | src=route,eglink status=unbestätigt
+@s9
+  when dungeon 2557.1
+  when quest complete 7489
+  goto 1444 147.16,-4397.46
+  turnin 7489
+  target 7776 | src=route,eglink status=unbestätigt
+@s10 until=s13
+  when dungeon 2557.1
+  travel 1450
+@s11
+  when dungeon 2557.1
+  when quest done 5527
+  goto 1450 -2574.31,7797.38
+  accept 5526
+  target 11801 | src=route,eglink status=unbestätigt
+@s12
+  when dungeon 2557.1
+  when quest log 5526
+  when quest done 5527
+  use 18539
+  complete 5526.1
+@s13
+  when dungeon 2557.1
+  when quest complete 5526
+  goto 1450 -2574.31,7797.38
+  turnin 5526
+  target 11801 | src=route,eglink status=unbestätigt
