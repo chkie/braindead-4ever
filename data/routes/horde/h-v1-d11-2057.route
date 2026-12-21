@@ -135,9 +135,9 @@
   target 11216 | src=route,eglink status=unbestätigt
 @s25 opt
   when dungeon 2057
-  when quest done 5384
+  when quest done 5515
   goto 1422 -2602.79,1253.65
-  accept 5515
+  accept 5384
   target 11216 | src=route,eglink status=unbestätigt
 @s26
   when dungeon 2057
