@@ -76,9 +76,19 @@ describe("Route data", function()
 		assert.are.equal(56, n)
 	end)
 
+	-- the modes a faction's data composes (the Horde of version 1 has speed only); speed for every faction
+	local function hasMode(faction, mode)
+		local data = R.Load(faction)
+		return mode == "speed" or (data and data.compose and data.compose[mode]) ~= nil
+	end
+
 	for _, mode in ipairs({ "speed", "explorer" }) do
 		it("gives every combination a route that starts in its start zone (" .. mode .. ")", function()
 			eachCombo(function(faction, race, class)
+				if not hasMode(faction, mode) then
+					assert.is_nil(R.Steps(faction, mode, race, class))
+					return
+				end
 				local steps = R.Steps(faction, mode, race, class)
 				local label = ("%s %s %d/%d"):format(mode, faction, race, class)
 				assert.is_table(steps, label)
@@ -118,11 +128,13 @@ describe("Route data", function()
 		assert.is_nil(R.Steps("Horde", "speed", 1, 1))
 	end)
 
+	-- format 1 layout (docs/ROUTE-FORMAT.md, compiled form); a format 2 faction keeps the label, its sources are
+	-- checked line by line before compiling (routefmt: no line without provenance)
 	it("marks every element with sources and the status unconfirmed", function()
 		for _, faction in ipairs({ "Alliance", "Horde" }) do
 			local data = R.Load(faction)
-			assert.are.equal(1, data.format)
-			for key, m in pairs(data.modules) do
+			assert.is_true(data.format == 1 or data.format == 2, faction)
+			for key, m in pairs(data.format == 1 and data.modules or {}) do
 				assert.are.equal("vorläufig", m.label, key)
 				for _, step in ipairs(m.steps) do
 					for _, el in ipairs(step) do
@@ -136,12 +148,139 @@ describe("Route data", function()
 					end
 				end
 			end
+			for key, m in pairs(data.format == 2 and data.modules or {}) do
+				assert.are.equal("vorläufig", m.label, key)
+			end
 		end
+	end)
+
+	-- format 1: accept before turn-in, each quest once. In format 2 the same quest stands at two places of which a
+	-- character takes one (conditions such as when, unless and picked, filters of the step, an opt step beside the
+	-- route), and a turn-in without an accept is allowed (a quest started elsewhere), so format 2 checks less:
+	-- (a) a turn-in does not come before the first accept of its quest, unless its step has a quest condition;
+	-- (b) an accept of a step without quest condition and without opt has a turn-in or an abandon after it, once
+	--     the data reaches level 60 (the Horde of version 1 goes out level band by level band: before the last band
+	--     a quest can be handed in beyond the data).
+	local function questCond(step)
+		for _, c in ipairs(step.when or {}) do
+			if c[1] >= 1 and c[1] <= 4 then -- quest log, done, complete, open
+				return true
+			end
+		end
+		return false
+	end
+
+	local function quests(el)
+		local out = { el[2] }
+		for _, q in ipairs(el.any or {}) do
+			out[#out + 1] = q
+		end
+		return out
+	end
+
+	local function runFormat2(steps, label, race, class, partial)
+		local firstAccept, lastEnd = {}, {}
+		local function els(s) -- the elements of the step this character has (own filters, as in Runtime.lua)
+			local out = {}
+			for _, el in ipairs(s.step) do
+				if not race or mine(R, el, race, class) then
+					out[#out + 1] = el
+				end
+			end
+			return out
+		end
+		for i, s in ipairs(steps) do
+			for _, el in ipairs(els(s)) do
+				if el[1] == V.ACCEPT and firstAccept[el[2]] == nil then
+					firstAccept[el[2]] = i
+				elseif el[1] == V.TURNIN or el[1] == V.ABANDON then
+					for _, q in ipairs(quests(el)) do
+						lastEnd[q] = i
+					end
+				end
+			end
+		end
+		for i, s in ipairs(steps) do
+			for _, el in ipairs(els(s)) do
+				local q = el[2]
+				if el[1] == V.TURNIN and firstAccept[q] and firstAccept[q] > i and not questCond(s.step) then
+					error(("%s turned in at %s/%s before its first accept (%s)"):format(q, s.module, s.step.id, label))
+				elseif el[1] == V.ACCEPT and not partial and not s.step.opt and not questCond(s.step) then
+					if not lastEnd[q] or lastEnd[q] < i then
+						error(
+							("%s accepted at %s/%s, never turned in or abandoned (%s)"):format(
+								q,
+								s.module,
+								s.step.id,
+								label
+							)
+						)
+					end
+				end
+			end
+		end
+	end
+
+	it("format 2 run: a mistake of each kind is found", function()
+		local function st(id, opts, ...)
+			local s = { id = id }
+			for k, v in pairs(opts) do
+				s[k] = v
+			end
+			for i, el in ipairs({ ... }) do
+				s[i] = el
+			end
+			return { module = "m", step = s }
+		end
+		local ok = { st("a", {}, { V.ACCEPT, 9 }), st("b", {}, { V.TURNIN, 9 }) }
+		assert.has_no.errors(function()
+			runFormat2(ok, "good")
+		end)
+		assert.has_error(function()
+			runFormat2(
+				{ st("b", {}, { V.TURNIN, 9 }), st("a", {}, { V.ACCEPT, 9 }), st("c", {}, { V.TURNIN, 9 }) },
+				"x"
+			)
+		end)
+		assert.has_no.errors(function() -- the early turn-in waits for its quest: allowed
+			runFormat2({
+				st("b", { when = { { 1, { 9 } } } }, { V.TURNIN, 9 }),
+				st("a", {}, { V.ACCEPT, 9 }),
+				st("c", {}, { V.TURNIN, 9 }),
+			}, "x")
+		end)
+		assert.has_error(function()
+			runFormat2({ st("a", {}, { V.ACCEPT, 9 }) }, "x")
+		end)
+		assert.has_no.errors(function() -- data that ends below level 60
+			runFormat2({ st("a", {}, { V.ACCEPT, 9 }) }, "x", nil, nil, true)
+		end)
+		assert.has_no.errors(function() -- optional accept, or one that ends in an abandon
+			runFormat2({ st("a", { opt = true }, { V.ACCEPT, 9 }) }, "x")
+			runFormat2({ st("a", {}, { V.ACCEPT, 9 }), st("b", {}, { V.ABANDON, 9 }) }, "x")
+		end)
 	end)
 
 	it("runs through every route: accept before turn-in, each quest once", function()
 		for _, mode in ipairs({ "speed", "explorer" }) do
 			eachCombo(function(faction, race, class)
+				if not hasMode(faction, mode) then
+					return
+				end
+				if R.Load(faction).format == 2 then
+					local top = 0
+					for _, m in pairs(R.Load(faction).modules) do
+						top = math.max(top, m.levels[2])
+					end
+					runFormat2(
+						R.Steps(faction, mode, race, class),
+						("%s %s %d/%d"):format(mode, faction, race, class),
+						race,
+						class,
+						top < 60
+					)
+					return
+				end
 				local accepted, turned = {}, {}
 				for _, s in ipairs(R.Steps(faction, mode, race, class)) do
 					for _, el in ipairs(s.step) do
