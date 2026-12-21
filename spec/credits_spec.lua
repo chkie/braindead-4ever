@@ -35,10 +35,13 @@ describe("CREDITS.md", function()
 
 	it("names every data source of NOTICE with its licence", function()
 		local list = noticeSources()
-		assert.are.equal(3, #list)
+		assert.are.equal(4, #list)
 		local short = { ["Polestar forever-db"] = "Polestar forever-db", ["All The Things"] = "All The Things" }
 		for _, s in ipairs(list) do
-			local name = short[s.name] or s.name:match("^(EG Link)") or s.name
+			local name = short[s.name]
+				or s.name:match("^(EG Link)")
+				or s.name:match("^(WoW: Forever client table QuestXP)")
+				or s.name
 			local row = text:match("\n| [^\n]*" .. name:gsub("%p", "%%%0") .. "[^\n]*")
 			assert.is_string(row, "missing in CREDITS.md: " .. s.name)
 			assert.matches(s.licence, row, 1, true)

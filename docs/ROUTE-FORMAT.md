@@ -41,7 +41,8 @@ Only these sources may provide data (decision FD-1101 of 2026-11-01):
 | `polestar` | Polestar forever-db, tables only (not the Polestar guides) | GPL-3.0-only | quests, levels, races and classes, givers, turn-ins, prerequisites, objectives, spawn points, map frames; service NPCs (role and class from the title, faction template, spawn points) |
 | `att` | All The Things, Forever database | MIT | givers, coordinates, prerequisites, races, classes, required level; flight points with their flight master |
 | `check` | cross-check of stated prerequisites (`data/sources/check/SOURCE.json`) | – | only our own quest IDs: which prerequisite group of which root is refuted; no data of the reference |
-| `eglink` | EG Link output (Efficient Games) | CC BY 4.0 | measured giver and turn-in positions, faction per quest, levels and race mask, start positions; service NPCs (window opened, side, where players stood), flights (flight points of each trip, flight seconds) |
+| `eglink` | EG Link output (Efficient Games) | CC BY 4.0 | measured giver and turn-in positions, faction per quest, levels and race mask, start positions; service NPCs (window opened, side, where players stood), flights (flight points of each trip, flight seconds), the XP turn-ins paid |
+| `client` | World of Warcraft: Forever client tables (Blizzard Entertainment), read per client build as wago.tools exports them | – | quest XP per quest level and XP class (table QuestXP) |
 | `own` | our own measurements | GPL-3.0-or-later | everything, once the data collector delivers |
 | `plan` | route logic written by the team | GPL-3.0-or-later | travel steps, notes, planned levels; never IDs or coordinates |
 | `route` | the Horde route of Braindead 4ever for levels 1 to 60 in format 2 | – | format 2 modules: quests, their order, waypoints, step conditions, dungeon switches; quest XP, prerequisites and minimum levels still come from the sources above |
@@ -65,7 +66,7 @@ Rules applied by `merge` (decided 2026-11-01, revisable; Blizzard first since 20
    - `unknown` otherwise.
 4. **Levels.** Quest level from EG Link, then Polestar; minimum level from EG Link, then ATT, then Polestar; Polestar's placeholder minimum level 1 for quests above level 5 is ignored.
 5. **Band.** Quests up to quest level 60 (until 0.9: minimum level up to 30, quest level up to 34).
-6. **XP.** `xp` is the full quest XP as Polestar states it for the released quests; the addon applies the level reduction itself and prefers the client's value while the quest is in the log (`docs/ROUTE-RUNTIME.md`). EG Link's quest cache gives the XP class (`xpd`) and multiplier (`xpm`) of every quest.
+6. **XP.** `xp` is the full quest XP: the client table QuestXP at the quest level and XP class (`xpd` of EG Link's quest cache) times the multiplier (`xpm`, a 32-bit float as in the client), rounded as the client does (to 5 up to 100, to 10 up to 500, to 25 up to 1000, else to 50); XP class 0 pays nothing. When the turn-ins EG Link measured in the newest build that measured the quest (characters at most 5 levels above it, not at the level cap) paid less, that value counts (`basis: "turn-in"`); bonuses of a character only add. Without level or XP class the released value stays. The addon applies the level reduction itself and prefers the client's value while the quest is in the log (`docs/ROUTE-RUNTIME.md`).
 
 ## Prerequisites from follow-up chains (`data/facts/chains.jsonl`)
 

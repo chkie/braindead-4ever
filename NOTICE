@@ -7,7 +7,8 @@ contains data from the projects below:
   data/sources/polestar/   Polestar forever-db           GPL-3.0-only
   data/sources/eglink/     EG Link output, WoW: Forever  CC BY 4.0
   data/sources/att/        All The Things                MIT
-  data/facts/, data/routes/, Braindead4Ever/Routes/Data_*.lua  merged from all three: GPL-3.0-only
+  data/sources/client/     WoW: Forever client table QuestXP  game data (Blizzard)
+  data/facts/, data/routes/, Braindead4Ever/Routes/Data_*.lua  merged from these sources: GPL-3.0-only
 
 These data files do not carry the Ace3 permission of LICENSE-EXCEPTION.md: it can only be
 granted by the copyright holders, and the Polestar data is not ours. Data from these projects

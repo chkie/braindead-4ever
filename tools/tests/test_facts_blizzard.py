@@ -162,6 +162,66 @@ class Importer(unittest.TestCase):
         self.assertNotIn("xpd", got[101])
 
 
+class QuestXp(unittest.TestCase):
+    """XP from Blizzard's client table QuestXP (merge.quest_xp), measured against the turn-ins of EG Link."""
+
+    TABLE = {11: [0, 60, 150, 290, 440, 600, 730, 880, 0, 0], 27: [0, 345, 865, 1725, 2590, 3450, 2750, 0, 0, 0]}
+
+    def test_table_times_multiplier_rounded_as_the_client(self):
+        self.assertEqual({"v": 600, "src": ["client", "eglink"]}, merge.quest_xp({"level": 11, "xpd": 5}, self.TABLE))
+        # 2750 x 2.1 is 5775 in exact numbers, the client's 2.1 is a 32-bit float slightly below: 5750 (quest 378)
+        self.assertEqual(5750, merge.quest_xp({"level": 27, "xpd": 6, "xpm": 2.1}, self.TABLE)["v"])
+        self.assertEqual([5, 350, 340, 1000, 1000, 1750], [merge._client_round(v) for v in (6.4, 345.0, 337.5, 990.0, 1010.0, 1725.0)])
+
+    def test_xp_class_zero_pays_nothing(self):
+        self.assertEqual(0, merge.quest_xp({"level": 11, "xpd": 0}, self.TABLE)["v"])
+        self.assertEqual(0, merge.quest_xp({"level": 12, "xpd": 0, "xpSeen": {"v": 0, "build": "1"}}, self.TABLE)["v"])
+
+    def test_a_lower_turn_in_wins_a_higher_one_is_a_bonus(self):
+        e = {"level": 11, "xpd": 7, "xpSeen": {"v": 850, "build": "1.60.1.2"}}
+        self.assertEqual({"v": 850, "src": ["eglink"], "basis": "turn-in"}, merge.quest_xp(e, self.TABLE))
+        e["xpSeen"]["v"] = 906
+        self.assertEqual(875, merge.quest_xp(e, self.TABLE)["v"])
+
+    def test_no_level_or_xp_class_no_value(self):
+        self.assertIsNone(merge.quest_xp({"level": 11}, self.TABLE))
+        self.assertIsNone(merge.quest_xp({"level": 0, "xpd": 5}, self.TABLE))
+        self.assertIsNone(merge.quest_xp({"level": 12, "xpd": 5}, self.TABLE))
+
+    def test_blizzard_replaces_the_released_xp_and_keeps_it_where_silent(self):
+        r0 = dict(RELEASED, xp={"v": 650, "src": ["polestar"]})
+        self.assertEqual({"v": 600, "src": ["client", "eglink"]},
+                         merge.quest_record(500, {"level": 11, "xpd": 5}, r0, frames(), xp_table=self.TABLE)["xp"])
+        r0["xp"]["v"] = 600
+        self.assertEqual(["client", "eglink", "polestar"],
+                         merge.quest_record(500, {"level": 11, "xpd": 5}, r0, frames(), xp_table=self.TABLE)["xp"]["src"])
+        self.assertEqual(r0["xp"], merge.quest_record(500, {"level": 11}, r0, frames(), xp_table=self.TABLE)["xp"])
+
+    def test_importer_takes_the_newest_build_that_measured_the_quest(self):
+        def turn_ins(rows):
+            return {"meta": {"license": "CC BY 4.0"}, "quests": {"421": rows}}
+
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as out:
+            for build, rows in (("1.60.1.70450", [{"level": 12, "xp": 850}]),
+                                ("1.60.1.70862", [{"level": 12, "xp": 875}, {"level": 30, "xp": 200},
+                                                  {"level": 13, "xp": 100, "xpDisabled": True}]),
+                                ("1.60.1.71139", [{"level": 20, "xp": 300}])):
+                d = os.path.join(src, "data", "wowf", build)
+                os.makedirs(d)
+                with open(os.path.join(d, "turn_ins.json"), "w", encoding="utf-8") as fh:
+                    json.dump(turn_ins(rows), fh)
+            d = os.path.join(src, "data", "wowf", "1.60.1.70450")
+            with open(os.path.join(d, "quests.enUS.json"), "w", encoding="utf-8") as fh:
+                json.dump({"meta": {"license": "CC BY 4.0"}, "quests": {"421": {"level": 11, "rewards": {"xpDifficulty": 7}}}}, fh)
+            subprocess.run(["git", "init", "-q", src], check=True)
+            subprocess.run(["git", "-C", src, "-c", "user.name=t", "-c", "user.email=t@t", "add", "."], check=True)
+            subprocess.run(["git", "-C", src, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "t"], check=True)
+            eglink.run(src, out)
+            got = {r["q"]: r for r in read_jsonl(os.path.join(out, "quests.jsonl"))}
+        # 71139 measured only a character 9 levels above (reduced XP); 70862 is the newest with a full turn-in
+        self.assertEqual({"v": 875, "build": "1.60.1.70862"}, got[421]["xpSeen"])
+
+
 class MeasuredTrips(unittest.TestCase):
     """Whole trips with stops (services.trip_facts): only the one sequence seen for a trip, without the
     Frequent Flier talent; our own measurement before EG Link."""

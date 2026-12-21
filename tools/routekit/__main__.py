@@ -2,6 +2,7 @@
 """Route tools. Run from the repository root:
 
   python3 -m tools.routekit import --polestar DIR --eglink DIR --att DIR [--lua PATH]
+                                   [--questxp CSV --client-build BUILD]
   python3 -m tools.routekit merge          data/sources -> data/facts
   python3 -m tools.routekit lint [FILES]   check route files (default: data/routes)
   python3 -m tools.routekit compile        data/routes -> Braindead4Ever/Routes
@@ -26,6 +27,8 @@ def main(argv=None):
     imp.add_argument("--polestar")
     imp.add_argument("--eglink")
     imp.add_argument("--att")
+    imp.add_argument("--questxp", help="the client table QuestXP as CSV")
+    imp.add_argument("--client-build", help="the client build the table comes from (wowf)")
     imp.add_argument("--lua", default=repo_path(".tools", "lua51", "bin", "lua"))
     sub.add_parser("merge")
     lint = sub.add_parser("lint")
@@ -41,7 +44,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     if args.cmd == "import":
-        from .importers import att, eglink, polestar
+        from .importers import att, client, eglink, polestar
 
         if args.polestar:
             print("polestar", polestar.run(args.polestar, repo_path("data", "sources", "polestar")))
@@ -49,6 +52,10 @@ def main(argv=None):
             print("eglink", eglink.run(args.eglink, repo_path("data", "sources", "eglink")))
         if args.att:
             print("att", att.run(args.att, repo_path("data", "sources", "att"), args.lua))
+        if args.questxp:
+            if not args.client_build:
+                ap.error("--questxp needs --client-build")
+            print("client", client.run(args.questxp, repo_path("data", "sources", "client"), args.client_build))
         return 0
     if args.cmd == "merge":
         from . import merge

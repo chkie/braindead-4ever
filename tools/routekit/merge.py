@@ -38,6 +38,7 @@ Rules (DR 20 §5, decided and revisable; documented in docs/ROUTE-FORMAT.md §Fa
 import collections
 import copy
 import os
+import struct
 
 from . import game, geo, services
 from .io import read_json, read_jsonl, repo_path, write_json, write_jsonl
@@ -74,7 +75,38 @@ def _same(field, v):
     return [s for s in field.get("src", []) if s != "eglink"] if isinstance(field, dict) and field.get("v") == v else []
 
 
-def quest_record(q, e, r0, frames, own=None, refuted=None, finding=None):
+def _client_round(v):
+    """Round quest XP as the client does: to 5 up to 100, 10 up to 500, 25 up to 1000, else to 50, half up."""
+    step = 5 if v <= 100 else 10 if v <= 500 else 25 if v <= 1000 else 50
+    return int((v + step / 2) // step * step)
+
+
+def _f32(x):
+    """The value as the client holds it: a 32-bit float (xpMultiplier 2.1 is 2.0999999...)."""
+    return struct.unpack("f", struct.pack("f", x))[0]
+
+
+def quest_xp(e, table):
+    """XP of a quest from Blizzard (PQ-1221): the client table QuestXP at the quest level and XP class times the
+    multiplier, rounded as the client does; XP class 0 is no XP. A turn-in that paid less in the newest build that
+    measured the quest wins (bonuses of a character only add). None when the quest cache gives no level or XP
+    class, or the table has no row for the level."""
+    lvl, xpd = e.get("level"), e.get("xpd")
+    if not lvl or xpd is None:
+        return None
+    if xpd == 0:
+        v = 0
+    elif lvl in table:
+        v = _client_round(table[lvl][xpd] * _f32(e.get("xpm", 1.0)))
+    else:
+        return None
+    seen = e.get("xpSeen")
+    if seen and seen["v"] < v:
+        return {"v": seen["v"], "src": ["eglink"], "basis": "turn-in"}
+    return {"v": v, "src": ["client", "eglink"]}
+
+
+def quest_record(q, e, r0, frames, own=None, refuted=None, finding=None, xp_table=None):
     """Facts of one quest (PQ-1221). e: the EG Link record (what the game sent the client), r0: the record
     as the facts released with 0.9 hold it. Blizzard's value wins in every field it gives; a field it does
     not give keeps the released value unchanged; a quest that was not released carries Blizzard's values
@@ -116,8 +148,14 @@ def quest_record(q, e, r0, frames, own=None, refuted=None, finding=None):
         rec["type"] = e["type"]
     else:
         keep("type")
-    for name in ("classes", "xp", "repeatable", "breadcrumb", "instance", "startItem", "startDrop"):
+    for name in ("classes", "repeatable", "breadcrumb", "instance", "startItem", "startDrop"):
         keep(name)
+    xp = quest_xp(e, xp_table or {})
+    if xp is not None:
+        xp["src"] += [s for s in _same(r0.get("xp"), xp["v"]) if s not in xp["src"]]
+        rec["xp"] = xp
+    else:
+        keep("xp")
 
     # giver, ender: the ones Blizzard was seen at first; a released one Blizzard was not seen at is no
     # contradiction (BQ-1219: a missing entry in one of Blizzard's lists is Blizzard without a value)
@@ -199,6 +237,12 @@ def quest_record(q, e, r0, frames, own=None, refuted=None, finding=None):
 def _load(src):
     path = repo_path("data", "sources", src, "quests.jsonl")
     return {r["q"]: r for r in read_jsonl(path)} if os.path.exists(path) else {}
+
+
+def _load_questxp():
+    """{quest level: [XP per XP class]} from the client table QuestXP (data/sources/client)."""
+    path = repo_path("data", "sources", "client", "questxp.jsonl")
+    return {r["level"]: r["xp"] for r in read_jsonl(path)} if os.path.exists(path) else {}
 
 
 def _load_own():
@@ -369,10 +413,11 @@ def run():
     sources = _sources()
 
     released = released_facts()
+    xp_table = _load_questxp()
     facts = []
     counts = collections.Counter()
     for q in sorted(set(released) | set(eg)):
-        rec = quest_record(q, eg.get(q), released.get(q), frames, own.get(q), check.get(q), findings.get(q))
+        rec = quest_record(q, eg.get(q), released.get(q), frames, own.get(q), check.get(q), findings.get(q), xp_table)
         if rec is None:
             counts["no level"] += 1
             continue

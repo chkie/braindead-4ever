@@ -24,7 +24,7 @@ from . import game, geo, routefmt
 from .io import read_jsonl, repo_path
 
 # Decision FD-1101: data may be taken from these sources only. "own" = our own measurement.
-DATA_SOURCES = {"polestar", "att", "eglink", "own"}
+DATA_SOURCES = {"polestar", "att", "eglink", "own", "client"}
 # Route logic written by the team (travel, notes, planned levels) carries "plan".
 LOGIC_SOURCES = DATA_SOURCES | {"plan"}
 DATA_VERBS = {"accept", "complete", "turnin", "collect", "goto"}
