@@ -423,7 +423,8 @@ def lint_module2(mod, facts, texts=None):
                     if side and side != "B" and side != faction[0]:
                         E("fraktion", el.line, "Quest %d gehört zur anderen Fraktion" % q, q)
         for c in st.conds:
-            if c.kind == "zone" and frames is not None and c.args["id"] not in game.ZONES and c.args["id"] not in frames.by_map:
+            if (c.kind == "zone" and frames is not None and c.args["id"] not in game.ZONES
+                    and c.args["id"] not in game.INSTANCE_MAPS and c.args["id"] not in frames.by_map):
                 E("karte", c.line, "uiMap %d unbekannt" % c.args["id"])
     return errs
 

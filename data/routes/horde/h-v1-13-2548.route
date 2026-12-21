@@ -1,0 +1,744 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-13-2548
+#kind    core
+#faction Horde
+#mode    speed
+#levels  40-42
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1
+  when quest open 95951,95033,93786,93787,93788,96107
+  goto 1418 -3413.1,-7221.3 r=50 via
+  goto 1418 -3436.3,-7363.8 r=50 via
+  goto 2548 -3447.1,-7469.5
+  danger 43 | src=eglink status=unbestätigt
+  travel 2548
+@s2 until=s4
+  goto 2548 -3748.8,-7838.7 r=50 via
+  goto 2548 -4069,-7798.3 r=50 via
+  goto 2548 -4321.8,-7752.6 r=50 via
+  goto 2548 -4535,-7697.3 r=50 via
+  danger 39 | src=eglink status=unbestätigt
+  area 16743
+@s3
+  when quest log 95143
+  goto 2548 -4711.6,-7931.6
+  turnin 95143
+  target 263190
+@s4
+  goto 2548 -4711,-7931.8
+  accept 95951
+  accept 95033
+  target 263190
+@s5
+  when quest log 95141
+  goto 2548 -4772,-7942.3
+  turnin 95141
+  target 256418
+@s6
+  goto 2548 -4772,-7942.3
+  accept 93786
+  accept 93787
+  target 256418
+@s7
+  goto 2548 -4782.7,-7925.4
+  fp
+  target 255993
+@s8
+  goto 2548 -4798,-7953.5
+  accept 93788
+  target 256657
+@s9
+  goto 2548 -4783.8,-7987.4
+  accept 95882
+@s10
+  goto 2548 -4773.9,-7988.6
+  accept 95992
+@s11
+  goto 2548 -4825.2,-8014.8
+  accept 96107
+  target 258031
+@s12 until=s15
+  complete 96107.1
+  kill 263343
+@s13
+  goto 2548 -5196.8,-8037.3
+  accept 96063
+  target 263367
+@s14
+  goto 2548 -5631.1,-8177.6
+  accept 95062
+  target 255897
+@s15
+  goto 2548 -5745.3,-8170.5
+  accept 95118
+  target 259961
+@s16
+  when quest log 97332
+  goto 2548 -5745.3,-8170.5
+  turnin 97332
+  target 259961
+@s17
+  goto 2548 -5698.6,-8211.9
+  accept 95254
+@s18
+  goto 2548 -5698.2,-8212.4
+  accept 95120
+@s19
+  goto 2548 -5723.8,-8219.1
+  accept 95121
+  target 259962
+@s20 until=s24
+  complete 95121.2
+  kill 255901
+  complete 95121.1
+  kill 256801
+  kill 255898
+@s21 until=s23
+  complete 95118.1
+  complete 95118.2
+  kill 256801
+  kill 255898
+@s22
+  goto 2548 -5400.8,-8469.7
+  accept 95260
+@s23
+  goto 2548 -5636.7,-8819.5
+  complete 95120.1
+  kill 257001
+@s24 loop
+  goto 2548 -5519.88,-8699.38 r=30 via
+  goto 2548 -5495.13,-8622.2 r=30 via
+  goto 2548 -5507.1,-8484.04 r=30 via
+  goto 2548 -5402.05,-8489.21 r=30 via
+  goto 2548 -5332.86,-8542.05 r=30 via
+  goto 2548 -5497.72,-8910.68 r=30 via
+  goto 2548 -5567.61,-8894.08 r=30 via
+  goto 2548 -5654.89,-8787.54 r=30 via
+  complete 95118.1
+  complete 95118.2
+  kill 256801
+  kill 255898
+@s25 loop
+  goto 2548 -5669.55,-8429.22 r=25 via
+  goto 2548 -5561.18,-8496.27 r=25 via
+  goto 2548 -5382.44,-8492.77 r=25 via
+  goto 2548 -5289.42,-8764.99 r=25 via
+  goto 2548 -5441.9,-8763.68 r=25 via
+  goto 2548 -5492.43,-8648.66 r=25 via
+  complete 95121.2
+  kill 255901
+  complete 95121.1
+  kill 256801
+  kill 255898
+@s26
+  goto 2548 -5745,-8170.6
+  turnin 95118
+  turnin 95120
+  target 259961
+@s27
+  goto 2548 -5769.5,-8163.9
+  target 260231
+  turnin 95260
+  accept 95261
+@s28 loop
+  goto 2548 -5799.3,-8198 r=35 via
+  goto 2548 -6085.6,-8091.6 r=35 via
+  pin 2548 -5790.9,-8178
+  complete 95254.1
+  kill 260235
+@s29
+  goto 2548 -5724,-8219.4
+  turnin 95121
+  turnin 95254
+  target 259962
+@s30 until=s127
+  complete 95261.1
+@s31 until=next
+  complete 96063.1
+@s32 until=s34
+  complete 96107.1
+  kill 263343
+@s33
+  goto 2548 -4881.4,-8368.6
+  accept 96103
+  target 263316
+@s34
+  goto 2548 -4820.4,-8017.2
+  turnin 96103
+  accept 96104
+  target 258031
+@s35 loop
+  goto 2548 -5088.49,-8175.86 r=40 via
+  goto 2548 -5247.35,-8254.4 r=40 via
+  goto 2548 -5134.43,-8399.07 r=40 via
+  goto 2548 -5066.7,-8572.11 r=40 via
+  goto 2548 -4751.49,-8380.2 r=40 via
+  goto 2548 -4624.24,-8337.65 r=40 via
+  goto 2548 -4970.03,-7909.37 r=40 via
+  goto 2548 -5087.26,-7966.27 r=40 via
+  complete 96107.1
+  kill 263343
+  complete 96104.1
+  kill 263348
+@s36
+  goto 2548 -4820.5,-8017.3
+  turnin 96107
+  turnin 96104
+  accept 96108
+  accept 96105
+  target 258031
+@s37 until=s40 hidden loop
+  goto 2548 -4844.5,-8326.86 r=20 via
+  goto 2548 -4776.21,-8381.66 r=20 via
+  goto 2548 -4848.56,-8444.65 r=20 via
+  goto 2548 -4964.57,-8377.29 r=20 via
+  goto 2548 -5001.99,-8298.08 r=20 via
+  goto 2548 -4976.83,-8241.57 r=20 via
+  goto 2548 -4908.47,-8245.96 r=20 via
+@s38 until=next
+  complete 96108.1
+  kill 263307
+@s39
+  complete 96063.1
+@s40
+  complete 96108.1
+  kill 263307
+@s41
+  goto 2548 -5196.6,-8037.6
+  turnin 96063
+  accept 96067
+  target 263367
+@s42
+  goto 2548 -5202,-8040.3
+  complete 96067.1
+  kill 263369
+@s43
+  goto 2548 -5196.8,-8037.6
+  turnin 96067
+  target 263367
+@s44
+  goto 2548 -4823.5,-8013.3
+  turnin 96108
+  accept 96109
+  target 258031
+@s45 until=next
+  complete 96109.1
+  kill 259054
+  kill 259055
+@s46
+  goto 2548 -4756.1,-8195.3
+  complete 96105.1
+  kill 263315
+  use 271779
+@s47 loop
+  goto 2548 -4783.06,-8199.53 r=25 via
+  goto 2548 -4763.12,-8267.62 r=25 via
+  goto 2548 -4671.01,-8247.4 r=25 via
+  goto 2548 -4666.13,-8139.13 r=25 via
+  goto 2548 -4765.01,-8130.26 r=25 via
+  goto 2548 -4885.01,-8135.79 r=25 via
+  goto 2548 -4865.35,-8233.38 r=25 via
+  complete 96109.1
+  kill 259054
+  kill 259055
+@s48
+  goto 2548 -4824.3,-8013.3
+  turnin 96109
+  turnin 96105
+  accept 94532
+  accept 94533
+  target 258031
+@s49
+  when quest log 95062
+  goto 2548 -4772,-7942.3
+  turnin 95062
+  target 256418
+@s50
+  goto 2548 -4797.9,-7953.5
+  accept 94535
+  target 256657
+@s51
+  when quest log 93786
+  goto 2548 -4798,-7953.5
+  vendor
+  target 256657
+@s52 until=s56 hidden loop
+  goto 2548 -4236.98,-9168.45 r=15 via
+  goto 2548 -4161.16,-9074.82 r=15 via
+  goto 2548 -4120.93,-9026.5 r=15 via
+  goto 2548 -4050.91,-9045.81 r=15 via
+  goto 2548 -4091.36,-9116.46 r=15 via
+  goto 2548 -4132.33,-9142.46 r=15 via
+@s53 until=next
+  complete 95992.1
+  kill 263380
+@s54 until=next
+  complete 93786.1
+  kill 256383
+@s55
+  complete 93787.1
+@s56
+  complete 93786.1
+  kill 256383
+@s57 until=next
+  complete 95992.1
+  kill 263380
+@s58
+  goto 2548 -4771.4,-7942.1
+  turnin 93786
+  turnin 93787
+  accept 94480
+  accept 94483
+  target 256418
+@s59
+  goto 2548 -4733.8,-7909.4
+  turnin 94480
+  accept 94481
+  target 256655
+@s60 until=s62
+  complete 95992.1
+  kill 263380
+@s61 until=s62
+  complete 93788.1
+  kill 256434
+@s62 loop
+  goto 2548 -3899.36,-8566.64 r=15 via
+  goto 2548 -3808.76,-8477.5 r=15 via
+  goto 2548 -3772.84,-8404.99 r=15 via
+  goto 2548 -3718.93,-8406.35 r=15 via
+  goto 2548 -3697.51,-8513.23 r=15 via
+  goto 2548 -3747.7,-8521.08 r=15 via
+  goto 2548 -3752.71,-8583.2 r=15 via
+  complete 95951.1
+  use 271629
+@s63 loop
+  goto 2548 -3938.51,-8668.87 r=30 via
+  goto 2548 -3918.83,-8539.38 r=30 via
+  goto 2548 -3830.51,-8499.4 r=20 via
+  goto 2548 -3908.56,-8367.09 r=30 via
+  goto 2548 -3847.74,-8331.62 r=20 via
+  goto 2548 -3720.56,-8372.91 r=30 via
+  goto 2548 -3706.04,-8458.15 r=30 via
+  goto 2548 -3753.9,-8577.69 r=30 via
+  complete 93788.1
+  kill 256434
+@s64 loop
+  goto 2548 -4051.54,-8552.26 r=30 via
+  goto 2548 -4277.32,-8572.22 r=30 via
+  goto 2548 -4320.98,-8717.55 r=30 via
+  goto 2548 -4413.92,-8763.08 r=30 via
+  goto 2548 -4420.15,-8672.64 r=30 via
+  complete 94483.1
+  kill 270667
+  complete 94483.2
+  kill 257926
+@s65
+  goto 2548 -4711,-7932
+  turnin 95951
+  accept 95955
+  target 263190
+@s66
+  goto 2548 -4771.7,-7942.6
+  turnin 94483
+  target 256418
+@s67
+  goto 2548 -4797.9,-7953.5
+  turnin 93788
+  accept 93976
+  target 256657
+@s68
+  destroy 271629
+@s69
+  goto 2548 -4778,-7888.5
+  accept 94672
+  accept 94680
+  target 256710
+@s70 until=s74
+  complete 94672.1
+  kill 256952
+  complete 94672.2
+  kill 254560
+  complete 94672.3
+  kill 256798
+@s71 until=s74
+  complete 94680.1
+  kill 254560
+@s72 until=s74
+  complete 95955.1
+  kill 259046
+  use 271639
+@s73 until=next
+  complete 95992.1
+  kill 263380
+@s74
+  goto 2548 -4186.4,-8127.2
+  accept 94961
+  target 259158
+@s75 until=s78 hidden loop
+  goto 2548 -4420.61,-7888.19 r=30 via
+  goto 2548 -4233.28,-7888.61 r=30 via
+  goto 2548 -4041.11,-8008.67 r=30 via
+  goto 2548 -4138.85,-8078.34 r=30 via
+  goto 2548 -4096.46,-8268.34 r=30 via
+  goto 2548 -4356.56,-8084.22 r=30 via
+  goto 2548 -4259.6,-7997.84 r=30 via
+@s76 until=s83
+  complete 94680.1
+@s77 until=s83
+  complete 94672.1
+  kill 256952
+  complete 94672.2
+  kill 254560
+  complete 94672.3
+  kill 256798
+@s78
+  complete 94961.1
+  kill 254560
+  kill 256798
+  kill 256952
+@s79
+  goto 2548 -4186.4,-8127.1
+  turnin 94961
+  target 259158
+@s80
+  goto 2548 -4186.4,-8127.1
+  accept 94963
+  target 259158
+@s81
+  when quest log 94963
+  goto 2548 -4209.2,-8049.4 r=25 via
+  danger 40 | src=eglink status=unbestätigt
+  complete 94963.1
+@s82
+  when quest log 94963
+  goto 2548 -3909.7,-8009.6
+  complete 94963.2
+  kill 259158
+@s83
+  when quest log 94963
+  when quest complete 94963
+  goto 2548 -3909.7,-8009.6
+  turnin 94963
+@s84 until=s87 hidden loop
+  goto 2548 -4420.61,-7888.19 r=30 via
+  goto 2548 -4233.28,-7888.61 r=30 via
+  goto 2548 -4041.11,-8008.67 r=30 via
+  goto 2548 -4138.85,-8078.34 r=30 via
+  goto 2548 -4096.46,-8268.34 r=30 via
+  goto 2548 -4356.56,-8084.22 r=30 via
+  goto 2548 -4259.6,-7997.84 r=30 via
+@s85 until=next
+  complete 94680.1
+@s86
+  complete 94672.1
+  kill 256952
+  complete 94672.2
+  kill 254560
+  complete 94672.3
+  kill 256798
+@s87
+  complete 94680.1
+@s88
+  when quest complete 95992
+  goto 2548 -4711.5,-7931.6
+  turnin 95992
+  target 263190
+@s89 until=next
+  complete 95955.1
+  kill 259046
+  use 271639
+@s90
+  goto 2548 -4777.8,-7888.6
+  turnin 94672
+  turnin 94680
+  accept 94727
+  target 256710
+@s91
+  goto 2548 -4311.9,-7954.7 r=10 via
+  goto 2548 -4314.3,-7986.4
+  danger 40 | src=eglink status=unbestätigt
+  complete 94727.1
+  target 260931
+  dialog option=138939
+@s92
+  goto 2548 -4314.3,-7986.4
+  turnin 94727
+  accept 95602
+  accept 95417
+  target 260931
+@s93
+  goto 2548 -4276.9,-7978.6
+  turnin 95417
+  accept 95601
+  target 261208
+@s94 until=s97 hidden loop
+  goto 2548 -4251.2,-8068 r=15 via
+  goto 2548 -4228.9,-8084.8 r=15 via
+  goto 2548 -4198.6,-8068.3 r=15 via
+  goto 2548 -4206,-8009.8 r=25 via
+  goto 2548 -4180.9,-8057.6 r=15 via
+  goto 2548 -4205,-8131.8 r=15 via
+  goto 2548 -4169.3,-8154.6 r=15 via
+  goto 2548 -4113.1,-8097.2 r=15 via
+  goto 2548 -4073.4,-8094.6 r=15 via
+  goto 2548 -4088.8,-8137.8 r=15 via
+  goto 2548 -4111.3,-8148.5 r=25 via
+  goto 2548 -4330.5,-8061.4 r=15 via
+  goto 2548 -4173.6,-8077.5 r=15 via
+@s95 until=next
+  complete 95601.2
+  kill 262169
+  complete 95601.1
+  kill 261711
+@s96
+  complete 95602.1
+@s97
+  complete 95601.2
+  kill 262169
+  complete 95601.1
+  kill 261711
+@s98
+  goto 2548 -4268.9,-8094.8 r=18 via
+  goto 2548 -4260.8,-8044.8 r=18 via
+  goto 2548 -4176.4,-8070.7 r=18 via
+  goto 2548 -4198.2,-8096.4 r=18 via
+  goto 2548 -4240.8,-8089.5 r=18 via
+  goto 2548 -4258.1,-7980.7 r=18 via
+  goto 2548 -4310.4,-8002.3 r=15 via
+  goto 2548 -4314.3,-7986.5
+  danger 40 | src=eglink status=unbestätigt
+  turnin 95602
+  turnin 95601
+  accept 95427
+  target 260931
+@s99
+  goto 2548 -4297,-8008.8 r=10 via
+  goto 2548 -4245,-7996.7 r=15 via
+  goto 2548 -4199.6,-8123.1 r=18 via
+  goto 2548 -4064.2,-8120.2
+  danger 40 | src=eglink status=unbestätigt
+  complete 95427.1
+  complete 95427.2
+  kill 256899
+@s100
+  goto 2548 -4268.9,-8094.8 r=18 via
+  goto 2548 -4260.8,-8044.8 r=18 via
+  goto 2548 -4176.4,-8070.7 r=18 via
+  goto 2548 -4198.2,-8096.4 r=18 via
+  goto 2548 -4240.8,-8089.5 r=18 via
+  goto 2548 -4258.1,-7980.7 r=18 via
+  goto 2548 -4310.4,-8002.3 r=15 via
+  goto 2548 -4314.1,-7986.7
+  danger 40 | src=eglink status=unbestätigt
+  turnin 95427
+  accept 95418
+  target 260931
+@s101 until=s103
+  complete 95992.1
+  kill 263380
+@s102 until=s103
+  complete 95955.1
+  kill 259046
+  use 271639
+@s103 until=next
+  accept 95792
+  accept 95934
+  target 262399
+@s104 until=s103
+  goto 2548 -4311.6,-7954.3 r=10 via
+  goto 2548 -3862.4,-8360.1 r=15 via
+  goto 2548 -3696.6,-8844.9 r=25 via
+  goto 2548 -3430.5,-8598.3 r=28
+  danger 40 | src=eglink status=unbestätigt
+@s105 after=s103
+  goto 2548 -3356.8,-8700.2
+  accept 95792
+  accept 95934
+  target 262399
+@s106 until=s108
+  complete 95792.1
+  kill 262473
+  complete 95792.2
+  kill 262477
+@s107
+  goto 2548 -3311.7,-8821.1 r=25 via
+  goto 2548 -3337.8,-8870.3 r=25 via
+  goto 2548 -3370.8,-8866.4 r=25 via
+  goto 2548 -3385.6,-8793.1 r=15 via
+  goto 2548 -3353.1,-8792.9 r=15 via
+  goto 2548 -3337.2,-8838.1 r=15 via
+  goto 2548 -3352.2,-8838.1
+  complete 95934.1
+@s108
+  goto 2548 -3421.4,-8838.3
+  collect 271613 1 for=95936.1
+  accept 95936
+  kill 263141
+@s109 loop
+  goto 2548 -3350.84,-8745.88 r=25 via
+  goto 2548 -3317.79,-8812 r=25 via
+  goto 2548 -3335.87,-8918.65 r=25 via
+  goto 2548 -3384.52,-8855.66 r=25 via
+  goto 2548 -3378.91,-8788.92 r=25 via
+  goto 2548 -3350.84,-8841.31 r=25 via
+  complete 95792.1
+  kill 262473
+  complete 95792.2
+  kill 262477
+@s110
+  goto 2548 -3357,-8700.1
+  turnin 95792
+  turnin 95934
+  target 262399
+@s111 until=s116 hidden loop
+  goto 2548 -3378.89,-8585.33 r=30 via
+  goto 2548 -3309.58,-8343.91 r=30 via
+  goto 2548 -2897.25,-8756.24 r=30 via
+  goto 2548 -2749.06,-8777.75 r=30 via
+  goto 2548 -2917.57,-8563.82 r=30 via
+  goto 2548 -3433.87,-8282.96 r=30 via
+@s112 until=next
+  complete 94535.1
+  kill 255769
+  kill 255770
+  kill 255772
+  kill 255774
+@s113 until=next
+  complete 94532.3
+  kill 255769
+  complete 94532.1
+  kill 255770
+  complete 94532.2
+  kill 255772
+@s114
+  goto 2548 -3414.5,-8622.3 r=60 via
+  goto 2548 -3317.59,-8401.94 r=60 via
+  goto 2548 -2893.7,-8746.42 r=60 via
+  goto 2548 -2695.99,-8797.71 r=60 via
+  goto 2548 -2670,-8839.8
+  danger 39 | src=eglink status=unbestätigt
+  complete 94533.1
+  kill 255906
+@s115 loop
+  goto 2548 -3317.59,-8401.94 r=30 via
+  goto 2548 -3414.5,-8622.3 r=30 via
+  goto 2548 -3431.04,-8328.15 r=30 via
+  goto 2548 -2930,-8538.08 r=30 via
+  goto 2548 -2695.99,-8797.71 r=30 via
+  goto 2548 -2893.7,-8746.42 r=30 via
+  complete 94532.3
+  kill 255769
+  complete 94532.1
+  kill 255770
+  complete 94532.2
+  kill 255772
+@s116
+  complete 94535.1
+  kill 255769
+  kill 255770
+  kill 255772
+  kill 255774
+@s117
+  when quest log 94532
+  goto 2548 -3318.8,-8378.4 via
+  goto 2548 -4844,-7944.7 via
+  danger 40 | src=eglink status=unbestätigt
+  deathskip
+@s118
+  goto 2548 -4824.1,-8013.1
+  turnin 94532
+  turnin 94533
+  target 258031
+@s119
+  when quest log 95936
+  goto 2548 -4771.7,-7942.6
+  turnin 95936
+  target 256418
+@s120
+  when quest complete 94535
+  goto 2548 -4797.9,-7953.5
+  turnin 94535
+  target 256657
+@s121
+  abandon 94535
+@s122 loop
+  goto 2548 -4745.19,-7747.07 r=15 via
+  goto 2548 -4832,-7748.37 r=15 via
+  goto 2548 -4665.99,-7645.08 r=15 via
+  goto 2548 -4643.65,-7598.23 r=15 via
+  goto 2548 -4802.03,-7519.93 r=15 via
+  goto 2548 -4830.7,-7599.25 r=15 via
+  goto 2548 -4891.06,-7596.58 r=15 via
+  goto 2548 -4907.22,-7633.52 r=15 via
+  complete 94481.1
+  use 265066 | src=route status=unbestätigt
+@s123
+  goto 2548 -4541.49,-8044.2 r=30 via
+  goto 2548 -4605.11,-7895.02 r=30 via
+  goto 2548 -4872.76,-7776.56 r=30 via
+  goto 2548 -4721.38,-7583.5 r=30 via
+  goto 2548 -4381.35,-8158.28 r=30 via
+  complete 95955.1
+  kill 259046
+  use 271639
+@s124
+  goto 2548 -4734.1,-7908.5
+  turnin 94481
+  target 256655
+@s125
+  goto 2548 -4777.8,-7888.2
+  turnin 95418
+  accept 95420
+  target 256710
+@s126
+  goto 2548 -4711.1,-7932
+  turnin 95955
+  target 263190
+@s127
+  when quest complete 95992
+  goto 2548 -4711.5,-7931.6
+  turnin 95992
+  target 263190
+@s128
+  abandon 95992
+@s129 until=s131 << class=DRUID
+  unless zone 1450
+  cast 18960
+@s130 opt << class=DRUID
+  unless level <40
+  unless level >42
+  goto 1450 -2593.82,7866.9
+  learn 9634
+  target 12042 | src=route,eglink status=unbestätigt
+@s131 << class=DRUID
+  unless level <42
+  goto 1450 -2593.82,7866.9
+  learn 9750
+  target 12042 | src=route,eglink status=unbestätigt
+@s132 << class=MAGE
+  unless zone 1454
+  when spell 3567
+  cast 3567
+@s133 opt << class=MAGE
+  when home 1637
+  unless zone 1454
+  unless spell 3567
+  hs
+  use 6948
+@s134 until=next << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  when home 1637
+  unless zone 1454
+  hs
+  use 6948
+@s135 << race=ORC class=!MAGE or race=UNDEAD class=!MAGE or race=TAUREN or race=TROLL class=!MAGE or race=SKYBORNE_H
+  goto 1454 -4447.12,1641.07
+  vendor << class=PALADIN or class=HUNTER,SHAMAN or class=PRIEST or class=WARLOCK or class=DRUID
+  vendor << class=WARRIOR or class=ROGUE
+  target 5611 | src=route,eglink status=unbestätigt

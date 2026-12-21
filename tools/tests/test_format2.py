@@ -225,6 +225,7 @@ class LintFormat2(unittest.TestCase):
         ("@a1\n  accept 900001 | src=wiki status=unbestätigt\n", "quelle"),
         ("@a1\n  accept 900001 | src=route status=bestätigt\n", "status"),
         ("@a1\n  goto 1420 9999.0,9999.0\n", "karte"),
+        ("@a1\n  unless zone 306\n  accept 900001\n", "karte"),
         ("@a1\n  hint fehlt-noch\n", "text"),
         ("@a1\n  choose s8-ja fehlt-noch\n", "text"),
         ("@a1\n  accept 5\n", "fraktion"),
@@ -235,6 +236,9 @@ class LintFormat2(unittest.TestCase):
         for text, code in self.CASES:
             with self.subTest(code=code):
                 self.assertEqual([code], self.lint_one(HEAD2 + text))
+
+    def test_zone_condition_on_a_map_inside_an_instance(self):
+        self.assertEqual([], self.lint_one(HEAD2 + "@a1\n  unless zone 304\n  unless zone 305\n  accept 900001\n"))
 
     def test_optional_header_is_format1_only(self):
         self.assertEqual(["kopf"], self.lint_one(HEAD2 + "#optional beruf 900001\n@a1\n  accept 900001\n"))
