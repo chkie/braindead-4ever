@@ -953,6 +953,7 @@ function M.reset(opts)
 	_G.BraindeadForeverCollectDB = opts.collect
 	_G.BraindeadForeverCharDB = opts.char
 	_G.BraindeadForeverCopyFrame = nil
+	_G.BraindeadForeverIntroFrame = nil
 	-- Interface stand-ins (settings, menus, fonts, atlases, map, minimap): spec/helpers/ui.lua.
 	require("spec.helpers.ui").install(M, W, opts)
 end

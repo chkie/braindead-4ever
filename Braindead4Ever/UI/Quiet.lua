@@ -310,6 +310,44 @@ function B.Update()
 	btn.glow:SetShown(on)
 end
 
+-- The introduction window points the player to the button: Blizzard's alert glow of the chat buttons,
+-- blinking as on the channel button (FloatingChatFrameVoiceChat.xml: 1 s in, 1 s out), while it is open.
+local hint -- the glow texture with its animation, made on first use
+
+function B.Hint(on)
+	local btn = B.frame
+	if not btn then
+		return
+	end
+	if not hint then
+		local t = btn:CreateTexture(nil, "OVERLAY")
+		t:SetAtlas("chatframe-button-highlightalert", true)
+		t:SetPoint("CENTER")
+		t:SetBlendMode("ADD")
+		local g = t:CreateAnimationGroup()
+		g:SetLooping("REPEAT")
+		local a = g:CreateAnimation("Alpha")
+		a:SetFromAlpha(0)
+		a:SetToAlpha(1)
+		a:SetDuration(1)
+		a:SetOrder(1)
+		local b = g:CreateAnimation("Alpha")
+		b:SetFromAlpha(1)
+		b:SetToAlpha(0)
+		b:SetDuration(1)
+		b:SetOrder(2)
+		B.hintAnim, B.hint = g, t
+		hint = t -- only when complete, so a failed build is tried again
+	end
+	hint:SetShown(on)
+	if on then
+		B.hintAnim:Play()
+	else
+		B.hintAnim:Stop()
+	end
+	B.hinting = on
+end
+
 function B.Tooltip(owner)
 	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
 	GameTooltip:SetText(L.QUIET_TITLE, 1, 1, 1)

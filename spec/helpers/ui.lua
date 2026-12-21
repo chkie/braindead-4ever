@@ -439,7 +439,12 @@ function U.install(M, W, opts)
 			group.played = group.played + 1
 		end
 		g.Play = g.Restart
-		g.Stop = function() end
+		g.Stop = function(group)
+			group.stopped = (group.stopped or 0) + 1
+		end
+		g.SetLooping = function(group, kind)
+			group.looping = kind
+		end
 		g.SetScript = function(group, name, fn)
 			group.scripts[name] = fn
 		end

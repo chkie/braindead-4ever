@@ -124,7 +124,7 @@ local function Build()
 	SET.category = cat
 	ns.settingsCategoryID = cat:GetID()
 
-	-- Main page: five options, one button (E1: at most five options; a new option goes to a sub page)
+	-- Main page: five options, two buttons (E1: at most five options; a new option goes to a sub page)
 	Header(layout, L.SEC_BASICS)
 	Dropdown(cat, "scope", L.OPT_SCOPE, L.TIP_SCOPE, {
 		{ "minimal", L.SCOPE_MINIMAL, L.TIP_SCOPE_MINIMAL },
@@ -141,6 +141,11 @@ local function Build()
 	end
 	Header(layout, L.SEC_SETUP)
 	Button(layout, L.BTN_POSITION_LABEL, L.BTN_POSITION, UI.EditModeHint, L.TIP_BTN_POSITION)
+	if M.IsActive("intro") then
+		Button(layout, L.BTN_INTRO_LABEL, L.BTN_INTRO, function()
+			ns.Intro.Open()
+		end, L.TIP_BTN_INTRO)
+	end
 
 	-- Automation: one switch per part, off by default (the quest automation stays on the main page)
 	if M.IsActive("auto") then

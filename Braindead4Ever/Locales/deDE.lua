@@ -357,6 +357,32 @@ L.MSG_BANK_PUT = "%s: in die Bank gelegt: %s."
 L.MSG_BANK_TAKE = "%s: aus der Bank geholt: %s."
 L.MSG_BANK_ROOM = "%s: zu wenig freie Plätze, nichts bewegt: %s."
 L.MSG_BANK_MISSING = "%s: nicht in der Bank: %s."
+-- Einführungsfenster (UI/Intro.lua)
+L.INTRO_HEAD = "Vertrau dem Guide und spiel einfach los."
+L.INTRO_TEXT =
+	"Braindead 4ever bringt dich so schnell und unkompliziert wie möglich von 1 auf 60. Manches wirft im ersten Moment Fragen auf oder scheint keinen Sinn zu ergeben. Spiel einfach weiter, das klärt sich von selbst."
+L.INTRO_BUG =
+	"Findest du trotzdem einen Fehler, melde ihn gleich in unserem Discord, gern formlos und in deiner Sprache."
+L.INTRO_AUTO_HEAD = "Automatik"
+L.INTRO_AUTO =
+	"Nimmt Quests der Route beim NPC an und gibt sie ab. Belohnungen nimmt sie nur, wenn es nichts zu wählen gibt."
+L.INTRO_AUTO_SUB = "Am Anfang ist alles aus. Mit gedrückter Umschalttaste hältst du die Automatik jederzeit an."
+L.INTRO_AUTOFLY = "Fliegt los, sobald du die Flugkarte öffnest und der Flug dran ist."
+L.INTRO_AUTOVENDOR = "Beim Händler, den die Route ansteuert. Kaufen musst du selbst."
+L.INTRO_AUTOHOME = "Beim Gastwirt, den die Route nennt."
+L.INTRO_AUTOBANK = "Lagert genau die Gegenstände ein oder aus, die der Bankschritt nennt."
+L.INTRO_TRACKER =
+	"Ausgeblendet steht das Schrittfenster an ihrer Stelle. Mit „Nur Quests der Route verfolgen“ bleibt sie sichtbar und zeigt nur die Quests der Route."
+L.INTRO_QUIET =
+	"Ruhemodus: Der leuchtende Knopf am Chat blendet Flüstern, Gilde und Kanäle aus und lehnt Gruppeneinladungen ab."
+L.INTRO_QUIET_MENU =
+	"Ruhemodus: Im Rechtsklickmenü des Schrittfensters schaltest du ihn ein; er blendet Flüstern, Gilde und Kanäle aus und lehnt Gruppeneinladungen ab."
+L.INTRO_COPY = "Zum Kopieren anklicken, dann Strg+C."
+L.INTRO_FOOT = "Alles lässt sich später in den Einstellungen ändern."
+L.INTRO_GO = "Los geht's"
+L.BTN_INTRO_LABEL = "Einführung"
+L.BTN_INTRO = "Anzeigen"
+L.TIP_BTN_INTRO = "Öffnet das Fenster vom ersten Start noch einmal."
 -- Ruhemodus (UI/Quiet.lua)
 L.QUIET_STATUS = "Ruhemodus beim Leveln, ich lese Nachrichten später."
 L.QUIET_REPLY = "Ich bin beim Leveln im Ruhemodus und lese deine Nachricht später."

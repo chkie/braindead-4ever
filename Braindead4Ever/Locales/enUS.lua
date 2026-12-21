@@ -376,6 +376,30 @@ L.MSG_BANK_PUT = "%s: stored in the bank: %s."
 L.MSG_BANK_TAKE = "%s: taken from the bank: %s."
 L.MSG_BANK_ROOM = "%s: not enough free slots, nothing moved: %s."
 L.MSG_BANK_MISSING = "%s: not in the bank: %s."
+-- Introduction window (UI/Intro.lua)
+L.INTRO_HEAD = "Trust the guide and just play."
+L.INTRO_TEXT =
+	"Braindead 4ever takes you from 1 to 60 as fast and as simply as possible. Some steps may look odd or pointless at first. Keep playing, they make sense later."
+L.INTRO_BUG = "If you still find a bug, tell us on our Discord right away, informally and in your own language."
+L.INTRO_AUTO_HEAD = "Automation"
+L.INTRO_AUTO = "Accepts and hands in route quests at the NPC, and takes a reward only when there is no choice."
+L.INTRO_AUTO_SUB = "Everything starts off. Hold Shift to stop the automation at any time."
+L.INTRO_AUTOFLY = "Takes off as soon as you open the flight map and the flight is next."
+L.INTRO_AUTOVENDOR = "At the merchant the route sends you to. You do the buying yourself."
+L.INTRO_AUTOHOME = "At the innkeeper the route names."
+L.INTRO_AUTOBANK = "Stores or takes exactly the items the bank step names."
+L.INTRO_TRACKER =
+	"When it's hidden, the step window takes its place. “Only quests of the route” keeps it on screen with just the route's quests."
+L.INTRO_QUIET =
+	"Quiet mode: the glowing button at the chat hides whispers, guild and channels and declines group invitations."
+L.INTRO_QUIET_MENU =
+	"Quiet mode: switch it on in the step window's right-click menu to hide whispers, guild and channels and decline group invitations."
+L.INTRO_COPY = "Click it, then press Ctrl+C."
+L.INTRO_FOOT = "You can change all of this later in the settings."
+L.INTRO_GO = "Let's go"
+L.BTN_INTRO_LABEL = "Introduction"
+L.BTN_INTRO = "Show"
+L.TIP_BTN_INTRO = "Opens the window from the first start again."
 -- Quiet mode (UI/Quiet.lua)
 L.QUIET_STATUS = "Quiet mode while levelling, I will read messages later."
 L.QUIET_REPLY = "I am in quiet mode while levelling and will read your message later."

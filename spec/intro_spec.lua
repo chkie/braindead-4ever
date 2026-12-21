@@ -74,3 +74,77 @@ describe("introduction window", function()
 		assert.is_table(BraindeadForeverDB.intro)
 	end)
 end)
+
+describe("introduction window itself", function()
+	local wow = require("spec.helpers.wow")
+
+	local function opened(saved)
+		local ns = S.login({ saved = saved or {} })
+		wow.advance(2)
+		return ns, ns.Intro.frame
+	end
+
+	it("opens 2 s after the first login, with the saved values", function()
+		local ns, d = opened({ ui = { rev = 2, autoFly = true, tracker = "route" } })
+		assert.is_table(d)
+		assert.is_true(d:IsShown())
+		assert.is_false(d.checks.auto:GetChecked())
+		assert.is_true(d.checks.autoFly:GetChecked())
+		assert.equal(ns.L.INTRO_HEAD, d.head:GetText())
+		assert.is_true(ns.Quiet.Button.hinting)
+	end)
+
+	it("does not open when it was seen", function()
+		local ns = S.login({ saved = { intro = { seen = "1.0.0" } } })
+		wow.advance(5)
+		assert.is_nil(ns.Intro.frame)
+	end)
+
+	it("waits for the end of a fight", function()
+		local ns = S.login({ saved = {}, combat = true })
+		wow.advance(5)
+		assert.is_nil(ns.Intro.frame)
+		S.combat(false)
+		assert.is_true(ns.Intro.frame:IsShown())
+	end)
+
+	it("applies what it shows when it closes, and marks it seen", function()
+		local ns, d = opened()
+		d.checks.auto:SetChecked(true)
+		d.checks.auto:GetScript("OnClick")(d.checks.auto)
+		ns.Intro.Choose("tracker", "keep")
+		d:Hide()
+		assert.is_true(ns.UI.Get("auto"))
+		assert.is_false(ns.UI.Get("autoBank"))
+		assert.equal("keep", ns.UI.Get("tracker"))
+		assert.equal(ns.version, BraindeadForeverDB.intro.seen)
+		assert.is_false(ns.Quiet.Button.hinting)
+	end)
+
+	it("closing without a change keeps the settings", function()
+		local ns, d = opened({ ui = { rev = 2, autoVendor = true, tracker = "route" } })
+		d:Hide()
+		assert.is_true(ns.UI.Get("autoVendor"))
+		assert.equal("route", ns.UI.Get("tracker"))
+	end)
+
+	it("opens again from the command with the current values", function()
+		local ns, d = opened()
+		d:Hide()
+		ns.UI.Set("autoHome", true)
+		ns.Commands.intro("")
+		assert.is_true(d:IsShown())
+		assert.is_true(d.checks.autoHome:GetChecked())
+	end)
+
+	it("names the right-click menu when the chat has no quiet button", function()
+		local ns = S.login({
+			saved = {},
+			before = function()
+				_G.ChatFrameMenuButton = nil
+			end,
+		})
+		wow.advance(2)
+		assert.equal(ns.L.INTRO_QUIET_MENU, ns.Intro.frame.quiet:GetText())
+	end)
+end)

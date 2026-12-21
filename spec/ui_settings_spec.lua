@@ -67,7 +67,7 @@ describe("Settings", function()
 	-- Rule E1 (brain chapter 18 §7.3): at most five options and two buttons on the main page. The fifth
 	-- option is the optional automation (A74; chapter 18 §8 and pattern D put it there), so the page is
 	-- full: any further option goes to a sub page.
-	it("main page: five options and one button, the most options rule E1 allows", function()
+	it("main page: five options and two buttons, the most rule E1 allows", function()
 		S.login()
 		local kinds, count, buttons = {}, 0, 0
 		for _, i in ipairs(byName("Braindead 4ever").inits) do
@@ -89,6 +89,7 @@ describe("Settings", function()
 			"checkbox:auto",
 			"header:Setup",
 			"button:Windows",
+			"button:Introduction",
 		}, kinds)
 	end)
 
