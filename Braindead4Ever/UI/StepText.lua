@@ -317,6 +317,10 @@ function ST.Step(info, withObjective)
 	for _, el in ipairs(step) do
 		local text, h, n, q, named = Phrase(el, withObjective, npc)
 		npc = named
+		if el[1] == V.FLY and ns.FlightTime then
+			local secs = ns.FlightTime.Seconds(info.key, el[2])
+			text = secs and L.STEP_FLY_TIME:format(ST.Duration(secs)) or text
+		end
 		if text then
 			parts[#parts + 1] = text
 			if n and not need then

@@ -46,6 +46,7 @@ ns.Runtime2 = RT
 RT.UNDO_MAX = 20
 RT.LOOKAHEAD = 3 -- an event (flight path, hearthstone, trainer, landing) counts for the next 3 open steps too
 RT.FLY_RADIUS = 60 -- yards around the flight point that count as landed after a /reload in the air
+RT.ORIGIN_RADIUS = 30 -- yards from a flight step's place to the flight point it starts from (chosen value)
 RT.VENDOR_BACK = 3 -- steps before the current one that may still be the merchant step (RT:Services, chosen value)
 RT.ENTRY_MARGIN = 1 -- turn-ins in modules planned up to this many levels above the character move the entry
 -- Level notice (owner 20.12.2026): a character this many levels under the level the route plans at the current
@@ -1643,6 +1644,29 @@ function RT:Flights()
 		end
 	end
 	return out
+end
+
+-- Flight point a flight step starts from: the point on the same continent nearest to the step's place (its last
+-- `goto` that is not `via`), at most RT.ORIGIN_RADIUS away; nil without a place or such a point. The places of
+-- the version 1 flight steps lie at most 5.2 yards from their flight point (measured 2026-12-21).
+function RT:FlightOrigin(i)
+	local s = self.steps[i]
+	local g = s and s.goal
+	local inst = g and self.maps[g[2]]
+	if inst == nil or not g[3] then
+		return nil
+	end
+	local best, bestD = nil, RT.ORIGIN_RADIUS * RT.ORIGIN_RADIUS
+	for node, p in pairs(self.nodes) do
+		if p[1] == inst and p[2] then
+			local dx, dy = g[3] - p[2], g[4] - p[3]
+			local d = dx * dx + dy * dy
+			if d <= bestD and (not best or d < bestD or node < best) then
+				best, bestD = node, d
+			end
+		end
+	end
+	return best
 end
 
 -- NPC IDs of the step's `target` elements, { [npc] = true }, or nil without one.

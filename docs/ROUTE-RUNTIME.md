@@ -96,6 +96,7 @@ A step is **done** when every counted element is done or the player checked it, 
 | `Route.AbandonPreview()` | follow-up quests of the quest an open abandon question is about, or nil |
 | `Route.LastAction()` | the action the next `Undo` takes back: `{ kind, key, quest }` with kind `check`, `skip`, `back`, `reaccept`, `skipquest`; `{ kind = "unknown" }` for undo entries saved before; nil without one |
 | `Route.Module(key)` | compiled module (read only) of a module key or a step key, for the "provisional" symbol and the origin tooltip |
+| `Route.FlightOrigin(key)` | format 2: flight point the flight step `key` starts from (RT:FlightOrigin: nearest point on the continent of the step's last `goto` without `via`, at most 30 yards away), or nil |
 | `Route.Mode()` | `"speed"` |
 | `Route.RegisterCallback(event, owner, fn)`, `Route.UnregisterCallback(event, owner)` | `fn(owner, ...)`, one per owner and event |
 | `Route.LastGain()` | `{ xp, level, at }` of the last XP gain (probe check `xp.kill`) |
@@ -201,6 +202,25 @@ The work runs as a coroutine, one slice of at most 2 ms per frame (`debugprofile
 **Measured** (offline, stock Lua 5.1 on a Mac, real Alliance route from Northshire, `spec/route_replan_spec.lua`): whole job 1.7 ms at 40 points and 6.7 ms at 80 points (brain chapter 21: 0.66 and 7.37 ms); in slices 5 frames, worst frame 2.0 ms; at 10 reorders per hour and 60 frames per second 0.0003 ms per frame on average (budget 0.1 ms). Random tests (`spec/route_random_spec.lua`, 3 × 2500 actions with moving, fights and the job after every action): no invalid state, 4 to 8 reorders applied per seed. The binding numbers come from the client (`C_AddOnProfiler`).
 
 Not built here (waits for the owner's decision on full zones, chapter 21 §6.3 to §6.5): stall detection with the offer "do this objective later", the spread over equally fast variants per character.
+
+## Flight time
+
+Module `flighttime` (`Routes/FlightTime.lua`, version 1). The text of a flight step ends with the flight time
+("Fly to the next flight point (flight time 3 min)"), rounded like the other times of the step window. A trip
+costs the sum of its legs (docs/ROUTE-FORMAT.md §Service NPCs and flights).
+
+- **Start:** `Route.FlightOrigin(key)`. The places of the version 1 flight steps lie at most 5.2 yards from their
+  flight point (measured 2026-12-21).
+- **Before the flight map opens:** the quickest way over the legs of `ns.FlightFacts` (seconds measured or
+  model value). A leg without seconds costs the straight distance times `secondsPerYard` when both points have
+  a position on the same continent.
+- **With the map open (`TAXIMAP_OPENED`):** for every flight point of `Route.Flights()` the map shows as
+  reachable, the way the game flies (`GetNumRoutes`, `TaxiGetNodeSlot`, as Blizzard_FlightMap draws it) and its
+  seconds, kept for the session per flight point and start. It depends on the flight points the character
+  knows and wins over the quickest way.
+- **Frequent Flier** (legacy tree `LEGACY_TREE_ADVENTURE_ID`, node 110300, rank at least 1): divided by 1.2 (the
+  flight mount flies 20 % faster, spell 1225490).
+- Without a start or a way the text stays as before.
 
 ## Not built here
 

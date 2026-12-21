@@ -242,3 +242,11 @@ ChatFrame1ButtonFrame = {}
 
 ---@type table<string, any>
 ChatFrameMenuButton = {}
+
+---Slot of a flight point on the way to `slot` (Blizzard_FlightMap/FM_FlightPathDataProvider.lua, forever): the
+---start of leg `leg` when `isSource`, else its end.
+---@param slot number
+---@param leg number
+---@param isSource boolean
+---@return number?
+function TaxiGetNodeSlot(slot, leg, isSource) end

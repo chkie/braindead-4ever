@@ -1093,6 +1093,7 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/Routes/Runtime2.lua",
 		"Braindead4Ever/Routes/Replan.lua",
 		"Braindead4Ever/Routes/Guide.lua",
+		"Braindead4Ever/Routes/FlightTime.lua",
 		"Braindead4Ever/UI/Core.lua",
 		"Braindead4Ever/UI/Theme.lua",
 		"Braindead4Ever/UI/Nav.lua",

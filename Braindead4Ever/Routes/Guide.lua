@@ -739,6 +739,14 @@ function Route.Flights()
 	end) or {}
 end
 
+-- Flight point the flight step `key` starts from (format 2, RT:FlightOrigin), or nil.
+function Route.FlightOrigin(key)
+	return Call(function()
+		local i = rt.format2 and rt.index[key]
+		return i and rt:FlightOrigin(i) or nil
+	end)
+end
+
 -- Merchant and innkeeper the automation may act for now (format 2, RT:Services): { vendor = { any } or
 -- { npcs }, home = { area, name, npcs } }; `name` is the area's name from the client (nil when it cannot
 -- tell), the name CONFIRM_BINDER and GetBindLocation give. Format 1 gives none.
