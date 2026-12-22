@@ -157,7 +157,7 @@ describe("quiet mode", function()
 		local out = wow.output()
 		assert.matches("m50", out, 1, true)
 		assert.not_matches("m51", out, 1, true)
-		assert.matches("5 more were not kept.", out, 1, true)
+		assert.matches("Not kept: 5 more.", out, 1, true)
 	end)
 
 	it("counts a message once although several chat windows filter it", function()

@@ -43,7 +43,7 @@ describe("Coverage", function()
 
 	it("the end of the route says where the routes go on, in English and German", function()
 		for locale, text in pairs({
-			enUS = "End of the route reached. Routes from level 30 on follow with updates.",
+			enUS = "End of the route reached. Routes from level 30 onward are coming in future updates.",
 			deDE = "Ende der Route erreicht. Routen ab Stufe 30 folgen mit Updates.",
 		}) do
 			local ns = S.login({ locale = locale })

@@ -51,18 +51,12 @@ describe("Developer preview", function()
 
 	it("reach, skip, abandon", function()
 		local ns, W = preview("reach")
-		assert.are.equal(
-			"The route falls short of Westfall. About 640 XP missing, roughly 9 level 9 enemies.",
-			W.reach.text
-		)
+		assert.are.equal("The route falls short of Westfall by about 640 XP, roughly 9 level-9 enemies.", W.reach.text)
 		SlashCmdList.BRAINDEADFOREVER("preview skip")
 		assert.matches("^Skip “Wolves Across the Border”%?", wow.popup.text)
 		assert.matches("Grape Manifest", wow.popup.text, 1, true)
 		SlashCmdList.BRAINDEADFOREVER("preview abandon")
-		assert.are.equal(
-			"“Kobold Camp Cleanup” was abandoned in the quest log. 3 follow-up quests depend on it.",
-			W.banner.text
-		)
+		assert.are.equal("You abandoned “Kobold Camp Cleanup”. 3 follow-up quests depend on it.", W.banner.text)
 		assert.are.equal("UI-QuestTracker-Objective-Fail", W.icon.atlas)
 		-- Welle 5d, M9: the note and the marked step name the same quest; the symbol stands at the step
 		assert.matches("^“Kobold Camp Cleanup”: kill Kobold Vermin", W.step.text)
@@ -109,7 +103,7 @@ describe("Developer preview", function()
 		assert.are.equal("You are 3 levels above the plan. Adjust the route?", W.banner.text)
 		assert.are.equal("Adjust", W.btnYes.text)
 		W.btnYes:Click()
-		assert.are.equal("2 quests left out: their turn-in would give less than 80 % XP.", W.status.text)
+		assert.are.equal("2 quests left out: their turn-in would give less than 80% of their full XP.", W.status.text)
 		assert.is_false(rawget(W.btnYes, "shown"))
 		SlashCmdList.BRAINDEADFOREVER("preview switch")
 		assert.are.equal(

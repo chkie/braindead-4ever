@@ -56,7 +56,7 @@ describe("Boot", function()
 		session({ saved = BraindeadForeverDB })
 		assert.is_true(BraindeadForeverDB.safeMode)
 		assert.is_true(BraindeadForeverDB.autoSafe)
-		assert.matches("did not start cleanly twice", wow.output(), 1, true)
+		assert.matches("failed to start cleanly twice", wow.output(), 1, true)
 	end)
 
 	it("resets the counter after a clean start", function()

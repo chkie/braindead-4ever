@@ -127,7 +127,7 @@ describe("Step window", function()
 		assert.are.equal("Provisional", lines[1])
 		-- the module's hint steps (train, sethome, hs) come from the route plan (src=plan)
 		assert.matches(
-			"^Too few own runs for this section so far %(0%)%. Source: open game data and route plan%.$",
+			"^Not enough of our own runs for this section yet %(0%)%. Source: open game data and route plan%.$",
 			lines[2]
 		)
 	end)
@@ -326,7 +326,7 @@ describe("Step window", function()
 			rt.saved.anchor = "_end"
 			rt:Evaluate()
 			assert.are.equal(
-				"End of the route reached. Routes from level 30 on follow with updates.",
+				"End of the route reached. Routes from level 30 onward are coming in future updates.",
 				frame(ns).status.text
 			)
 		end)
@@ -345,10 +345,7 @@ describe("Step window", function()
 		ns.StepFrame.Invalidate()
 		ns.StepFrame.Refresh()
 		local W = frame(ns)
-		assert.are.equal(
-			"The route falls short of Westfall. About 640 XP missing, roughly 9 level 8 enemies.",
-			W.reach.text
-		)
+		assert.are.equal("The route falls short of Westfall by about 640 XP, roughly 9 level-8 enemies.", W.reach.text)
 		assert.matches("this step +|cffffffff480|r XP", W.xp.text, 1, true)
 		assert.are.same({ 1, 0.82, 0 }, W.reach.textColor)
 	end)
@@ -364,7 +361,7 @@ describe("Step window", function()
 		wow.fire("GOSSIP_SHOW")
 		wow.advance(1)
 		assert.are_not.equal("a783", ns.Route.Current().id)
-		assert.matches("is not offered here yet", frame(ns).status.text, 1, true)
+		assert.matches("is not available here yet", frame(ns).status.text, 1, true)
 		W.offers = { 783, 7 }
 		wow.fire("GOSSIP_SHOW")
 		wow.advance(1)
@@ -573,7 +570,7 @@ describe("Step window", function()
 			local ns = abandoned()
 			local W = frame(ns)
 			assert.are.equal(33, ns.Route.Pending())
-			assert.matches("^“Wolves Across the Border” was abandoned in the quest log%.", W.banner.text)
+			assert.matches("^You abandoned “Wolves Across the Border”%.", W.banner.text)
 			assert.is_true(shown(W.btnReaccept))
 			assert.is_true(shown(W.btnSkipChain))
 			assert.are.equal("Accept again", W.btnReaccept.text)

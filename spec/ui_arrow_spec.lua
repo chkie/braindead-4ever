@@ -243,7 +243,7 @@ describe("Arrow", function()
 		frames(ns, 4)
 		ns.StepFrame.Tick(1)
 		assert.are.equal(0, F.tex.alpha)
-		assert.are.equal("No arrow: the goal is on another continent", ns.StepFrame.frame.status.text)
+		assert.are.equal("No arrow: the destination is on another continent", ns.StepFrame.frame.status.text)
 	end)
 
 	it("hides for “show arrow” off, a paused guidance and Blizzard navigation", function()
