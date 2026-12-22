@@ -141,7 +141,7 @@ Step info: `{ index, total, key, module, id, lv, ret, kind, label, quests, step,
 }
 ```
 
-Quest XP: the client's `GetQuestLogRewardXP` while the quest is in the log, else the route data (full XP from Polestar) with the Classic reduction (full up to quest level + 5, then 80, 60, 40, 20, 10 %). Kill XP: `level * 5 + 45` for a creature at the character's level. A creature below the character gives `(creature level * 5 + 45) * (1 - difference / zero difference)` in Forever, not the Classic `level * 5 + 45` as base (beta measurement level 10 against 5: 40 XP rested, Classic Era 54; closed as "Not A Bug" in forever-bugs #138).
+Quest XP: the client's `GetQuestLogRewardXP` while the quest is in the log, else the route data (full XP of the facts, `docs/ROUTE-FORMAT.md` merge rule 6) with the Classic reduction (full up to quest level + 5, then 80, 60, 40, 20, 10 %). Kill XP: `level * 5 + 45` for a creature at the character's level. A creature below the character gives `(creature level * 5 + 45) * (1 - difference / zero difference)` in Forever, not the Classic `level * 5 + 45` as base (beta measurement level 10 against 5: 40 XP rested, Classic Era 54; closed as "Not A Bug" in forever-bugs #138).
 
 ## Assumptions to measure in Forever
 
@@ -149,7 +149,7 @@ Quest XP: the client's `GetQuestLogRewardXP` while the quest is in the log, else
 | --- | --- | --- |
 | XP per level as in Classic (1 to 60: 4,084,700) | `xp.curve` | `/bd4 probe run`: client `UnitXPMax` against the table |
 | Kill XP as in Classic for creatures at or above the character, the Forever rule (forever-bugs #138) below; Forever has no level scaling (chapter 14 §2) | `xp.kill` | kill a creature solo, keep it targeted, `/bd4 probe check xp.kill` |
-| Quest XP: Polestar value with the Classic reduction | `xp.quest` | with a route quest in the log: `/bd4 probe run` |
+| Quest XP: value of the facts with the Classic reduction | `xp.quest` | with a route quest in the log: `/bd4 probe run` |
 | Planned levels | none | AP 10 simulation and our measurements |
 
 Until these checks pass in the Forever client, every number of the balance is shown as an estimate.
@@ -233,7 +233,7 @@ costs the sum of its legs, or its measured seconds when the whole trip with thes
 ## Legacy points
 
 Module `legacy` (`UI/Legacy.lua`, version 1). While the character has free legacy points, a gold line under the
-XP line names the legacy talent to buy next ("Buy Talented in the Legacy window (free points: 2)"). The addon
+XP line names the legacy talent to buy next ("Buy Talented in the Legacy window (unspent points: 2)"). The addon
 never buys and never opens Blizzard's legacy window.
 
 - **Points:** free points from `C_Traits.GetTreeCurrencyInfo` of the adventure tree (currency

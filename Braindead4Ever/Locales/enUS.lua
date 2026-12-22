@@ -192,7 +192,7 @@ L.FLIGHT_LEFT = "%s left"
 L.FLIGHT_LANDING = "landing any moment"
 L.DANGER = "Enemies up to level %d roam here. Follow the arrow, it leads you past them."
 L.DANGER_TASK = "Enemies up to level %d roam here."
-L.LEGACY_NEXT = "Buy %s in the Legacy window (free points: %d)"
+L.LEGACY_NEXT = "Buy %s in the Legacy window (unspent points: %d)"
 -- Tooltip of the XP line (Welle 5b): planned level here against the character's, quests skipped earlier
 L.TT_XP_TITLE = "Level"
 L.TT_PLAN_LEVEL = "Planned level at this step: %d"

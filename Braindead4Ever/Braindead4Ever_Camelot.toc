@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Braindead 4ever
-## Notes: Free leveling guide with routes for levels 1 to 30. Not affiliated with Blizzard Entertainment.
-## Notes-deDE: Kostenloser Leveling-Guide mit Routen für Stufe 1 bis 30. Nicht mit Blizzard Entertainment verbunden.
+## Notes: Free leveling guide: Horde routes for levels 1 to 60, Alliance routes for levels 1 to 30. Not affiliated with Blizzard Entertainment.
+## Notes-deDE: Kostenloser Leveling-Guide: Routen für die Horde von Stufe 1 bis 60, für die Allianz von Stufe 1 bis 30. Nicht mit Blizzard Entertainment verbunden.
 ## Category: Quests
 ## IconTexture: Interface\AddOns\Braindead4Ever\Media\icon
 ## Author: chkie

@@ -2,6 +2,8 @@
 
 How fast Braindead 4ever's routes are, measured the same way for all 56 race and class combinations in both modes. This file holds the results; the measuring tools are kept outside this repository. They are not needed to build the addon or the route data (see [ROUTE-FORMAT.md](ROUTE-FORMAT.md)).
 
+The Horde routes of version 1.0 (levels 1 to 60, one route) have no results in this file yet. The results below are for the routes of version 0.9 in both of its modes; version 1.0 keeps the speed routes for the Alliance, levels 1 to 30.
+
 ## What the numbers are
 
 - **Modellstunden.** Every time in this file is a Modellstunde (model hour): what a model of the game charges for a route, not a forecast of real play time. Rankings between routes carry; absolute hours do not.
