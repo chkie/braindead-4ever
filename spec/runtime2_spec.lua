@@ -8,6 +8,7 @@ local function load()
 	wow.reset({})
 	return wow.loadFiles({
 		"Braindead4Ever/Routes/Routes.lua",
+		"Braindead4Ever/Routes/XP.lua",
 		"Braindead4Ever/Routes/Runtime2.lua",
 	})
 end
@@ -127,7 +128,7 @@ local function newWorld()
 			if not w.pos then
 				return nil
 			end
-			return w.pos[1], w.pos[2], 0
+			return w.pos[1], w.pos[2], w.pos[3] or 0
 		end,
 		SpellKnown = function(id)
 			return w.spells[id] == true
@@ -154,7 +155,20 @@ local function new(mods, opts)
 		race = 2,
 		class = 1,
 		modules = modules,
-		maps = { [1429] = 0 },
+		all = opts and opts.net and (function()
+			-- modules of the faction outside this route (other races' steps): the arrival reads its ways there too
+			local all = {}
+			for k, m in pairs(modules) do
+				all[k] = m
+			end
+			for k, list in pairs(opts.net) do
+				all[k] = { kind = "core", steps = list }
+			end
+			return all
+		end)(),
+		maps = opts and opts.maps or { [1429] = 0 },
+		legs = opts and opts.legs,
+		nodes = opts and opts.nodes,
 	})
 	rt:Evaluate()
 	return rt, w, saved, ns
@@ -1445,6 +1459,385 @@ describe("Runtime2 level notice", function()
 		assert.are.equal("s1", cur(rt))
 		assert.is_nil(rt:Current().levelGap) -- the dungeon was chosen
 		assert.is_nil(at(27, nil, nil, "m/s1", steps):Current().question.gap)
+	end)
+end)
+
+describe("Runtime2 entry quests (rule E1)", function()
+	local function goto2(map, west, north, r)
+		return { 5, map, west, north, r or 10, SRC, 0, 1 }
+	end
+	assert.is_not_nil(goto2)
+	-- level 20, band 14 to 22: the entry is the module's first step
+	local function at(steps, quests, setup)
+		return new({ { "m", { 14, 22 }, steps } }, {
+			quests = quests,
+			world = function(w)
+				w.level = 20
+				if setup then
+					setup(w)
+				end
+			end,
+		})
+	end
+
+	it("a quest the game shows grey at the character's level falls away, a green one stays", function()
+		-- level 20: grey up to quest level 13; A: level 10, grey; B: level 16
+		local rt, _, saved = at(
+			{ step("s1", nil, acc(A)), step("s2", nil, acc(B)), step("s3", nil, tin(A)), step("s4", nil, tin(B)) },
+			{ [A] = { 10, 500 }, [B] = { 16, 800 } }
+		)
+		assert.are.equal("s2", cur(rt))
+		assert.is_true(saved.dropped[A])
+		assert.is_nil(saved.dropped[B])
+	end)
+
+	it("fault: green stays (level 14 at 20), and so does a quest without a level", function()
+		local rt = at({ step("s1", nil, acc(A)), step("s2", nil, acc(B)) }, { [A] = { 14, 500 } })
+		assert.are.equal("s1", cur(rt))
+		local rt2 = at({ step("s1", nil, acc(A)), step("s2", nil, acc(B)) }, {})
+		assert.are.equal("s1", cur(rt2))
+	end)
+
+	it("a class quest stays (counter case: a filter that leaves out one class)", function()
+		local q = { [A] = { 10, 500 } }
+		local rt = at({ step("s1", { c = { 1 } }, acc(A)), step("s2", nil, acc(B)) }, q)
+		assert.are.equal("s1", cur(rt))
+		local rt2 = at({ step("s1", { c = { 1, 2, 3, 4, 5, 7, 8, 9 } }, acc(A)), step("s2", nil, acc(B)) }, q)
+		assert.are.equal("s2", cur(rt2))
+	end)
+
+	it("a quest that a quest that stays needs stays (counter case: no quest needs it)", function()
+		local steps = { step("s1", nil, acc(A)), step("s2", nil, tin(A)), step("s3", nil, acc(B)) }
+		local rt = at(steps, { [A] = { 10, 500 }, [B] = { 18, 900, { { A } } } })
+		assert.are.equal("s1", cur(rt))
+		local rt2 = at(steps, { [A] = { 10, 500 }, [B] = { 18, 900 } })
+		assert.are.equal("s3", cur(rt2))
+	end)
+
+	it("grey by the game's colours: at 38 level 30 falls, level 31 stays; at 12 level 6 falls", function()
+		local function run(lv, ql)
+			return new({ { "m", { lv - 2, lv + 2 }, { step("s1", nil, acc(A)), step("s2", nil, acc(B)) } } }, {
+				quests = { [A] = { ql, 500 } },
+				world = function(w)
+					w.level = lv
+				end,
+			})
+		end
+		assert.are.equal("s2", cur(run(38, 30)))
+		assert.are.equal("s1", cur(run(38, 31)))
+		assert.are.equal("s2", cur(run(12, 6)))
+		assert.are.equal("s1", cur(run(12, 7)))
+		assert.are.equal("s2", cur(run(55, 43)))
+		assert.are.equal("s1", cur(run(55, 44)))
+	end)
+
+	it("a quest the accept step of a quest that stays names in a condition stays (counter case: none)", function()
+		-- the route takes B only after A (when quest done A); the quest facts do not know it
+		local steps = { step("s1", nil, acc(A)), step("s2", nil, tin(A)), step("s3", { when = { done(A) } }, acc(B)) }
+		local rt = at(steps, { [A] = { 10, 500 }, [B] = { 18, 900 } })
+		assert.are.equal("s1", cur(rt))
+		local rt2 = at({ step("s1", nil, acc(A)), step("s2", nil, tin(A)), step("s3", nil, acc(B)) }, {
+			[A] = { 10, 500 },
+			[B] = { 18, 900 },
+		})
+		assert.are.equal("s3", cur(rt2))
+	end)
+
+	it("class variants of a step for every class are no class quest (counter case: two classes)", function()
+		local q = { [A] = { 10, 500 } }
+		local all = { { c = { 1, 4 } }, { c = { 2 } }, { c = { 5 } }, { c = { 8, 9 } }, { c = { 11 } }, { c = { 7 } } }
+		local rt = at({ step("s1", { alt = all }, acc(A)), step("s2", nil, acc(B)) }, q)
+		assert.are.equal("s2", cur(rt))
+		local rt2 = at({ step("s1", { alt = { { c = { 1 } }, { c = { 2 } } } }, acc(A)), step("s2", nil, acc(B)) }, q)
+		assert.are.equal("s1", cur(rt2))
+	end)
+
+	it("a quest in the log or handed in is not touched; a saved anchor gives no new entry", function()
+		local q = { [A] = { 10, 500 } }
+		local rt, _, saved = at({ step("s1", nil, tin(A)), step("s2", nil, acc(B)) }, q, function(w)
+			w.log[A] = {}
+		end)
+		assert.are.equal("s1", cur(rt))
+		assert.is_nil(saved.dropped[A])
+		local rt2 = new({ { "m", { 14, 22 }, { step("s1", nil, acc(A)), step("s2", nil, acc(B)) } } }, {
+			quests = q,
+			saved = { anchor = "m/s1" },
+			world = function(w)
+				w.level = 20
+			end,
+		})
+		assert.are.equal("s1", cur(rt2))
+	end)
+end)
+
+describe("Runtime2 no level notice where the character starts (rule E2)", function()
+	local function mods()
+		return {
+			{ "m1", { 20, 30 }, { step("s1", nil, acc(A)), step("s2", nil, acc(B)) } },
+			{ "m2", { 20, 22 }, { step("s3", nil, acc(C)) } },
+		}
+	end
+
+	it("the entry module gives no notice; the next one does", function()
+		local rt, w = new(mods(), {
+			world = function(w)
+				w.level = 26
+			end,
+		})
+		assert.are.equal("s1", cur(rt))
+		assert.is_nil(rt:Current().levelGap)
+		w.log[A], w.log[B] = {}, {}
+		rt:Evaluate()
+		assert.are.equal("s3", cur(rt))
+		assert.are.equal("ahead", rt:Current().levelGap.kind)
+	end)
+
+	it("fault: a character already on the route (saved anchor) gets the notice in the same module", function()
+		local rt = new(mods(), {
+			saved = { anchor = "m1/s1" },
+			world = function(w)
+				w.level = 26
+			end,
+		})
+		assert.are.equal("ahead", rt:Current().levelGap.kind)
+	end)
+end)
+
+describe("Runtime2 arrival (rule E3)", function()
+	local function goto2(map, west, north, r)
+		return { 5, map, west, north, r or 10, SRC, 0, 1 }
+	end
+	local function travel2(map)
+		return { 6, 0, map, SRC, 0 }
+	end
+	-- flight points 1 at (0, 0) and 2 at (5000, 0), both on map 1429 (instance 0), 100 seconds apart
+	local NET = {
+		net = {
+			step("p1", nil, goto2(1429, 0, 0), fp(1)),
+			step("p2", nil, goto2(1429, 5000, 0), fp(2)),
+		},
+	}
+	local LEGS = { ["1>2"] = 100, ["2>1"] = 100 }
+	local function far(pos, opts)
+		opts = opts or {}
+		return new({ { "m", { 18, 22 }, { step("s1", nil, goto2(1429, 5100, 0), acc(A)) } } }, {
+			net = opts.net or NET,
+			legs = opts.legs or LEGS,
+			saved = opts.saved,
+			maps = opts.maps,
+			world = function(w)
+				w.level, w.pos = 20, pos
+			end,
+		})
+	end
+
+	it("far from the start: walk to the flight master, fly to the point nearest the start", function()
+		local rt = far({ 0, 50, 0 })
+		local c = rt:Current()
+		assert.are.equal("_anreise", c.key)
+		assert.are.same({ kind = "fly", map = 1429, node = 2 }, c.arrival)
+		assert.are.equal(2, c.step[2][2]) -- travel by air
+		assert.are.equal(0, c.step[1][3]) -- to flight point 1
+		assert.are.same({ 2 }, rt:Flights())
+		assert.is_true(rt:WantsPosition())
+		local up = rt:Upcoming(1)
+		assert.are.equal("s1", up[1].id) -- the step the arrival leads to comes next
+	end)
+
+	it("fault: near the start, or the flight map showed the point unknown, the route's step shows", function()
+		local rt, _, saved = far({ 4990, 0, 0 })
+		assert.are.equal("s1", cur(rt))
+		assert.is_nil(saved.arrive) -- walking is quickest: the arrival is over
+		local rt2 = far({ 0, 50, 0 }, { saved = { flights = { [2] = false } } })
+		assert.are.equal("s1", cur(rt2))
+	end)
+
+	it("the flight map the character opens settles a point: known flies, unknown walks", function()
+		local rt, w = far({ 0, 50, 0 })
+		rt:SeeFlights({ [2] = true })
+		assert.are.equal("_anreise", rt:Current().key)
+		rt:SeeFlights({ [2] = false })
+		assert.are.equal("s1", cur(rt))
+		assert.is_not_nil(w)
+	end)
+
+	it("landing near the start ends the arrival; it does not come back on the same continent", function()
+		local rt, w, saved = far({ 0, 50, 0 })
+		w.pos = { 5000, 0, 0 }
+		rt:Evaluate()
+		assert.are.equal("s1", cur(rt))
+		assert.is_nil(saved.arrive)
+		w.pos = { 0, 50, 0 }
+		rt:Evaluate()
+		assert.are.equal("s1", cur(rt))
+	end)
+
+	it("another continent: to the place where the route changes continent, also later on the route", function()
+		local net = {
+			net = {
+				step("t1", nil, goto2(1429, 0, 0, 40), travel2(1430)),
+				step("t2", nil, goto2(1430, 100, 100)),
+			},
+		}
+		local rt = new({ { "m", { 18, 22 }, { step("s1", nil, goto2(1430, 200, 200), acc(A)) } } }, {
+			net = net,
+			maps = { [1429] = 0, [1430] = 1 },
+			saved = { anchor = "m/s1" },
+			world = function(w)
+				w.level, w.pos = 20, { 300, 300, 0 }
+			end,
+		})
+		local c = rt:Current()
+		assert.are.equal("_anreise", c.key)
+		assert.are.equal("cross", c.arrival.kind)
+		assert.are.equal(1430, c.step[2][3])
+		assert.are.equal("cross", c.step[2].arrive)
+		-- counter case: no crossing in the route, the window shows the step (and says the goal is elsewhere)
+		local rt2 = new({ { "m", { 18, 22 }, { step("s1", nil, goto2(1430, 200, 200), acc(A)) } } }, {
+			maps = { [1429] = 0, [1430] = 1 },
+			saved = { anchor = "m/s1" },
+			world = function(w)
+				w.level, w.pos = 20, { 300, 300, 0 }
+			end,
+		})
+		assert.are.equal("s1", cur(rt2))
+	end)
+
+	it("check or skip during the arrival ends it without touching the step", function()
+		local rt, _, saved = far({ 0, 50, 0 })
+		assert.is_true(rt:Check())
+		assert.are.equal("s1", cur(rt))
+		assert.is_nil(saved.marks["m/s1"])
+		assert.are.equal("m/s1", saved.arriveOff)
+		local rt2 = far({ 0, 50, 0 })
+		assert.is_true(rt2:Skip("_anreise"))
+		assert.are.equal("s1", cur(rt2))
+		assert.is_false(rt2:Skip("_anreise")) -- over
+	end)
+
+	it(
+		"a crossing whose module goes on elsewhere lands where the way back starts (counter case: no way back)",
+		function()
+			local function run(net)
+				return new({ { "m", { 18, 22 }, { step("s1", nil, goto2(1429, 50, 50), acc(A)) } } }, {
+					net = net,
+					maps = { [1429] = 0, [1430] = 1 },
+					saved = { anchor = "m/s1" },
+					world = function(w)
+						w.level, w.pos = 20, { 300, 300, 1 }
+					end,
+				})
+			end
+			local back = {
+				a = { step("t1", nil, goto2(1429, 0, 0, 40), travel2(1430)), step("t2", nil, goto2(1430, 100, 100)) },
+				b = { step("u1", nil, goto2(1430, 100, 100, 40), travel2(1429)) },
+			}
+			local rt = run(back)
+			local c = rt:Current()
+			assert.are.equal("cross", c.arrival.kind)
+			assert.are.equal(1429, c.step[2][3])
+			assert.are.equal(100, c.step[1][3]) -- from the tower on this side
+			local rt2 = run({ b = back.b })
+			assert.are.equal("s1", cur(rt2))
+		end
+	)
+
+	it("a hearthstone step stays the route's own way (counter case: the goto after it alone)", function()
+		local net = {
+			net = {
+				step("t1", nil, goto2(1429, 0, 0, 40), travel2(1430)),
+				step("t2", nil, goto2(1430, 100, 100)),
+			},
+		}
+		local function run(steps)
+			return new({ { "m", { 18, 22 }, steps } }, {
+				net = net,
+				maps = { [1429] = 0, [1430] = 1 },
+				world = function(w)
+					w.level, w.pos = 20, { 300, 300, 0 }
+				end,
+			})
+		end
+		local rt = run({ step("s1", nil, { 7, SRC, 0 }), step("s2", nil, goto2(1430, 200, 200), acc(A)) })
+		assert.are.equal("s1", cur(rt))
+		local rt2 = run({ step("s2", nil, goto2(1430, 200, 200), acc(A)) })
+		assert.are.equal("_anreise", rt2:Current().key)
+	end)
+
+	it("a hearthstone or teleport beside the step stays the route's way (counter case: another spell)", function()
+		local net = {
+			net = {
+				step("t1", nil, goto2(1429, 0, 0, 40), travel2(1430)),
+				step("t2", nil, goto2(1430, 100, 100)),
+			},
+		}
+		local function run(el)
+			return new({
+				{ "m", { 18, 22 }, { step("s1", { till = "" }, el), step("s2", nil, goto2(1430, 200, 200), acc(A)) } },
+			}, {
+				net = net,
+				maps = { [1429] = 0, [1430] = 1 },
+				saved = { anchor = "m/s1" },
+				world = function(w)
+					w.level, w.pos = 20, { 300, 300, 0 }
+				end,
+			})
+		end
+		local rt = run({ 7, SRC, 0 }) -- hs until=next
+		assert.are.equal("s2", cur(rt))
+		assert.are.equal("s1", companions(rt))
+		local rt2 = run({ 15, 18960, SRC, 0 }) -- Teleport: Moonglade until=next
+		assert.are.equal("s2", cur(rt2))
+		local rt3 = run({ 15, 688, SRC, 0 }) -- Summon Imp: no way of its own
+		assert.are.equal("_anreise", rt3:Current().key)
+	end)
+
+	it("a ride the route takes on the same continent (counter case: a zone change on foot)", function()
+		local function run(landing)
+			return new({ { "m", { 18, 22 }, { step("s1", nil, goto2(1431, 9100, 0), acc(A)) } } }, {
+				net = {
+					net = {
+						step("t1", nil, goto2(1429, 0, 0, 30), travel2(1431)),
+						step("t2", nil, goto2(1431, landing, 0)),
+					},
+				},
+				maps = { [1429] = 0, [1431] = 0 },
+				world = function(w)
+					w.level, w.pos = 20, { 100, 0, 0 }
+				end,
+			})
+		end
+		local c = run(9000):Current()
+		assert.are.equal("_anreise", c.key)
+		assert.are.equal("cross", c.arrival.kind)
+		assert.are.equal(1431, c.step[2][3])
+		assert.are.equal("s1", cur(run(3000))) -- 3,000 yards: walking into the next zone, no ride
+	end)
+
+	it("in an instance (no position) the arrival waits and the step shows", function()
+		local rt, w, saved = far(nil)
+		assert.are.equal("s1", cur(rt))
+		assert.is_true(saved.arrive)
+		w.pos = { 0, 50, 0 }
+		rt:Evaluate()
+		assert.are.equal("_anreise", rt:Current().key)
+	end)
+end)
+
+describe("Runtime2 flight map", function()
+	it("a point the map shows as known is saved as known and its condition holds", function()
+		local function flight(node)
+			return { 23, node }
+		end
+		local rt, _, saved = new({
+			{ "m", { 1, 10 }, { step("s1", { when = { flight(10) } }, acc(A)), step("s2", nil, acc(B)) } },
+		}, { saved = { anchor = "m/s1", flights = { [10] = false } } })
+		assert.are.equal("s2", cur(rt))
+		rt:SeeFlights({ [10] = true })
+		assert.is_true(saved.flights[10])
+		saved.anchor = "m/s1"
+		rt:Evaluate()
+		assert.are.equal("s1", cur(rt))
 	end)
 end)
 

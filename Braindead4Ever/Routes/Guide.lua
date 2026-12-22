@@ -489,6 +489,7 @@ local function Build()
 			all = data.modules,
 			maps = data.maps,
 			nodes = ns.FlightFacts and ns.FlightFacts.nodes,
+			legs = ns.FlightFacts and ns.FlightFacts.legs,
 		})
 		rt.format2 = true
 		if not fresh then
@@ -1070,15 +1071,16 @@ local events = {
 		end
 		rt:MarkEvent(R.VERB.FP)
 		-- format 2: the flight points the map shows as current or reachable are known (Unreachable can also
-		-- mean "known, not connected", chapter 15 §6)
+		-- mean "known, not connected", chapter 15 §6: no flight there from here)
 		if rt.SeeFlights and api.GetTaxiMapID and api.GetAllTaxiNodes then
 			local FP = Enum.FlightPathState
 			local map = Num(api.GetTaxiMapID())
 			local known = {}
 			for _, n in ipairs(map and api.GetAllTaxiNodes(map) or {}) do
 				local node, state = Num(n.nodeID), Num(n.state)
-				if node and FP and (state == FP.Current or state == FP.Reachable) then
-					known[node] = true
+				-- Unreachable: unknown, or known and not linked from here; either way no flight from here now
+				if node and FP then
+					known[node] = state == FP.Current or state == FP.Reachable
 				end
 			end
 			rt:SeeFlights(known)

@@ -42,6 +42,9 @@ jobs:
       - name: Lint (luacheck)
         if: ${{ !cancelled() }}
         run: luacheck .
+      - name: Lua traps
+        if: ${{ !cancelled() }}
+        run: scripts/lua-traps.sh
       - uses: actions/setup-python@v7
         if: ${{ !cancelled() }}
         with:

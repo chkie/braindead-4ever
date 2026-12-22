@@ -38,6 +38,7 @@ of the Ace3 libraries used as well as that of the covered work.
 local _, ns = ...
 local R = ns.Routes
 local V = R.VERB
+local XP = ns.XP
 
 local RT = {}
 RT.__index = RT
@@ -57,6 +58,25 @@ RT.GAP_BEHIND = 3
 RT.GAP_AHEAD = 3
 RT.GAP_FROM = 10
 RT.MAX_LEVEL = 60
+-- Entry (owner 22.12.2026, rule E1): a quest the character has not taken that the game shows grey at its level falls
+-- away at the entry. A step or element whose class list names at most this many classes is bound to them (class
+-- quests stay); a filter "class=!MAGE" lists 7 or 8 classes (measured 22.12.2026 over Data_Horde: 1 to 6 or 7 to 8).
+RT.CLASS_BOUND = 6
+-- Arrival (owner 22.12.2026, rule E3): from the entry until walking is the quickest way to the first place of the
+-- route, and whenever the current step lies on another continent, the window shows the way there. Chosen values;
+-- they only weigh walking against flying, they do not decide whether the character gets there.
+RT.ARRIVAL_KEY = "_anreise"
+RT.WALK = 7 -- yards per second on foot
+RT.RIDE = 11.2 -- yards per second on a mount (60 % faster), from RIDE_LEVEL on
+RT.RIDE_LEVEL = 40
+RT.FLIGHT_EXTRA = 45 -- seconds a flight costs beyond its legs: flight master, take-off, landing
+RT.CROSS_SECONDS = 300 -- seconds for a zeppelin or ship, with the wait
+RT.RIDE_MIN = 4000 -- yards between departure and landing from which a zone change on one continent is a ride
+-- (measured 22.12.2026 over the Horde route: the zeppelin Tirisfal to Stranglethorn 14,241, zone changes on foot at
+-- most 2,488)
+RT.ARRIVAL_GAIN = 60 -- seconds a flight must save over walking
+RT.ARRIVAL_LOOK = 5 -- open steps after the current one whose place can be the goal (a step without a goto)
+RT.ARRIVAL_ORIGINS = 3 -- nearest flight points the arrival weighs as the start of a flight
 
 -- Condition codes (docs/ROUTE-FORMAT.md §Compiled form 2).
 local C = {
@@ -161,10 +181,11 @@ RT.DungeonKey = dungeonKey
 -- xp, { groups } } }. world: client state (docs/ROUTE-RUNTIME.md). saved: per-character table, changed in
 -- place. opts: race, class, modules (compiled modules), all (every compiled module of the faction, for the
 -- quests the route never accepts), nodes (flight point positions { [node] = { instance, west, north } }),
--- maps ({ [uiMap] = instance } of the goto points).
+-- maps ({ [uiMap] = instance } of the goto points), legs (flight legs, Routes/Data_Flights.lua) and all (every module
+-- of the faction).
 function RT.New(steps, quests, world, saved, opts)
 	opts = opts or {}
-	for _, f in ipairs({ "marks", "open", "dungeon", "picked", "kept", "flights", "undo", "gap" }) do
+	for _, f in ipairs({ "marks", "open", "dungeon", "picked", "kept", "flights", "undo", "gap", "dropped" }) do
 		saved[f] = type(saved[f]) == "table" and saved[f] or {}
 	end
 	local self = setmetatable({
@@ -173,6 +194,8 @@ function RT.New(steps, quests, world, saved, opts)
 		saved = saved,
 		modules = opts.modules or {},
 		nodes = opts.nodes or {},
+		legs = opts.legs or {}, -- flight legs { ["a>b"] = seconds } (the arrival, rule E3)
+		allModules = opts.all or opts.modules or {},
 		maps = opts.maps or {},
 		race = opts.race,
 		class = opts.class,
@@ -523,8 +546,9 @@ function RT:Cond(s, c)
 	elseif kind == C.FLIGHT then
 		-- known when the client says so or cannot tell (another continent); SeeFlights can record a point as
 		-- unknown
-		if self.saved.flights[c[2]] == false then
-			val = false
+		local seen = self.saved.flights[c[2]]
+		if seen ~= nil then
+			val = seen
 		else
 			local v = query(w, "FlightKnown", c[2])
 			val = v == UNKNOWN or v == true
@@ -644,7 +668,12 @@ function RT:Away(el, s)
 	end
 	if v == V.ACCEPT then
 		for _, q in ipairs(questsOf(el)) do
-			if not w.InLog(q) and not w.IsFlagged(q) and not self:Locked(q, s and s.i) then
+			if
+				not w.InLog(q)
+				and not w.IsFlagged(q)
+				and not self:Locked(q, s and s.i)
+				and not self.saved.dropped[q]
+			then
 				return false
 			end
 		end
@@ -1015,6 +1044,105 @@ function RT:EntryIndex(levelRule)
 	return math.min(idx, #self.steps + 1)
 end
 
+-- Whether step s or its element el is bound to a few classes (a class quest): its class filter, over all its
+-- alternatives, names at most CLASS_BOUND classes.
+local function classBound(t)
+	local classes, n = {}, 0
+	local function add(c)
+		for _, k in ipairs(type(c) == "table" and c or {}) do
+			if not classes[k] then
+				classes[k], n = true, n + 1
+			end
+		end
+	end
+	add(t.c)
+	for _, a in ipairs(type(t.alt) == "table" and t.alt or {}) do
+		if type(a.c) ~= "table" then
+			return false -- an alternative without a class filter holds for every class
+		end
+		add(a.c)
+	end
+	return n > 0 and n <= RT.CLASS_BOUND
+end
+
+-- Rule E1 (owner 22.12.2026): the quests that fall away at the entry at step i, { [questID] = true }. A quest the
+-- route accepts at i or later falls away when the character has not taken it, its level is known and the game
+-- shows it grey at the character's level (XP.QuestGray). Class quests stay, and so does every quest a quest that
+-- stays needs: a prerequisite group of the quest facts (a group whose members would all fall away keeps them all)
+-- or a quest a `when quest done/log` condition of its accept step names.
+function RT:EntryDrop(i)
+	local w, out = self.world, {}
+	local level = call(w, "Level")
+	if not level or not XP then
+		return out
+	end
+	local gray = XP.QuestGray(level)
+	local bound, needs = {}, {}
+	for k = i, #self.steps do
+		local s = self.steps[k]
+		for _, el in ipairs(s.els) do
+			if el[1] == V.ACCEPT then
+				for _, q in ipairs(questsOf(el)) do
+					if classBound(s.data) or classBound(el) then
+						bound[q] = true
+					end
+					for _, c in ipairs(s.conds) do
+						if (c[1] == C.DONE or c[1] == C.LOG) and not c.neg and type(c[2]) == "table" then
+							needs[q] = needs[q] or {}
+							for _, x in ipairs(c[2]) do
+								needs[q][#needs[q] + 1] = x
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	local function later(list)
+		return list[#list] >= i
+	end
+	for q, list in pairs(self.accepts) do
+		local info = self.quests[q]
+		local ql = info and info[1]
+		if later(list) and not bound[q] and ql and ql > 0 and not w.InLog(q) and not w.IsFlagged(q) and ql <= gray then
+			out[q] = true
+		end
+	end
+	local changed = true
+	while changed do
+		changed = false
+		for r, list in pairs(self.accepts) do
+			local info = self.quests[r]
+			if not out[r] and later(list) and not w.IsFlagged(r) and info and info[3] then
+				for _, group in ipairs(info[3]) do
+					local lost = #group > 0
+					for _, m in ipairs(group) do
+						if w.IsFlagged(m) or not out[m] then
+							lost = false
+							break
+						end
+					end
+					if lost then
+						for _, m in ipairs(group) do
+							out[m] = nil
+						end
+						changed = true
+					end
+				end
+			end
+			if not out[r] and needs[r] and not w.IsFlagged(r) then
+				for _, x in ipairs(needs[r]) do
+					if out[x] then
+						out[x] = nil
+						changed = true
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- Reopens the steps from j to i (a jump back after an answer): marks, answers and companions there go.
 function RT:Reopen(j, i)
 	local s = self.saved
@@ -1032,8 +1160,11 @@ function RT:Evaluate()
 	else
 		i = self.index[saved.anchor]
 	end
+	local entering = false
 	if not i then
 		i = self:EntryIndex(true)
+		saved.dropped = self:EntryDrop(i)
+		entering = true
 	elseif self.recheck then
 		i = math.max(i, self:EntryIndex(false))
 	end
@@ -1136,8 +1267,17 @@ function RT:Evaluate()
 		self.fresh = {}
 	end
 	saved.anchor = self.steps[i] and self.steps[i].key or "_end"
-	if prev ~= i then
-		self.notify("StepChanged", self:Info(i), prev and self:Info(prev) or nil)
+	if entering then
+		-- the module the character starts in gives no level notice (rule E2); the arrival leads there (rule E3)
+		saved.entry = self.steps[i] and self.steps[i].module or nil
+		saved.arrive = true
+		saved.arriveOff = nil
+	end
+	local before = self.arrival
+	self.arrival = self:Arrival()
+	local changedArrival = (before and before.sig) ~= (self.arrival and self.arrival.sig)
+	if prev ~= i or changedArrival then
+		self.notify("StepChanged", self.arrival and self:Current() or self:Info(i), prev and self:Info(prev) or nil)
 	end
 	return self:Current()
 end
@@ -1215,6 +1355,9 @@ function RT:Current()
 	if not i or i > #self.steps then
 		return nil
 	end
+	if self.arrival then
+		return self:ArrivalInfo(self.arrival)
+	end
 	local info = self:Info(i)
 	info.question = self.question
 	if self.question then
@@ -1275,6 +1418,9 @@ function RT:LevelGap()
 			return nil
 		end
 	end
+	if s.module == self.saved.entry then
+		return nil -- rule E2: no notice in the module the character started in
+	end
 	local kind, level, planned = self:LevelOff(s)
 	if not kind or self.saved.gap[s.module .. ":" .. kind] then
 		return nil
@@ -1313,7 +1459,7 @@ end
 -- The next n open steps after the current one (default 3), as the route would reach them now.
 function RT:Upcoming(n)
 	local out = {}
-	local i = (self.cur or 0) + 1
+	local i = (self.cur or 0) + (self.arrival and 0 or 1) -- during the arrival the step it leads to comes next
 	n = n or 3
 	while self.steps[i] and #out < n do
 		local s = self.steps[i]
@@ -1396,6 +1542,9 @@ local function Key(self, key)
 end
 
 function RT:Check(key)
+	if self:EndArrival(key) then
+		return true
+	end
 	key = Key(self, key)
 	if not key or self.steps[self.index[key]].data.nocheck then
 		return false
@@ -1410,6 +1559,9 @@ end
 -- Skip: the step only (its quests fall away or come back by the quest rules). At a hint abandon (case 11)
 -- the player keeps the quest: its later turn-ins come only when it is complete.
 function RT:Skip(key)
+	if self:EndArrival(key) then
+		return true
+	end
 	key = Key(self, key)
 	if not key then
 		return false
@@ -1558,6 +1710,9 @@ function RT:WantsPosition()
 	if self.question then
 		return false
 	end
+	if self.arrival or self.saved.arrive then
+		return true -- the arrival follows the character's way
+	end
 	if wants(self.cur) then
 		return true
 	end
@@ -1569,11 +1724,12 @@ function RT:WantsPosition()
 	return false
 end
 
--- The flight map showed which flight points the character knows: { [node] = true | false }.
+-- The flight map showed which flight points the character knows: { [node] = true | false }. A known point is saved
+-- as true, an unknown one as false (the arrival and the condition "flight" read them).
 function RT:SeeFlights(known)
 	local changed = false
 	for node, k in pairs(known or {}) do
-		local v = k == true and nil or false
+		local v = k == true
 		if self.saved.flights[node] ~= v then
 			self.saved.flights[node] = v
 			changed = true
@@ -1624,6 +1780,12 @@ end
 -- them, so a flight further ahead never counts. { node, ... }
 function RT:Flights()
 	local out = {}
+	if self.arrival then
+		if self.arrival.node then
+			out[1] = self.arrival.node
+		end
+		return out
+	end
 	local cur = self.cur
 	if not cur or cur > #self.steps or self.question then
 		return out
@@ -1771,4 +1933,383 @@ function RT:Balance()
 		b.stopped = true
 	end
 	return b
+end
+
+-- Arrival (rule E3) ------------------------------------------------------------------------------------
+
+-- World position of a goto element: west, north, instance; nil when the client cannot place it.
+function RT:GotoPos(el)
+	if el.pct then
+		return call(self.world, "ToWorld", el[2], el[3], el[4])
+	end
+	local inst = self.maps[el[2]]
+	if inst == nil or not el[3] then
+		return nil
+	end
+	return el[3], el[4], inst
+end
+
+local function dist(aw, an, bw, bn)
+	local dx, dy = aw - bw, an - bn
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+-- The ways the arrival knows, from the route itself: flight points where a step of any
+-- module stands at the flight master ({ [node] = { w, n, inst, map } }: the place of an `fp` step, or of a `fly` step's
+-- start, the flight point nearest to it within ORIGIN_RADIUS), the flight legs between them (opts.legs, seconds) and
+-- the crossings to another continent (a step with a goto and a travel to a map of another continent: from its goto to
+-- the first goto on that continent after it in the module). Built once.
+function RT:ArrivalNet()
+	if self.net then
+		return self.net
+	end
+	local net = { nodes = {}, links = {}, legs = {} }
+	self.net = net
+	local function nearestNode(gw, gn, inst)
+		local best, bestD = nil, RT.ORIGIN_RADIUS
+		for node, p in pairs(self.nodes) do
+			if p[1] == inst and p[2] then
+				local d = dist(gw, gn, p[2], p[3])
+				if d <= bestD and (not best or d < bestD or node < best) then
+					best, bestD = node, d
+				end
+			end
+		end
+		return best
+	end
+	local mods = {}
+	for key in pairs(self.allModules) do
+		mods[#mods + 1] = key
+	end
+	table.sort(mods)
+	local seenLink = {}
+	for _, key in ipairs(mods) do
+		local list = self.allModules[key].steps or {}
+		for j, st in ipairs(list) do
+			local goal, last
+			for _, el in ipairs(st) do
+				if el[1] == V.GOTO then
+					last = el -- a crossing may lead there over waypoints only (the tower outside Undercity)
+					if not el.via then
+						goal = el
+					end
+				end
+			end
+			goal = goal or last
+			local gw, gn, gi
+			if goal then
+				gw, gn, gi = self:GotoPos(goal)
+			end
+			if gi ~= nil then
+				for _, el in ipairs(st) do
+					local node
+					if el[1] == V.FP and el.node then
+						node = el.node
+					elseif el[1] == V.FLY then
+						node = nearestNode(gw, gn, gi)
+					end
+					if node and not net.nodes[node] then
+						net.nodes[node] = { gw, gn, gi, goal[2] }
+					end
+					local to = el[1] == V.TRAVEL and el[3] or nil
+					local ti = to and self.maps[to] or nil
+					local sig = ti ~= nil and ("%d:%d:%d"):format(math.floor(gw / 50), math.floor(gn / 50), to) or nil
+					if sig and to ~= goal[2] and not seenLink[sig] then
+						seenLink[sig] = true
+						local link = { from = { gw, gn, gi, goal[2] }, map = to }
+						-- the landing: the first point after the ride on the other continent, on the same continent the
+						-- first one in the target zone (a waypoint too: the zeppelin to Stranglethorn lands at one)
+						for k = j + 1, #list do
+							for _, e2 in ipairs(list[k]) do
+								if e2[1] == V.GOTO and not link.to then
+									local aw, an, ai = self:GotoPos(e2)
+									if ai == ti and (ti ~= gi or e2[2] == to) then
+										link.to = { aw, an, ai, e2[2] }
+									end
+								end
+							end
+							if link.to then
+								break
+							end
+						end
+						net.links[#net.links + 1] = link
+					end
+				end
+			end
+		end
+	end
+	-- a crossing lands where the way back starts (the zeppelin from Tirisfal lands at the tower in Durotar the route
+	-- leaves from to Tirisfal), else at the next place of its module on the other continent; one without either is no
+	-- way the arrival knows. A zone change on one continent is a ride (the zeppelin from Tirisfal to Stranglethorn)
+	-- only when it lands RIDE_MIN yards or more from where it departs; walking into the next zone is the walk itself.
+	local found = {}
+	for _, l in ipairs(net.links) do
+		for _, back in ipairs(net.links) do
+			if back.from[4] == l.map and back.map == l.from[4] then
+				l.to = back.from
+				break
+			end
+		end
+		if l.to and (l.to[3] ~= l.from[3] or dist(l.from[1], l.from[2], l.to[1], l.to[2]) >= RT.RIDE_MIN) then
+			found[#found + 1] = l
+		end
+	end
+	net.links = found
+	for k, secs in pairs(self.legs) do
+		local a, b = k:match("^(%d+)>(%d+)$")
+		a, b = tonumber(a), tonumber(b)
+		if a and b and net.nodes[a] and net.nodes[b] and type(secs) == "number" then
+			net.legs[a] = net.legs[a] or {}
+			net.legs[a][b] = secs
+		end
+	end
+	return net
+end
+
+-- Whether the arrival may use flight point node: true when the flight map showed it known, false when it showed
+-- it unknown, nil when no flight map said so yet (the arrival then counts on it; the map at the flight master
+-- settles it and the arrival plans again).
+function RT:FlightUsable(node)
+	return self.saved.flights[node] ~= false
+end
+
+-- Quickest flight from node a to every flight point over legs between usable points: { [node] = seconds }.
+function RT:FlightTimes(a)
+	local cache = self.flightCache -- within one RT:Arrival the flight map cannot change
+	if cache and cache[a] then
+		return cache[a]
+	end
+	local net = self:ArrivalNet()
+	local t, done = { [a] = 0 }, {}
+	while true do
+		local best
+		for node, v in pairs(t) do
+			if not done[node] and (not best or v < t[best]) then
+				best = node
+			end
+		end
+		if not best then
+			break
+		end
+		done[best] = true
+		for b, secs in pairs(net.legs[best] or {}) do
+			if self:FlightUsable(b) and (t[b] == nil or t[best] + secs < t[b]) then
+				t[b] = t[best] + secs
+			end
+		end
+	end
+	if cache then
+		cache[a] = t
+	end
+	return t
+end
+
+-- The quickest way between two places on one continent: seconds and, when a flight is quicker by ARRIVAL_GAIN,
+-- the flight { origin = node, node = destination node }.
+function RT:Way(aw, an, bw, bn, inst, speed, noRide)
+	local net = self:ArrivalNet()
+	local walk = dist(aw, an, bw, bn) / speed
+	local origins = {}
+	for node, p in pairs(net.nodes) do
+		if p[3] == inst and self:FlightUsable(node) then
+			origins[#origins + 1] = { node = node, d = dist(aw, an, p[1], p[2]) }
+		end
+	end
+	table.sort(origins, function(x, y)
+		if x.d ~= y.d then
+			return x.d < y.d
+		end
+		return x.node < y.node
+	end)
+	local best, bestCost = nil, walk - RT.ARRIVAL_GAIN
+	for n = 1, math.min(RT.ARRIVAL_ORIGINS, #origins) do
+		local o = origins[n]
+		for node, secs in pairs(self:FlightTimes(o.node)) do
+			local p = net.nodes[node]
+			if node ~= o.node and p[3] == inst then
+				local cost = o.d / speed + secs + RT.FLIGHT_EXTRA + dist(p[1], p[2], bw, bn) / speed
+				if cost < bestCost or (cost == bestCost and best and node < best.node) then
+					best, bestCost = { kind = "fly", origin = o.node, node = node }, cost
+				end
+			end
+		end
+	end
+	-- a ride the route takes on this continent (the zeppelin from Tirisfal to Stranglethorn), then on as above
+	if not noRide then
+		for _, l in ipairs(net.links) do
+			if l.from[3] == inst and l.to[3] == inst then
+				local rest = self:Way(l.to[1], l.to[2], bw, bn, inst, speed, true)
+				local cost = dist(aw, an, l.from[1], l.from[2]) / speed + RT.CROSS_SECONDS + rest
+				if cost < bestCost then
+					best, bestCost = { kind = "cross", link = l }, cost
+				end
+			end
+		end
+	end
+	if best then
+		return bestCost, best
+	end
+	return walk, nil
+end
+
+-- Elements by which the route changes the place from wherever the character stands (hearthstone, death, a teleport
+-- spell): the arrival leaves such a step to the route, as the current step and as a companion beside it. A flight or
+-- a ride starts at a place, so the arrival leads there. The teleports are the spells Efficient Games recorded as
+-- teleports in Forever 1.60.1 (game_rules teleports: Moonglade, Undercity, Thunder Bluff, Orgrimmar).
+local ANYWHERE = { [V.HS] = true, [V.DEATHSKIP] = true }
+RT.TELEPORTS = { [18960] = true, [3563] = true, [3566] = true, [3567] = true }
+local function ownWay(el)
+	return ANYWHERE[el[1]] or (el[1] == V.CAST and RT.TELEPORTS[el[2]] == true)
+end
+
+-- Goal of the arrival: the place of the current step; at the entry (ahead = true) also of the next open step with a
+-- place when the steps before it have none. nil at a step by which the route changes the place itself, and while a
+-- companion beside the current step does so (a hearthstone or teleport with until=).
+function RT:ArrivalGoal(ahead)
+	for _, k in ipairs(self:Companions(true)) do
+		local c = self.steps[k]
+		local st = self:State(k)
+		if st == "open" or st == "wait" then
+			for _, el in ipairs(c.els) do
+				-- a cast is no counted element: the companion holds the arrival while it is open
+				if ownWay(el) and (el[1] == V.CAST or not self:Done(c, el)) then
+					return nil
+				end
+			end
+		end
+	end
+	local i = self.cur
+	local seen = 0
+	while i and self.steps[i] and seen <= RT.ARRIVAL_LOOK do
+		local s = self.steps[i]
+		local st = self:State(i)
+		if st == "open" or st == "wait" then
+			for _, el in ipairs(s.els) do
+				if ownWay(el) then
+					return nil
+				end
+			end
+			if s.goal then
+				local w, n, inst = self:GotoPos(s.goal)
+				if w then
+					return w, n, inst, s.goal[2], s
+				end
+				return nil
+			end
+			if not ahead then
+				return nil
+			end
+			seen = seen + 1
+		end
+		i = i + 1
+	end
+	return nil
+end
+
+-- The arrival now: nil, or { kind = "fly" | "cross", view, node, map, sig } for the first leg the window shows.
+function RT:Arrival()
+	self.flightCache = {}
+	local leg = self:ArrivalLeg()
+	self.flightCache = nil
+	return leg
+end
+
+function RT:ArrivalLeg()
+	local saved = self.saved
+	if self.question or not self.cur or self.cur > #self.steps then
+		return nil
+	end
+	local pw, pn, pinst = call(self.world, "Position")
+	if not pw then
+		return nil -- an instance: the arrival waits
+	end
+	local gw, gn, ginst, gmap, gs = self:ArrivalGoal(saved.arrive)
+	if not gw or not gs then
+		return nil
+	end
+	local other = ginst ~= pinst
+	if not saved.arrive and not other then
+		return nil
+	end
+	if saved.arriveOff and saved.arriveOff == gs.key then
+		return nil -- the player declined the arrival to this step
+	end
+	local level = call(self.world, "Level") or 1
+	local speed = level >= RT.RIDE_LEVEL and RT.RIDE or RT.WALK
+	local net = self:ArrivalNet()
+	local leg
+	if not other then
+		local _, first = self:Way(pw, pn, gw, gn, pinst, speed)
+		if not first then
+			saved.arrive = nil -- walking is quickest: the route's own step leads on
+			return nil
+		end
+		leg = first
+	else
+		-- one crossing, or two over a third continent (Eastern Kingdoms, Kalimdor, the Skyborne's island)
+		local bestCost
+		local function consider(l, rest)
+			local c1, first = self:Way(pw, pn, l.from[1], l.from[2], pinst, speed)
+			local cost = c1 + RT.CROSS_SECONDS + rest
+			if not bestCost or cost < bestCost then
+				bestCost = cost
+				leg = first or { kind = "cross", link = l }
+			end
+		end
+		for _, l in ipairs(net.links) do
+			if l.from[3] == pinst and l.to[3] == ginst then
+				consider(l, (self:Way(l.to[1], l.to[2], gw, gn, ginst, speed)))
+			elseif l.from[3] == pinst then
+				for _, l2 in ipairs(net.links) do
+					if l2.from[3] == l.to[3] and l2.to[3] == ginst then
+						local mid = self:Way(l.to[1], l.to[2], l2.from[1], l2.from[2], l.to[3], speed)
+						local last = self:Way(l2.to[1], l2.to[2], gw, gn, ginst, speed)
+						consider(l, mid + RT.CROSS_SECONDS + last)
+					end
+				end
+			end
+		end
+		if not leg then
+			return nil -- no crossing in the route: the window says the goal lies on another continent
+		end
+	end
+	local view
+	if leg.kind == "fly" then
+		local o, d = net.nodes[leg.origin], net.nodes[leg.node]
+		view = { { V.GOTO, o[4], o[1], o[2], 10 }, { V.TRAVEL, 2, d[4], arrive = "fly" } }
+		leg.map, leg.sig = d[4], "fly:" .. leg.origin .. ">" .. leg.node
+	else
+		local f = leg.link.from
+		view = { { V.GOTO, f[4], f[1], f[2], 30 }, { V.TRAVEL, 0, leg.link.map, arrive = "cross" } }
+		leg.map, leg.sig = leg.link.map, "cross:" .. f[4] .. ">" .. leg.link.map
+	end
+	leg.view, leg.goalMap, leg.goalKey = view, gmap, gs.key
+	leg.sig = leg.sig .. ":" .. gs.key
+	return leg
+end
+
+-- The window's step during the arrival.
+function RT:ArrivalInfo(a)
+	return {
+		index = self.cur,
+		total = #self.steps,
+		key = RT.ARRIVAL_KEY,
+		kind = "other",
+		quests = {},
+		step = a.view,
+		arrival = { kind = a.kind, map = a.goalMap, node = a.node },
+		companions = {},
+		trivial = {},
+	}
+end
+
+-- Check or skip during the arrival: the player goes their own way to the step; the arrival to it ends.
+function RT:EndArrival(key)
+	if not self.arrival or (key ~= nil and key ~= RT.ARRIVAL_KEY) then
+		return false
+	end
+	self.saved.arrive = nil
+	self.saved.arriveOff = self.arrival.goalKey
+	self:Changed("arrival")
+	return true
 end

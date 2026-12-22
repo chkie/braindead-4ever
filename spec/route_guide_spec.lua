@@ -161,6 +161,12 @@ describe("Route module", function()
 			assert.are.equal("on", ns.Modules.state.route, label)
 			local cur = R.Current()
 			assert.is_table(cur, label)
+			if cur.key == "_anreise" then
+				-- the test world places every character in Elwynn: the arrival (Runtime2 rule E3) leads to the start
+				assert.is_table(cur.arrival, label)
+				cur = R.Upcoming(1)[1]
+				assert.is_table(cur, label)
+			end
 			-- the route starts at its first step; in format 2 steps that run beside the route (until=) may come first
 			local steps = ns.Routes.Steps(faction, "speed", race, class)
 			for i = 1, cur.index - 1 do

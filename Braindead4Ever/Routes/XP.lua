@@ -168,6 +168,16 @@ function XP.KillXP(level, mobLevel, elite)
 	return round(xp)
 end
 
+-- Highest quest level the game shows grey at the character's level: level - floor(level / 10) - 5 up to 39,
+-- level - floor(level / 5) - 1 from 40. Matches every quest colour Efficient Games recorded in Forever 1.60.1
+-- (game_rules questDifficulty, levels 4 to 60, 26 client builds, checked 22.12.2026).
+function XP.QuestGray(level)
+	if level >= 40 then
+		return level - math.floor(level / 5) - 1
+	end
+	return level - math.floor(level / 10) - 5
+end
+
 -- Quest XP: full up to quest level + 5, then 80, 60, 40, 20 and 10 %, rounded to a multiple of 5.
 local REDUCED = { [6] = 0.8, [7] = 0.6, [8] = 0.4, [9] = 0.2 }
 function XP.QuestXP(full, questLevel, level)

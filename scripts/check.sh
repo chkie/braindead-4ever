@@ -22,6 +22,7 @@ run() {
 
 run tests "$BIN/busted"
 run lint "$BIN/luacheck" .
+run lua-traps scripts/lua-traps.sh
 run format stylua --check .
 run types lua-language-server --check . --checklevel=Warning --logpath="$ROOT/.tools/luals-log"
 run secrets gitleaks git --redact --no-banner .

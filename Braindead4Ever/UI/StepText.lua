@@ -236,7 +236,13 @@ local function Phrase(el, withObjective, prev)
 	elseif v == V.COLLECT then
 		return L.STEP_COLLECT:format(el[3], ST.Item(el[2]))
 	elseif v == V.TRAVEL then
-		return L[TRAVEL_KEY[el[2]] or "TRAVEL_WALK"]:format(ST.MapName(el[3]) or L.ZONE_FALLBACK)
+		local zone = ST.MapName(el[3]) or L.ZONE_FALLBACK
+		if el.arrive == "fly" then
+			return L.ARRIVE_FLY:format(zone) -- the way to the start of the route (Runtime2 rule E3)
+		elseif el.arrive == "cross" then
+			return L.ARRIVE_CROSS:format(zone)
+		end
+		return L[TRAVEL_KEY[el[2]] or "TRAVEL_WALK"]:format(zone)
 	elseif v == V.HS then
 		return L.STEP_HS
 	elseif v == V.SETHOME then
@@ -340,7 +346,11 @@ function ST.Step(info, withObjective)
 		end
 		parts[1] = fallback
 	end
-	return table.concat(parts, L.JOIN), have, need, quest
+	local text = table.concat(parts, L.JOIN)
+	if info.arrival then
+		text = L.ARRIVE_HEAD:format(ST.MapName(info.arrival.map) or L.ZONE_FALLBACK, text)
+	end
+	return text, have, need, quest
 end
 
 -- Zone name of the header: the step's zone, else the player's map.

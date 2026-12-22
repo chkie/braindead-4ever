@@ -51,6 +51,7 @@ local function login(steps, opts)
 	opts = opts or {}
 	local d = data(steps, opts.texts, opts.levels)
 	return S.login({
+		char = opts.char,
 		before = function(W)
 			W.player.faction = { "Horde", "" }
 			W.player.race = { "-", "-", 2 }
@@ -169,8 +170,10 @@ describe("Step window with a route in format 2", function()
 	end)
 
 	it("shows the level notice in the banner until the next completed step, then never again in the module", function()
+		-- a character already on the route: in the module of the entry no notice comes (Runtime2 rule E2)
 		local ns = login({ { id = "s1", acc(A) }, { id = "s2", acc(B) }, { id = "s3", acc(C) } }, {
 			levels = { 26, 28 },
+			char = { route = { mode = "speed", speed = { v = 2, race = 2, class = 1, anchor = "m1/s1" } } },
 			before = function(W)
 				W.player.level = 23
 			end,
