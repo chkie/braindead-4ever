@@ -2148,7 +2148,8 @@ describe("Runtime2 fault hunt", function()
 					"m",
 					{ 18, 22 },
 					{
-						step("s1", { till = "" }, { VB.DEATHSKIP, SRC, 0 }),
+						-- die here, where the character stands: the graveyard is the route's way on
+						step("s1", { till = "" }, goto2(1429, 310, 310), { VB.DEATHSKIP, SRC, 0 }),
 						step("s2", nil, goto2(1430, 200, 200), acc(A)),
 					},
 				},
@@ -2166,6 +2167,36 @@ describe("Runtime2 fault hunt", function()
 		assert.are.equal("s1", companions(rt))
 		local rt2 = run({ anchor = "m/s1", marks = { ["m/s1"] = "c" } })
 		assert.are.equal("_anreise", rt2:Current().key)
+	end)
+
+	it("a death skip on another continent is no way there (counter case: on its continent)", function()
+		local net = {
+			net = {
+				step("t1", nil, goto2(1429, 0, 0, 40), travel2(1430)),
+				step("t2", nil, goto2(1430, 100, 100)),
+			},
+		}
+		local function run(pos)
+			return new({
+				{
+					"m",
+					{ 18, 22 },
+					{
+						step("s1", { till = "" }, goto2(1430, 150, 150), { VB.DEATHSKIP, SRC, 0 }),
+						step("s2", nil, goto2(1430, 200, 200), acc(A)),
+					},
+				},
+			}, {
+				net = net,
+				maps = { [1429] = 0, [1430] = 1 },
+				saved = { anchor = "m/s1" },
+				world = function(w)
+					w.level, w.pos = 20, pos
+				end,
+			})
+		end
+		assert.are.equal("_anreise", run({ 300, 300, 0 }):Current().key) -- on the other continent: the way there
+		assert.are.equal("s2", cur(run({ 5000, 5000, 1 })))
 	end)
 
 	it("a companion whose end went to a later step stays after a reload (counter case: that step done)", function()

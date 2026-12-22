@@ -2253,6 +2253,19 @@ local function ownWay(el)
 	return ANYWHERE[el[1]] or (el[1] == V.CAST and RT.TELEPORTS[el[2]] == true)
 end
 
+-- Whether an element by which the route changes the place holds here: a death skip only on the continent of its
+-- step (its goal, else the current step's); dying elsewhere leads to another graveyard. Hearthstone and teleports
+-- hold anywhere.
+function RT:OwnWayHere(s, el)
+	if el[1] ~= V.DEATHSKIP then
+		return true
+	end
+	local _, _, here = call(self.world, "Position")
+	local goal = s.goal or (self.steps[self.cur] and self.steps[self.cur].goal)
+	local inst = goal and select(3, self:GotoPos(goal))
+	return here == nil or inst == nil or here == inst
+end
+
 -- Goal of the arrival: the place of the current step; at the entry (ahead = true) also of the next open step with a
 -- place when the steps before it have none. nil at a step by which the route changes the place itself, and while a
 -- companion beside the current step does so (a hearthstone or teleport with until=).
@@ -2263,7 +2276,11 @@ function RT:ArrivalGoal(ahead)
 		if st == "open" or st == "wait" then
 			for _, el in ipairs(c.els) do
 				-- a cast and a death skip are no counted elements: the companion holds the arrival while it is open
-				if ownWay(el) and (el[1] == V.CAST or el[1] == V.DEATHSKIP or not self:Done(c, el)) then
+				if
+					ownWay(el)
+					and self:OwnWayHere(c, el)
+					and (el[1] == V.CAST or el[1] == V.DEATHSKIP or not self:Done(c, el))
+				then
 					return nil
 				end
 			end
@@ -2276,7 +2293,7 @@ function RT:ArrivalGoal(ahead)
 		local st = self:State(i)
 		if st == "open" or st == "wait" then
 			for _, el in ipairs(s.els) do
-				if ownWay(el) then
+				if ownWay(el) and self:OwnWayHere(s, el) then
 					return nil
 				end
 			end
