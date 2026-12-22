@@ -328,7 +328,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `play auction` | the player uses the auction house |
 | `play selffound` | the player plays without trade |
 | `play group` | the player follows the group version of a place where the route also has a solo version (a step with the option `solo`); steps with the option `group` and no solo version beside them carry no such condition |
-| `phase <n>` or `phase <n>-<m>` | the realm's content phase lies in the range |
+| `phase <n>` or `phase <n>-<m>` | the content phase of the range is on the realm (version 1: Forever has all content, ranges that reach phase 4 hold) |
 | `spell <spellID>` | the character knows the spell |
 | `picked <id> <n>` | the player gave answer `<n>` (1 to 9) at the `choose` of step `<id>` of the same module; `unless picked` holds with another answer or none |
 | `flight <node>` | the character knows flight point `<node>` (`nodeID` of the client, asked with `C_TaxiMap.GetTaxiNodesForMap` on the player's continent); a point the client cannot tell about (another continent) counts as known |

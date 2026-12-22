@@ -47,6 +47,10 @@ ns.Runtime2 = RT
 RT.UNDO_MAX = 20
 RT.LOOKAHEAD = 3 -- an event (flight path, hearthstone, trainer, landing) counts for the next 3 open steps too
 RT.FLY_RADIUS = 60 -- yards around the flight point that count as landed after a /reload in the air
+-- a hearthstone counts once the character left the place of the cast by HS_MOVED yards (or another instance or map)
+-- or HS_WAIT seconds passed: UNIT_SPELLCAST_SUCCEEDED comes before the move
+RT.HS_MOVED = 100
+RT.HS_WAIT = 15
 RT.ORIGIN_RADIUS = 30 -- yards from a flight step's place to the flight point it starts from (chosen value)
 RT.VENDOR_BACK = 3 -- steps before the current one that may still be the merchant step (RT:Services, chosen value)
 RT.ENTRY_MARGIN = 1 -- turn-ins in modules planned up to this many levels above the character move the entry
@@ -523,7 +527,8 @@ function RT:Cond(s, c)
 		end
 		val = compare(c[2], diff, 0)
 	elseif kind == C.ZONE then
-		if not w.Map then
+		-- a client that names no map (no function, or no map during a loading screen) cannot answer: it holds
+		if not w.Map or call(w, "Map") == nil then
 			return true
 		end
 		val = self:InZone(c[2])
@@ -795,10 +800,14 @@ function RT:Done(s, el)
 		end
 		return self.saved.marks[s.key] == "e"
 	elseif v == V.FP then
-		if el.node and call(w, "FlightKnown", el.node) == true then
+		-- Forever reports every node as discovered (GetTaxiNodesForMap): only the open flight map or the event counts
+		if el.node and self.saved.flights[el.node] == true then
 			return true
 		end
-		return self.saved.marks[s.key] == "e"
+		local m = self.saved.marks[s.key]
+		return m == "e" or m == "f"
+	elseif v == V.HS then
+		return self.saved.marks[s.key] == "e" and not self:HearthPending()
 	elseif v == V.FLY then
 		if self.saved.marks[s.key] == "e" then
 			return true
@@ -1044,25 +1053,58 @@ function RT:EntryIndex(levelRule)
 	return math.min(idx, #self.steps + 1)
 end
 
--- Whether step s or its element el is bound to a few classes (a class quest): its class filter, over all its
--- alternatives, names at most CLASS_BOUND classes.
-local function classBound(t)
-	local classes, n = {}, 0
-	local function add(c)
-		for _, k in ipairs(type(c) == "table" and c or {}) do
-			if not classes[k] then
-				classes[k], n = true, n + 1
+-- Class quests over the faction's whole route: { [questID] = true } for a quest every accept of which, in every
+-- module and variant, names a class filter, and all of them together at most CLASS_BOUND classes. A quest the route
+-- splits by class (the shaman's step and one for the seven others) is no class quest.
+function RT:ClassQuests()
+	if self.classQuests then
+		return self.classQuests
+	end
+	local classes, free = {}, {}
+	local function add(q, t)
+		local alt = type(t.alt) == "table" and t.alt or nil
+		if type(t.c) ~= "table" and not alt then
+			free[q] = true -- no class filter: every class takes it here
+			return
+		end
+		local set = classes[q] or {}
+		classes[q] = set
+		for _, k in ipairs(type(t.c) == "table" and t.c or {}) do
+			set[k] = true
+		end
+		for _, a in ipairs(alt or {}) do
+			if type(a.c) ~= "table" then
+				free[q] = true -- an alternative without a class filter holds for every class
+				return
+			end
+			for _, k in ipairs(a.c) do
+				set[k] = true
 			end
 		end
 	end
-	add(t.c)
-	for _, a in ipairs(type(t.alt) == "table" and t.alt or {}) do
-		if type(a.c) ~= "table" then
-			return false -- an alternative without a class filter holds for every class
+	for _, m in pairs(self.allModules) do
+		for _, st in ipairs(m.steps or {}) do
+			for _, el in ipairs(st) do
+				if type(el) == "table" and el[1] == V.ACCEPT then
+					for _, q in ipairs(questsOf(el)) do
+						add(q, type(el.c) == "table" and el or st)
+					end
+				end
+			end
 		end
-		add(a.c)
 	end
-	return n > 0 and n <= RT.CLASS_BOUND
+	local out = {}
+	for q, set in pairs(classes) do
+		local n = 0
+		for _ in pairs(set) do
+			n = n + 1
+		end
+		if not free[q] and n > 0 and n <= RT.CLASS_BOUND then
+			out[q] = true
+		end
+	end
+	self.classQuests = out
+	return out
 end
 
 -- Rule E1 (owner 22.12.2026): the quests that fall away at the entry at step i, { [questID] = true }. A quest the
@@ -1083,7 +1125,7 @@ function RT:EntryDrop(i)
 		for _, el in ipairs(s.els) do
 			if el[1] == V.ACCEPT then
 				for _, q in ipairs(questsOf(el)) do
-					if classBound(s.data) or classBound(el) then
+					if self:ClassQuests()[q] then
 						bound[q] = true
 					end
 					for _, c in ipairs(s.conds) do
@@ -1172,7 +1214,16 @@ function RT:Evaluate()
 	self.question = nil
 	local guard = 0
 	self.fresh = self.fresh or {} -- companions opened since the window last showed a step (not a question)
-	self.skipped = self.skipped or {}
+	if not self.skipped then
+		-- the first walk of this runtime (also after /reload): the steps of the anchor's module before it were passed
+		-- in an earlier session; what fell away there hands its end on as well (Finished)
+		self.skipped = {}
+		local here = self.steps[i]
+		for k = here and here.first or i, i - 1 do
+			local t = self.steps[k]
+			self.skipped[k] = (self:State(k) == "away" and not self:AnyDone(t)) or nil
+		end
+	end
 	while i <= n do
 		guard = guard + 1
 		if guard > 20 * n then
@@ -1634,12 +1685,22 @@ end
 -- (or without one).
 function RT:MarkEvent(verb, node)
 	local cur = self.cur
-	if not cur then
+	if not cur or cur > #self.steps then
+		return false -- the end of the route: no step to mark
+	end
+	local function hasFly(s)
+		for _, el in ipairs(s.els) do
+			if el[1] == V.FLY then
+				return true
+			end
+		end
 		return false
 	end
 	local function matches(k)
 		local s = self.steps[k]
-		if self.saved.marks[s.key] ~= nil then
+		local mark = self.saved.marks[s.key]
+		-- "f": the flight point of a step that also flies; the landing still marks it
+		if mark ~= nil and not (mark == "f" and verb ~= V.FP) then
 			return false
 		end
 		for _, el in ipairs(s.els) do
@@ -1682,9 +1743,40 @@ function RT:MarkEvent(verb, node)
 		return false
 	end
 	for _, k in ipairs(hit) do
-		self.saved.marks[self.steps[k].key] = "e"
+		local s = self.steps[k]
+		-- the flight point of a step that also flies does not finish its flight
+		self.saved.marks[s.key] = (verb == V.FP and hasFly(s)) and "f" or "e"
+	end
+	if verb == V.HS then
+		local west, north, inst = call(self.world, "Position")
+		self.hearth =
+			{ west = west, north = north, inst = inst, map = call(self.world, "Map"), at = call(self.world, "Time") }
 	end
 	self:Evaluate()
+	return true
+end
+
+-- Whether a hearthstone cast just ended and the character still stands where it was cast (the event comes before
+-- the move): the steps after it are decided at the new place. Ends with a move of HS_MOVED yards, another instance
+-- or map, or after HS_WAIT seconds; without a position or a clock it never holds.
+function RT:HearthPending()
+	local h = self.hearth
+	if not h then
+		return false
+	end
+	local w = self.world
+	local west, north, inst = call(w, "Position")
+	local now = call(w, "Time")
+	local moved = west == nil
+		or h.west == nil
+		or inst ~= h.inst
+		or call(w, "Map") ~= h.map
+		or (west - h.west) ^ 2 + (north - h.north) ^ 2 >= RT.HS_MOVED * RT.HS_MOVED
+	local late = now == nil or h.at == nil or now - h.at >= RT.HS_WAIT
+	if moved or late then
+		self.hearth = nil
+		return false
+	end
 	return true
 end
 
@@ -1709,6 +1801,9 @@ function RT:WantsPosition()
 	end
 	if self.question then
 		return false
+	end
+	if self.hearth then
+		return true -- a hearthstone waits for the move (HearthPending)
 	end
 	if self.arrival or self.saved.arrive then
 		return true -- the arrival follows the character's way
@@ -1760,11 +1855,7 @@ function RT:DialogQuests(ahead)
 	for _, k in ipairs(list) do
 		for _, el in ipairs(self.steps[k].els) do
 			local v = el[1]
-			if
-				(v == V.ACCEPT or v == V.TURNIN)
-				and not self:Away(el, self.steps[k])
-				and not (v == V.TURNIN and el.nowait)
-			then
+			if (v == V.ACCEPT or v == V.TURNIN) and not self:Away(el, self.steps[k]) then
 				for _, q in ipairs(questsOf(el)) do
 					out[v == V.ACCEPT and "accept" or "turnin"][q] = true
 				end
@@ -2171,8 +2262,8 @@ function RT:ArrivalGoal(ahead)
 		local st = self:State(k)
 		if st == "open" or st == "wait" then
 			for _, el in ipairs(c.els) do
-				-- a cast is no counted element: the companion holds the arrival while it is open
-				if ownWay(el) and (el[1] == V.CAST or not self:Done(c, el)) then
+				-- a cast and a death skip are no counted elements: the companion holds the arrival while it is open
+				if ownWay(el) and (el[1] == V.CAST or el[1] == V.DEATHSKIP or not self:Done(c, el)) then
 					return nil
 				end
 			end

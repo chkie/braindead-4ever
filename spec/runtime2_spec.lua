@@ -2045,3 +2045,213 @@ describe("Runtime2 bank step for the automation", function()
 		assert.are.same({}, rt:Services())
 	end)
 end)
+
+-- Faults the code review after the mutation test found (22.12.2026); every case fails on the code before the fix.
+describe("Runtime2 fault hunt", function()
+	local VB = { HS = 7, FP = 9, FLY = 33, DEATHSKIP = 22 }
+	local function hs()
+		return { VB.HS, SRC, 0 }
+	end
+	local function fly(node)
+		return { VB.FLY, node, SRC, 0 }
+	end
+	local function zone(map)
+		return { 6, map }
+	end
+	local function goto2(map, west, north, r)
+		return { 5, map, west, north, r or 10, SRC, 0, 1 }
+	end
+	local function travel2(map)
+		return { 6, 0, map, SRC, 0 }
+	end
+
+	it("the steps after a hearthstone are decided where it lands (counter case: no move, time runs out)", function()
+		local steps = { step("s1", nil, hs()), step("s2", { when = { zone(1411) } }, acc(A)), step("s3", nil, acc(B)) }
+		local rt, w = new({ { "m", { 1, 10 }, steps } }, {
+			world = function(w)
+				w.pos, w.time = { 0, 0, 0 }, 100
+				w.api.Time = function()
+					return w.time
+				end
+			end,
+		})
+		assert.are.equal("s1", cur(rt))
+		assert.is_true(rt:MarkEvent(VB.HS))
+		assert.are.equal("s1", cur(rt)) -- the cast ended, the character still stands at the old place
+		assert.is_true(rt:WantsPosition())
+		w.map, w.pos = 1411, { 5000, 5000, 0 }
+		rt:Evaluate()
+		assert.are.equal("s2", cur(rt))
+		local rt2, w2 = new({ { "m", { 1, 10 }, steps } }, {
+			world = function(ww)
+				ww.pos, ww.time = { 0, 0, 0 }, 100
+				ww.api.Time = function()
+					return ww.time
+				end
+			end,
+		})
+		rt2:MarkEvent(VB.HS)
+		w2.time = 116
+		rt2:Evaluate()
+		assert.are.equal("s3", cur(rt2))
+	end)
+
+	it("an event at the end of the route marks nothing (counter case: an event on the route)", function()
+		local rt, w = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)) } } })
+		w.log[A] = {}
+		rt:Evaluate()
+		assert.is_nil(rt:Current())
+		assert.is_false(rt:MarkEvent(VB.HS))
+		assert.is_false(rt:MarkEvent(VB.FP, 10))
+		local rt2 = new({ { "m", { 1, 10 }, { step("s1", nil, hs()), step("s2", nil, acc(A)) } } })
+		assert.is_true(rt2:MarkEvent(VB.HS))
+	end)
+
+	it("the flight point of a step does not finish its flight (counter case: the landing does)", function()
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, fp(10), fly(20)), step("s2", nil, acc(B)) } } })
+		assert.is_true(rt:MarkEvent(VB.FP, 10))
+		assert.are.equal("s1", cur(rt))
+		assert.are.same({ 20 }, rt:Flights())
+		assert.is_true(rt:MarkEvent(VB.FLY, 20))
+		assert.are.equal("s2", cur(rt))
+		local rt2 = new({ { "m", { 1, 10 }, { step("s1", nil, fp(10)), step("s2", nil, acc(B)) } } })
+		assert.is_true(rt2:MarkEvent(VB.FP, 10))
+		assert.are.equal("s2", cur(rt2))
+	end)
+
+	it(
+		"a flight point the client calls discovered is no known point (counter case: the flight map showed it)",
+		function()
+			local steps = { step("s1", nil, fp(10)), step("s2", nil, acc(B)) }
+			local function world(w)
+				w.api.FlightKnown = function()
+					return true -- Forever reports every node as discovered
+				end
+			end
+			local rt = new({ { "m", { 1, 10 }, steps } }, { world = world })
+			assert.are.equal("s1", cur(rt))
+			local rt2 = new({ { "m", { 1, 10 }, steps } }, { world = world, saved = { flights = { [10] = true } } })
+			assert.are.equal("s2", cur(rt2))
+		end
+	)
+
+	it("an open death skip beside the step holds the arrival like a hearthstone (counter case: done)", function()
+		local net = {
+			net = {
+				step("t1", nil, goto2(1429, 0, 0, 40), travel2(1430)),
+				step("t2", nil, goto2(1430, 100, 100)),
+			},
+		}
+		local function run(saved)
+			return new({
+				{
+					"m",
+					{ 18, 22 },
+					{
+						step("s1", { till = "" }, { VB.DEATHSKIP, SRC, 0 }),
+						step("s2", nil, goto2(1430, 200, 200), acc(A)),
+					},
+				},
+			}, {
+				net = net,
+				maps = { [1429] = 0, [1430] = 1 },
+				saved = saved,
+				world = function(w)
+					w.level, w.pos = 20, { 300, 300, 0 }
+				end,
+			})
+		end
+		local rt = run({ anchor = "m/s1" })
+		assert.are.equal("s2", cur(rt))
+		assert.are.equal("s1", companions(rt))
+		local rt2 = run({ anchor = "m/s1", marks = { ["m/s1"] = "c" } })
+		assert.are.equal("_anreise", rt2:Current().key)
+	end)
+
+	it("a companion whose end went to a later step stays after a reload (counter case: that step done)", function()
+		local mods = {
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s2" }, comp(A)),
+					step("s2", { when = { done(F) } }, acc(C)),
+					step("s3", nil, acc(B)),
+					step("s4", nil, acc(D)),
+				},
+			},
+		}
+		local function world(w)
+			w.log[A] = {}
+		end
+		local rt, _, saved = new(mods, { saved = { open = { ["m/s1"] = true } }, world = world })
+		assert.are.equal("s3", cur(rt))
+		assert.are.equal("s1", companions(rt))
+		local again = new(mods, { saved = saved, world = world }) -- /reload: the same saved table, a new runtime
+		assert.are.equal("s3", cur(again))
+		assert.are.equal("s1", companions(again))
+		local done3 = new(mods, {
+			saved = saved,
+			world = function(w)
+				w.log[A], w.log[B] = {}, {}
+			end,
+		})
+		assert.are.equal("", companions(done3))
+	end)
+
+	it("rule E1: a quest the route splits by class is no class quest (counter case: one class only)", function()
+		local q = { [A] = { 10, 500 } }
+		local steps = { step("s1", { c = { 7 } }, acc(A)), step("s2", nil, acc(B)) }
+		local function run(net)
+			return new({ { "m", { 14, 22 }, steps } }, {
+				quests = q,
+				net = net,
+				world = function(w)
+					w.level = 20
+				end,
+			})
+		end
+		-- the other classes take A in their own step: the shaman's step is a split, A is grey for him too
+		local rt = run({ other = { step("o1", { c = { 1, 2, 3, 4, 5, 8, 9, 11 } }, acc(A)) } })
+		assert.are.equal("s2", cur(rt))
+		local rt2 = run({ other = { step("o1", nil, acc(B)) } })
+		assert.are.equal("s1", cur(rt2))
+	end)
+
+	it("a zone condition holds while the client names no map (counter case: another map)", function()
+		local steps = { step("s1", { when = { zone(1411) } }, acc(A)), step("s2", nil, acc(B)) }
+		local rt = new({ { "m", { 1, 10 }, steps } }, {
+			world = function(w)
+				w.map = nil
+			end,
+		})
+		assert.are.equal("s1", cur(rt))
+		local rt2 = new({ { "m", { 1, 10 }, steps } })
+		assert.are.equal("s2", cur(rt2))
+	end)
+
+	it("the quest automation hands in a turn-in the step does not wait for (counter case: it stays open)", function()
+		local rt = new({
+			{ "m", { 1, 10 }, { step("s1", nil, acc(A), tin(F, true)), step("s2", nil, acc(B)) } },
+		}, {
+			world = function(w)
+				w.log[F] = { complete = true }
+			end,
+		})
+		local dq = rt:DialogQuests(2)
+		assert.is_true(dq.turnin[F])
+		assert.are.equal("s1", cur(rt)) -- A is not taken yet; the turn-in of F does not hold the step
+	end)
+
+	it("phases of version 1: 4, 4 to 6 and 6 hold, 1 to 3 falls away", function()
+		local steps = {
+			step("s1", { when = { phase(1, 3) } }, acc(A)),
+			step("s2", { when = { phase(6, 6) } }, acc(B)),
+			step("s3", { when = { phase(4, 6) } }, acc(C)),
+		}
+		local rt = new({ { "m", { 1, 10 }, steps } })
+		assert.are.equal("away", rt:State(1))
+		assert.are.equal("open", rt:State(2))
+		assert.are.equal("open", rt:State(3))
+	end)
+end)

@@ -148,6 +148,10 @@ local world = {
 	Map = function()
 		return Num(C_Map.GetBestMapForUnit("player"))
 	end,
+	-- Seconds of the client clock (the hearthstone waits for the move, Runtime2 HearthPending).
+	Time = function()
+		return GetTime()
+	end,
 	MapParent = function(map)
 		local info = api.GetMapInfo and api.GetMapInfo(map)
 		return info and Num(info.parentMapID) or nil
