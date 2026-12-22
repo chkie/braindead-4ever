@@ -285,6 +285,30 @@ describe("Runtime2 conditions", function()
 		assert.are.equal("s2", cur(rt))
 	end)
 
+	-- The window, the pins, the arrow and the item button read the step from Info: before 04.11.2026 it gave the
+	-- compiled step unfiltered, and letters of other classes showed up in the window.
+	it("Info gives the step without the elements of other classes and races", function()
+		local mine, place = acc(A), go(1, 2)
+		local otherClass = acc(B)
+		otherClass.c = { 5 }
+		local otherRace = hint("x")
+		otherRace.r = { 5 }
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, mine, otherClass, otherRace, place) } } })
+		local view = rt:Info(1).step
+		assert.are.equal(2, #view)
+		assert.are.equal(mine, view[1])
+		assert.are.equal(place, view[2])
+		assert.are.equal("s1", view.id)
+	end)
+
+	it("counterpart: elements the character's class and race name stay in the step", function()
+		local own = acc(B)
+		own.c = { 1 }
+		own.r = { 2 }
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A), own) } } })
+		assert.are.equal(2, #rt:Info(1).step)
+	end)
+
 	-- a flight, and the walk for characters without the flight point
 	local function flightRoute()
 		return {
