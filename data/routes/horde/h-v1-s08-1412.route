@@ -239,7 +239,7 @@
   collect 287505 1 for=99411.1
   kill 2956 | src=route,eglink status=unbestätigt
 @s42 until=next
-  use 33009
+  use 287505
   complete 99411.1
   scan 277154 | src=route,eglink status=unbestätigt
 @s43
@@ -261,7 +261,7 @@
   goto 1412 -729.42,-2547.12 r=10 via
   complete 771.1
 @s47 until=s67
-  use 33009
+  use 287505
   complete 99411.1
   scan 277154 | src=route,eglink status=unbestätigt
 @s48
@@ -484,7 +484,7 @@
   when rules hardcore
   area 222
 @s88 until=s113
-  use 33009
+  use 287505
   complete 99411.1
   scan 277154 | src=route,eglink status=unbestätigt
 @s89
@@ -538,7 +538,7 @@
   goto 1412 -289.65,-2275.51
   collect 2509 1 for=743.1
 @s98 << class=HUNTER
-  when item 2512 <800
+  when item 2516 <800
   goto 1412 -308.14,-2248.11
   collect 2516 1000 for=743.1
   target 3076 | src=route,eglink status=unbestätigt
@@ -624,7 +624,7 @@
   goto 1412 -438.6,-2387.5 r=30 via
   goto 1412 -491.4,-2326.9 r=30 via
   goto 1412 -469.3,-2256 r=30 via
-  use 33009
+  use 287505
   complete 99411.1
   scan 277154 | src=route,eglink status=unbestätigt
 @s115

@@ -45,7 +45,7 @@ Only these sources may provide data (decision FD-1101 of 2026-11-01):
 | `client` | World of Warcraft: Forever client tables (Blizzard Entertainment), read per client build as wago.tools exports them | – | quest XP per quest level and XP class (table QuestXP) |
 | `own` | our own measurements | GPL-3.0-or-later | everything, once the data collector delivers |
 | `plan` | route logic written by the team | GPL-3.0-or-later | travel steps, notes, planned levels; never IDs or coordinates |
-| `route` | the Horde route of Braindead 4ever for levels 1 to 60 in format 2 | – | format 2 modules: quests, their order, waypoints, step conditions, dungeon switches; quest XP, prerequisites and minimum levels still come from the sources above |
+| `route` | the Horde route of Braindead 4ever for levels 1 to 60 in format 2 | GPL-3.0-only | format 2 modules: quests, their order, waypoints, step conditions, dungeon switches; quest XP, prerequisites and minimum levels still come from the sources above |
 
 No other addon, database or website is a source; their data never goes into a file. Credits and licence texts: `NOTICE`.
 

@@ -80,22 +80,22 @@
   hint v11-s12
 @s13 << class=HUNTER
   unless money <50552
-  when gear 18 quality <7
-  when gear 18 dps <31.2
+  when gear 16 quality <7
+  when gear 16 dps <31.2
   when zone 1458
   goto 1458 310.42,1666.39
   collect 2531 1 for=503.1
   target 4600 | src=route,eglink status=unbestätigt
 @s14 opt until=s46 << class=HUNTER
   when item 2531 >=1
-  when gear 18 quality <7
-  when gear 18 dps <31.2
+  when gear 16 quality <7
+  when gear 16 dps <31.2
   unless level >39
   hint v11-s14
 @s15 opt until=s46 << class=HUNTER
   when item 2531 >=1
-  when gear 18 quality <7
-  when gear 18 dps <31.2
+  when gear 16 quality <7
+  when gear 16 dps <31.2
   unless level <39
   use 2531
 @s16 << class=ROGUE

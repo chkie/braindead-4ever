@@ -450,13 +450,13 @@
   use 4831
   use 4794
   equip 4794 9
-  equip 1831 7
+  equip 4831 7
 @s76 opt until=s80 << class=HUNTER,SHAMAN or class=ROGUE or class=DRUID
   when item 4831 >=1
   when gear 7 armor <76
   when quest log 498
   use 4831
-  equip 4794 9
+  equip 4831 7
 @s77 opt until=s80 << class=HUNTER,SHAMAN or class=ROGUE or class=DRUID
   when item 4794 >=1
   when gear 9 armor <37
