@@ -43,9 +43,36 @@ R.VERB = {
 	TRAIN = 10,
 	XP = 11,
 	NOTE = 12,
+	-- format 2 (docs/ROUTE-FORMAT.md §Compiled form 2)
+	LEARN = 13,
+	USE = 14,
+	CAST = 15,
+	VENDOR = 16,
+	DESTROY = 17,
+	ABANDON = 18,
+	BANK = 19,
+	EQUIP = 20,
+	STABLE = 21,
+	DEATHSKIP = 22,
+	DIALOG = 23,
+	TARGET = 24,
+	KILL = 25,
+	SCAN = 26,
+	LINE = 27,
+	PIN = 28,
+	TIMER = 29,
+	HINT = 30,
+	LINK = 31,
+	AREA = 32,
+	FLY = 33,
+	SKILL = 34,
+	REP = 35,
+	JUMP = 36,
+	CHOOSE = 37,
+	DANGER = 38,
 }
 -- Bits of the sources field.
-R.SOURCE = { polestar = 1, att = 2, eglink = 4, own = 8, plan = 16 }
+R.SOURCE = { polestar = 1, att = 2, eglink = 4, own = 8, plan = 16, route = 32 }
 R.STATUS = { UNCONFIRMED = 0, CONFIRMED = 1 }
 
 local loaded = {}
@@ -84,7 +111,17 @@ local function allows(list, value)
 	return false
 end
 
+-- A filter of format 2 can list alternatives (alt = { { r, c }, ... }): one of them is enough.
 local function applies(t, raceID, classID)
+	local alt = t.alt
+	if alt then
+		for i = 1, #alt do
+			if allows(alt[i].r, raceID) and allows(alt[i].c, classID) then
+				return true
+			end
+		end
+		return false
+	end
 	return allows(t.r, raceID) and allows(t.c, classID)
 end
 R.Applies = applies

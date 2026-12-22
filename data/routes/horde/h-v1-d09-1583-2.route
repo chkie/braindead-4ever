@@ -1,0 +1,182 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d09-1583-2
+#kind    core
+#faction Horde
+#mode    speed
+#levels  59-59
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=s13
+  when dungeon 1583.2
+  area 1583 inside
+@s2 until=s4
+  when dungeon 1583.2
+  travel 1454
+@s3
+  when dungeon 1583.2
+  when quest log 4941
+  goto 1454 -4161.27,1905.79 r=10 via
+  goto 1454 -4125.79,1920.1
+  danger 60 | src=eglink status=unbestätigt
+  turnin 4941
+  accept 4974
+  target 3144 | src=route,eglink status=unbestätigt
+  target 4949 | src=route,eglink status=unbestätigt
+  dialog
+@s4
+  when dungeon 1583.2
+  when quest done 4941
+  goto 1454 -4161.27,1905.79 r=10 via
+  goto 1454 -4125.79,1920.1
+  danger 60 | src=eglink status=unbestätigt
+  accept 4974
+  target 3144 | src=route,eglink status=unbestätigt
+  target 4949 | src=route,eglink status=unbestätigt
+  dialog
+@s5 until=next
+  when dungeon 1583.2
+  area 340
+@s6
+  when dungeon 1583.2
+  goto 1418 -2151.3,-6681.6
+  accept 4768
+  scan 9078 | src=route,eglink status=unbestätigt
+@s7 until=s9
+  when dungeon 1583.2
+  travel 1428
+@s8
+  when dungeon 1583.2
+  goto 1428 -2176.48,-7495.85
+  accept 4734
+  target 10267 | src=route,eglink status=unbestätigt
+@s9
+  when dungeon 1583.2
+  when quest done 4734
+  goto 1428 -2176.48,-7495.85
+  accept 4735
+  target 10267 | src=route,eglink status=unbestätigt
+@s10 until=s13
+  when dungeon 1583.2
+  area 254
+@s11
+  when dungeon 1583.2
+  when phase 3
+  when rules hardcore
+  goto 1415 -1226.83,-7533.25 r=10 via
+  goto 1415 -1251.47,-7580.18 r=10 via
+  goto 1415 -1290.19,-7573.14
+  use 18987
+  collect 18987 1 for=7761
+  accept 7761
+  scan 9046 | src=route,eglink status=unbestätigt
+@s12
+  when dungeon 1583.2
+  when phase 3
+  unless rules hardcore
+  goto 1415 -1226.83,-7533.25 r=10 via
+  goto 1415 -1251.47,-7580.18 r=10 via
+  goto 1415 -1290.19,-7573.14
+  use 18987
+  collect 18987 1 for=7761
+  accept 7761
+  scan 9046 | src=route,eglink status=unbestätigt
+@s13
+  when dungeon 1583.2
+  area 1583 inside
+@s14 opt until=next
+  when dungeon 1583.2
+  when quest log 4734
+  use 12286
+  complete 4734.1
+@s15
+  when dungeon 1583.2
+  when quest log 4768
+  complete 4768.1
+@s16
+  when dungeon 1583.2
+  when quest log 4734
+  use 12286
+  complete 4734.1
+@s17
+  when dungeon 1583.2
+  when quest log 4974
+  complete 4974.1
+@s18
+  when dungeon 1583.2
+  when quest open 5160
+  accept 5160
+  dialog
+  target 10740 | src=route,eglink status=unbestätigt
+@s19
+  when dungeon 1583.2
+  when quest log 7761
+  turnin 7761
+@s20 until=s22
+  when dungeon 1583.2
+  hint vd09-s20
+@s21 until=s23
+  when dungeon 1583.2
+  travel 1428
+@s22
+  when dungeon 1583.2
+  when quest complete 4734
+  goto 1428 -2176.48,-7495.85
+  turnin 4734
+  accept 4735
+  target 10267 | src=route,eglink status=unbestätigt
+@s23
+  when dungeon 1583.2
+  when quest done 4734
+  goto 1428 -2176.48,-7495.85
+  accept 4735
+  target 10267 | src=route,eglink status=unbestätigt
+@s24 until=next
+  when dungeon 1583.2
+  area 254
+@s25 until=next
+  when dungeon 1583.2
+  goto 1415 -1230.35,-7526.21
+  area 1583
+@s26
+  when dungeon 1583.2
+  when quest log 4735
+  complete 4735.1
+  use 12144
+  use 12287
+@s27 until=next
+  when dungeon 1583.2
+  travel 1428
+@s28
+  when dungeon 1583.2
+  when quest complete 4735
+  goto 1428 -2176.48,-7495.85
+  turnin 4735
+  target 10267 | src=route,eglink status=unbestätigt
+@s29 until=next
+  when dungeon 1583.2
+  area 340
+@s30
+  when dungeon 1583.2
+  when quest complete 4768
+  goto 1418 -2151.3,-6681.6
+  turnin 4768
+  scan 9078 | src=route,eglink status=unbestätigt
+@s31 until=next
+  when dungeon 1583.2
+  travel 1454
+@s32
+  when dungeon 1583.2
+  when quest complete 4974
+  goto 1454 -4161.27,1905.79 r=10 via
+  goto 1454 -4125.79,1920.1
+  danger 60 | src=eglink status=unbestätigt
+  turnin 4974
+  target 3144 | src=route,eglink status=unbestätigt
+  target 4949 | src=route,eglink status=unbestätigt
+  dialog

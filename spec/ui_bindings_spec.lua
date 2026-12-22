@@ -42,7 +42,7 @@ describe("Key bindings", function()
 			assert.is_nil(b.attrs:find("default", 1, true), "a default key would overwrite a binding of the player")
 			assert.are.equal('BraindeadForeverBinding("' .. action .. '")', b.body:match("^%s*(.-)%s*$"))
 		end
-		for _, action in ipairs({ "TOGGLE", "CHECK", "SKIP", "BACK", "WINDOW", "MINI", "STATS" }) do
+		for _, action in ipairs({ "TOGGLE", "CHECK", "SKIP", "BACK", "WINDOW", "MINI" }) do
 			assert.is_truthy(
 				read("Braindead4Ever/Bindings.xml"):find('"BRAINDEADFOREVER_' .. action .. '"', 1, true),
 				action
@@ -137,22 +137,6 @@ describe("Key bindings", function()
 		_G.BraindeadForeverBinding("TOGGLE")
 		assert.is_false(ns.UI.Paused())
 		assert.is_true(shown(W))
-	end)
-
-	it("opens and closes the page “Your run”, after a fight", function()
-		S.login()
-		local function page()
-			return _G.BraindeadForeverStatsFrame ~= nil and shown(_G.BraindeadForeverStatsFrame)
-		end
-		_G.BraindeadForeverBinding("STATS")
-		assert.is_true(page())
-		_G.BraindeadForeverBinding("STATS")
-		assert.is_false(page())
-		S.combat(true)
-		_G.BraindeadForeverBinding("STATS")
-		assert.is_false(page())
-		S.combat(false)
-		assert.is_true(page())
 	end)
 
 	it("the hidden step window comes back with a /reload", function()

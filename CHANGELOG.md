@@ -8,6 +8,48 @@ After renamed or deleted files add:
 Keep "Known issues" current. Hotfix steps: CONTRIBUTING.md, "Hotfix".
 -->
 
+## 1.0.0 (2026-12-22)
+
+Version 1.0 brings a new Horde route from level 1 to 60 and drops the 0.9 features that don't help you level faster. The Alliance keeps the 0.9 routes for levels 1 to 30.
+
+Route
+- One Horde route from level 1 to 60 for every Horde race and class. Steps meant for other classes or races don't show.
+- For each dungeon on the route, the step window asks whether you want to run it. The route goes on with or without it.
+- You can start at any level, even with a character you've already played. The addon picks the step that fits your level and quest log. Quests that are grey at your level are left out; class quests stay. When the first step is far away, the step window shows the quickest way there: a flight, or a boat or zeppelin the route takes.
+- Steps that run alongside the current one appear below it, each with its own checkbox.
+- Up to three buttons for quest items next to the step lines.
+- A red line under a step warns you when the path to it passes enemies 5 or more levels above you.
+- For quest givers who walk a patrol path, the arrow follows them along it in either direction.
+- The minimap shows the waypoints still ahead of the current step as gold dots joined by a dashed line.
+
+Flights
+- Flight steps show the flight time.
+- During a flight, the step window shows the destination and counts down to landing.
+
+Legacy points
+- While you have unspent legacy points, the step window shows which legacy talent to buy next. The addon never buys anything for you.
+
+Automation
+- New Automation settings page with four toggles: take the route's flight when you open the flight map, sell junk and repair at the route's merchant, set your hearthstone at the route's innkeeper, and deposit or withdraw the items for a bank step. The quest automation toggle stays on the main settings page. All toggles are off until you turn them on. Holding Shift pauses the automation, and it never acts in combat.
+
+Quiet mode
+- A quiet mode button sits next to the chat window, and the same toggle is in the right-click menu. While it's on, your status is set to "Do Not Disturb", whispers, guild chat and public channels are hidden, each sender gets one automatic reply, and group invites are declined. When you turn it off, a chat line tells you how many messages and invites came in, and "Read" shows them.
+
+Introduction
+- A short introduction opens once per account: what to expect from the guide, the automation toggles, the quest tracker setting and the quiet mode button. `/bd4 intro` or the button in the settings opens it again.
+
+Export
+- `/bdexport` opens your recorded data. Press Ctrl+C to copy it (the window closes), then paste the text into #exports on our Discord.
+- The recording now also notes kills by your pet and your group, and your XP food and sleeping bag buffs.
+
+Removed
+- The addon no longer sends anything to other players. As a result, the Sharing page and the rumors are gone.
+- Also gone: explorer mode, the "Your run" page with the review card, the time forecast, hardcore-safe mode, the dungeon suggestion (replaced by the dungeon question) and the play style question on first launch. Saved data for these features is removed on your next login.
+
+Quest data
+- Quests up to level 60 now come from the game's own quest data, and quest XP from the game client's tables.
+- The flight times of 103 trips with stops come from measured flights.
+
 ## 0.9.13 (2026-11-13)
 
 - The Horn of Xelthos in Silverpine Forest is a Rogue quest. The Horde route now shows it and its second part to Rogues only. Before, it sent every Horde character to a quest they can't take.
@@ -98,6 +140,5 @@ Keep "Known issues" current. Hotfix steps: CONTRIBUTING.md, "Hotfix".
 
 ## Known issues
 
-- The routes are computed from open data, and every section is marked as provisional. Rebuilt routes replace them zone by zone, starting with the first 20 levels.
-- The Speed routes leave out some quests in the starting zones that the quest givers offer, for example "Cutting Teeth" in the Valley of Trials. The rebuilt routes take them in.
-- Not every release is played in the Forever client before it goes out. If a part fails, it turns off and the rest keeps running; after two failed starts the safe mode keeps the core running. Please report it with "Report a problem".
+- I haven't played version 1.0 in the Forever client yet. If a feature fails, it turns itself off and the rest keeps working; if the addon fails to start twice, safe mode keeps the core running. Please report it with "Report a problem".
+- The Alliance routes are still the ones from 0.9, covering levels 1 to 30. They are computed from open data and marked as provisional.

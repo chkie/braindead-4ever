@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Honest coverage (Welle 9, K5; requirement A32: "it promises nowhere more than it has"): the route
--- data ends at level 30, so the TOC notes, the README and the end of the route say 1 to 30 and that
--- the rest follows with updates. The level comes from the data, not from a constant.
+-- Honest coverage (requirement A32: "it promises nowhere more than it has"): the TOC notes, the README
+-- and the end of the route name the levels each faction's route data reaches, and that the rest follows
+-- with updates. The levels come from the data, not from constants.
 local S = require("spec.helpers.uisession")
 local tocReader = require("spec.helpers.toc")
 
@@ -26,15 +26,23 @@ end
 
 describe("Coverage", function()
 	it("the route knows how far its data reaches", function()
-		local ns = S.login()
-		assert.are.equal(30, ns.Route.TopLevel())
+		-- the level comes from the data of the character's faction
+		for _, who in ipairs({ { "Alliance", 1 }, { "Horde", 2 } }) do
+			local ns = S.login({
+				before = function(W)
+					W.player.faction = { who[1], "" }
+					W.player.race = { "-", "-", who[2] }
+				end,
+			})
+			assert.are.equal(topOfData(who[1]), ns.Route.TopLevel(), who[1])
+		end
 		assert.are.equal(30, topOfData("Alliance"))
-		assert.are.equal(30, topOfData("Horde"))
+		assert.are.equal(60, topOfData("Horde"))
 	end)
 
 	it("the end of the route says where the routes go on, in English and German", function()
 		for locale, text in pairs({
-			enUS = "End of the route reached. Routes from level 30 on follow with updates.",
+			enUS = "End of the route reached. Routes from level 30 onward are coming in future updates.",
 			deDE = "Ende der Route erreicht. Routen ab Stufe 30 folgen mit Updates.",
 		}) do
 			local ns = S.login({ locale = locale })
@@ -56,25 +64,39 @@ describe("Coverage", function()
 		assert.are.equal("End of the route reached", ns.StepFrame.frame.status.text)
 	end)
 
-	it("both TOCs name levels 1 to 30 and promise no 60", function()
+	it("both TOCs name the levels of each faction's data", function()
+		local horde, alliance = topOfData("Horde"), topOfData("Alliance")
 		for _, path in ipairs({
 			"Braindead4Ever/Braindead4Ever.toc",
 			"Braindead4Ever/Braindead4Ever_Camelot.toc",
 		}) do
 			local d = tocReader.parse(path).directives
-			assert.matches("levels 1 to 30", d.Notes, 1, true)
-			assert.matches("Stufe 1 bis 30", d["Notes-deDE"], 1, true)
-			assert.is_nil(d.Notes:find("60"), path)
-			assert.is_nil(d["Notes-deDE"]:find("60"), path)
+			assert.matches("Horde routes for levels 1 to " .. horde .. ",", d.Notes, 1, true)
+			assert.matches("Alliance routes for levels 1 to " .. alliance .. ".", d.Notes, 1, true)
+			assert.matches("für die Horde von Stufe 1 bis " .. horde .. ",", d["Notes-deDE"], 1, true)
+			assert.matches("für die Allianz von Stufe 1 bis " .. alliance .. ".", d["Notes-deDE"], 1, true)
 		end
 	end)
 
-	it("the README names 1 to 30 and says that 30 to 60 follow with updates", function()
+	it("the README names the levels of each faction's data and what follows with updates", function()
+		local horde, alliance = topOfData("Horde"), topOfData("Alliance")
 		local text = read("README.md")
-		assert.is_nil(text:find("from level 1 to 60", 1, true))
-		assert.is_nil(text:find("levels 1 to 60", 1, true))
-		assert.is_nil(text:find("von Stufe 1 bis 60", 1, true))
-		assert.is_nil(text:find("Stufe 1 bis 60", 1, true))
-		assert.matches("levels 1 to 30; levels 30 to 60 follow with updates", text, 1, true)
+		assert.matches(
+			"Horde routes for levels 1 to " .. horde .. ", Alliance routes for levels 1 to " .. alliance .. ".",
+			text,
+			1,
+			true
+		)
+		if alliance < 60 then
+			assert.matches(
+				"Alliance routes from level " .. alliance .. " up will follow in later updates.",
+				text,
+				1,
+				true
+			)
+		end
+		if horde < 60 then
+			assert.matches("Horde routes from level " .. horde .. " up will follow in later updates.", text, 1, true)
+		end
 	end)
 end)

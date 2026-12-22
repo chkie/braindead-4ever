@@ -46,15 +46,14 @@ local UI = {
 		blizzNav = false,
 		mmButton = true,
 		tomtom = true, -- hand the current goal to TomTom when it is installed (UI/TomTom.lua)
-		hardcore = "auto", -- hardcore-safe mode: auto (the realm's rule set) | on | off (UI/Connect.lua)
 		textSize = true, -- follow Blizzard's text size (userFontScale)
-		style = "hints", -- play style: arrow | hints | self (closing the setup picks "hints")
-		hint = 1, -- hint level 0..3
 		tracker = "hide", -- Blizzard's quest tracker: keep | route | hide (owner readings 15 and 16)
 		lock = false, -- "Lock window": the header band no longer drags the step window (owner reading 16)
-		recap = true, -- review card at level 10, 20 and 30 (Welle 8, UI/StatsPage.lua)
 		auto = false, -- optional automation of route quest dialogs, off by default (UI/Auto.lua, A74)
-		share = true, -- share on the hidden channel (owner 2026-11-11, Collector/Exchange.lua X.SetChannel)
+		autoFly = false, -- take the flight of the current step at the flight map, off by default (UI/Auto.lua)
+		autoVendor = false, -- sell junk and repair at the merchant of a merchant step, off by default
+		autoHome = false, -- set the hearthstone at the innkeeper of a hearthstone step, off by default
+		autoBank = false, -- store or take the items of a bank step at the bank, off by default
 	},
 	-- Revision of the defaults in BraindeadForeverDB.ui.rev. UI.DB fills every default into the saved table, so
 	-- a value equal to an old default was never chosen: it takes the new default, any other value is the
@@ -65,6 +64,10 @@ local UI = {
 		-- Welle 5d, M1: 35 % left white text at 3.2:1 and gold at 3.0:1 over the bright sky of Orgrimmar
 		[2] = { bgAlpha = 35 },
 	},
+	-- Options of version 0.9 that version 1 dropped (FU-1220): play style, hint level, hardcore-safe mode,
+	-- review card, sharing on the hidden channel, the first start with the play style question, the usage
+	-- hint (HelpTip). UI.Migrate removes them from the saved table.
+	DROPPED = { "style", "hint", "hardcore", "recap", "share", "setupDone", "hintsSeen" },
 	-- Presets of the "Anzeigeumfang" dropdown: each sets these options (brain chapter 18 pattern D).
 	SCOPES = {
 		minimal = { ahead = 0, pins = false, minipins = false, sound = false },
@@ -106,8 +109,12 @@ function UI.DB()
 	return t
 end
 
--- Lifts a saved option table to UI.REV (see UI.REVISIONS). A saved position is never touched.
+-- Lifts a saved option table to UI.REV (see UI.REVISIONS) and drops the options of UI.DROPPED. A saved
+-- position is never touched.
 function UI.Migrate(t)
+	for _, key in ipairs(UI.DROPPED) do
+		t[key] = nil
+	end
 	local from = tonumber(t.rev) or 0
 	for rev = from + 1, UI.REV do
 		for key, old in pairs(UI.REVISIONS[rev] or {}) do

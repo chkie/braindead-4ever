@@ -20,7 +20,6 @@ U.AUDITED = {
 	"C_Map.ClearUserWaypoint",
 	"C_SuperTrack.SetSuperTrackedUserWaypoint",
 	"PlaySound",
-	"BraindeadForeverSetupFrame:Show",
 	-- Welle 5b: sizing the step window and Blizzard's quest tracker are kept out of fights by the
 	-- owner's decision (ENTWURF-LESUNG points 14 and 15)
 	"Frame:StartSizing",
@@ -29,9 +28,6 @@ U.AUDITED = {
 	"ObjectiveTrackerFrame:SetAlpha",
 	-- Welle 5c: windows move by drag outside Edit Mode, never in a fight (ENTWURF-LESUNG point 16)
 	"Frame:StartMoving",
-	-- Welle 8: the page "Your run" and the review card open only out of a fight
-	"BraindeadForeverStatsFrame:Show",
-	"BraindeadForeverRecapFrame:Show",
 }
 
 local function Color(r, g, b)
@@ -87,12 +83,6 @@ function U.install(M, W, opts)
 	end
 	-- Named frames and fonts of the last session (the client starts a new UI session empty).
 	for _, name in ipairs({
-		"BraindeadForeverSetupFrame",
-		"BraindeadForeverStatsFrame",
-		"BraindeadForeverStatsFrameTab1",
-		"BraindeadForeverStatsFrameTab2",
-		"BraindeadForeverStatsFrameTab3",
-		"BraindeadForeverRecapFrame",
 		"BraindeadForeverQuestItemButton",
 		"BraindeadForeverFontHeader",
 		"BraindeadForeverFontStep",
@@ -449,7 +439,12 @@ function U.install(M, W, opts)
 			group.played = group.played + 1
 		end
 		g.Play = g.Restart
-		g.Stop = function() end
+		g.Stop = function(group)
+			group.stopped = (group.stopped or 0) + 1
+		end
+		g.SetLooping = function(group, kind)
+			group.looping = kind
+		end
 		g.SetScript = function(group, name, fn)
 			group.scripts[name] = fn
 		end
@@ -507,17 +502,6 @@ function U.install(M, W, opts)
 				if on and box then -- SetHideIfUnscrollable calls Update
 					bar:SetShown(rawget(box, "scrollable") == true)
 				end
-			end
-		end
-		if
-			name == "BraindeadForeverSetupFrame"
-			or name == "BraindeadForeverStatsFrame"
-			or name == "BraindeadForeverRecapFrame"
-		then
-			local show = f.Show
-			f.Show = function(self)
-				audit(name .. ":Show")
-				show(self)
 			end
 		end
 		return f
@@ -818,6 +802,20 @@ function U.install(M, W, opts)
 	}
 	_G.Minimap = NewWidget("Frame")
 	_G.Minimap:SetSize(140, 140)
+	-- Blizzard's button column at the chat (Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml, forever): 29 wide,
+	-- as high as ChatFrame1; channel button at the top (27x26), deafen and mute below it only in a voice channel,
+	-- the chat menu button at the bottom (32x32). Rects in screen units: chat 190 high at the lower left.
+	local column = NewWidget("Frame", "ChatFrame1ButtonFrame")
+	column.left, column.top, column.bottom, column.shown = 3, 400, 210, true
+	local function chatButton(name, top, bottom, shown)
+		local b = NewWidget("Button", name, nil, column)
+		b.top, b.bottom, b.shown = top, bottom, shown
+		return b
+	end
+	chatButton("ChatFrameChannelButton", 400, 374, true)
+	chatButton("ChatFrameToggleVoiceDeafenButton", 372, 346, false)
+	chatButton("ChatFrameToggleVoiceMuteButton", 344, 318, false)
+	chatButton("ChatFrameMenuButton", 242, 210, true)
 	W.cursor = { 0, 0 }
 	_G.GetCursorPosition = function()
 		return W.cursor[1], W.cursor[2]

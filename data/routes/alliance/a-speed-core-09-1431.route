@@ -48,14 +48,14 @@
   sethome | src=plan status=unbestätigt
 @a221 lv=27
   accept 221 | src=polestar,att status=unbestätigt
-  goto 1431 -1212.0,-10573.0 r=10 | src=polestar status=unbestätigt roots=1
+  goto 1431 -1198.2,-10580.2 r=10 | src=eglink status=unbestätigt roots=1
 @c221 lv=27
   complete 221 | src=polestar status=unbestätigt
   goto 1431 -917.0,-10904.5 r=10 | src=polestar status=unbestätigt roots=1
 @t221 lv=27
   turnin 221 | src=polestar status=unbestätigt
   xp 28 | src=plan status=unbestätigt
-  goto 1431 -1212.0,-10573.0 r=10 | src=polestar status=unbestätigt roots=1
+  goto 1431 -1198.2,-10580.2 r=10 | src=eglink status=unbestätigt roots=1
 @a58 lv=28
   accept 58 | src=polestar,att status=unbestätigt
   goto 1431 -1152.0,-10559.5 r=10 | src=polestar,att status=unbestätigt roots=2

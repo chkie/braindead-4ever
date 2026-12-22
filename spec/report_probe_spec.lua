@@ -28,7 +28,6 @@ describe("Report", function()
 		assert.matches("Level 5 | Human/WARRIOR | Alliance", text, 1, true)
 		assert.matches("Position: map 1429 | 42.31, 65.12", text, 1, true)
 		assert.matches("collector%s+on", text)
-		assert.matches("exchange%s+on", text)
 		assert.matches("  783 [open] 4/8 1/1+", text, 1, true)
 		assert.matches("  1x [arrow] arrow failed", text, 1, true)
 		assert.matches("Note (player input): Quest hängt bei Wolf", text, 1, true)
@@ -115,8 +114,6 @@ describe("Probe", function()
 		assert.are.equal("OK", result(ns, "enc.deflate").result)
 		assert.matches("^PM1:d:", result(ns, "enc.deflate").detail)
 		assert.are.equal("OK", result(ns, "enc.zlib").result)
-		assert.are.equal("OK", result(ns, "comm.prefix").result)
-		assert.are.equal("with surname separator", result(ns, "comm.nameformat").detail)
 		assert.are.equal("MISSING", result(ns, "atlas.arrow").result)
 	end)
 
@@ -210,7 +207,7 @@ describe("Probe", function()
 			ids[c.id] = c
 		end
 		assert.is_table(ids["mod.collector.C_EncodingUtil.SerializeJSON"])
-		assert.is_table(ids["mod.exchange.C_ChatInfo.SendAddonMessage"])
+		assert.is_nil(ids["mod.exchange.C_ChatInfo.SendAddonMessage"]) -- no exchange since version 1
 		-- names already checked explicitly are not repeated
 		assert.is_nil(ids["mod.collector.C_QuestLog.IsQuestFlaggedCompleted"])
 		assert.is_table(ids["quest.flagged"])
@@ -237,34 +234,15 @@ describe("Probe", function()
 
 	it("runs manual checks only on request and shows the report in the copy window", function()
 		local ns = probe()
-		wow.world.group.party = true
 		ns.Probe.Run()
-		assert.is_nil(result(ns, "comm.burst"))
-		SlashCmdList.BRAINDEADFOREVER("probe check comm.burst")
-		assert.matches("^PARTY: 0,0,0,0,0,0,0,0,0,0,0,0", result(ns, "comm.burst").detail)
+		assert.is_nil(result(ns, "perf.memory"))
+		SlashCmdList.BRAINDEADFOREVER("probe check perf.memory")
+		assert.is_table(result(ns, "perf.memory"))
 		SlashCmdList.BRAINDEADFOREVER("probe report")
 		local text = ns.CopyWindow().box:GetText()
 		assert.matches("^# Braindead 4ever probe addon=dev build=70532 toc=16001 project=18 locale=enUS", text)
-		assert.matches("\ncomm.burst\ttest\tSendAddonMessage burst\t-\tOK\t", text, 1, true)
+		assert.matches("\nperf.memory\ttest\tGetAddOnMemoryUsage\t-\t", text, 1, true)
 		assert.matches("\nfind.lootsource\tfunc\tGetLootSourceInfo\t-\tNOT RUN\twaits for LOOT_OPENED\t", text, 1, true)
-	end)
-
-	it("sends one chat line on the channel from the key press of the slash command", function()
-		local ns = probe()
-		wow.freeChannel()
-		wow.advance(10) -- channel joined
-		wow.pressing = true -- the Enter key that sends the slash command
-		SlashCmdList.BRAINDEADFOREVER("probe check comm.line")
-		wow.pressing = false
-		assert.matches("before: sent 0 back 0 dropped 0, now sent", result(ns, "comm.line").detail, 1, true)
-		local line = wow.world.chat[#wow.world.chat]
-		assert.are.equal("CHANNEL", line.chatType)
-		assert.matches("^BDF a;1;", line.msg)
-		wow.pressing = true
-		SlashCmdList.BRAINDEADFOREVER("probe check comm.line")
-		wow.pressing = false
-		assert.matches("before: sent 1 back 1 dropped 0", result(ns, "comm.line").detail, 1, true)
-		assert.are.same({}, wow.errors)
 	end)
 
 	it("keeps the SavedVariables marker for the cold start test", function()

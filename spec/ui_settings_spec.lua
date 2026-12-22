@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Design v2, view 5 "Einstellungen" and the rules of brain chapter 18 §7.3 (E1 to E7): Blizzard's
--- settings panel with vertical lists, main page with five options and two buttons, sub pages Play
--- style, Display, Arrow and Map, Accessibility and Credits; one-sentence tooltips, positive labels,
+-- settings panel with vertical lists, main page with five options and one button, sub pages Automation,
+-- Display, Arrow and Map, Accessibility and Credits; one-sentence tooltips, positive labels,
 -- greyed-out dependent options, immediate effect. Also view 6 (fonts: Blizzard's Friz Quadrata through
 -- font object copies, no font of our own) and task 5 (size 75 to 200 %, Blizzard's text size).
 local wow = require("spec.helpers.wow")
@@ -51,7 +51,7 @@ local function sentences(text)
 end
 
 describe("Settings", function()
-	it("register one category with six sub pages as vertical lists, Credits as canvas", function()
+	it("register one category with five sub pages as vertical lists, Credits as canvas", function()
 		S.login()
 		local main = byName("Braindead 4ever")
 		assert.is_true(main.registered)
@@ -61,10 +61,7 @@ describe("Settings", function()
 				subs[#subs + 1] = c.name .. (c.canvas and " (canvas)" or "")
 			end
 		end
-		assert.are.same(
-			{ "Play style", "Display", "Arrow and Map", "Accessibility", "Sharing", "Credits (canvas)" },
-			subs
-		)
+		assert.are.same({ "Automation", "Display", "Arrow and Map", "Accessibility", "Credits (canvas)" }, subs)
 	end)
 
 	-- Rule E1 (brain chapter 18 §7.3): at most five options and two buttons on the main page. The fifth
@@ -91,13 +88,13 @@ describe("Settings", function()
 			"checkbox:sound",
 			"checkbox:auto",
 			"header:Setup",
-			"button:Setup",
 			"button:Windows",
+			"button:Introduction",
 		}, kinds)
 	end)
 
 	it("start with the design's defaults", function()
-		local ns = S.login({ setup = false })
+		local ns = S.login()
 		local expect = {
 			scope = "standard",
 			arrow = true,
@@ -112,17 +109,42 @@ describe("Settings", function()
 			blizzNav = false,
 			mmButton = true,
 			textSize = true,
-			style = "hints",
-			hint = 1,
 			tracker = "hide", -- owner reading 16
 			lock = false,
-			hardcore = "auto", -- Welle 9: follows the realm's rule set
 			auto = false, -- optional automation (A74): off until the player turns it on
+			autoFly = false, -- the flight of the route: off until the player turns it on
+			autoVendor = false, -- junk and repair at the merchant step: off until the player turns it on
+			autoHome = false, -- the hearthstone at the innkeeper step: off until the player turns it on
+			autoBank = false, -- the items of the bank step: off until the player turns it on
 		}
 		for key, value in pairs(expect) do
 			assert.are.equal(value, ns.UI.Get(key), key)
 			assert.are.equal(value, wow.world.settings.settings["BRAINDEADFOREVER_" .. key:upper()]:GetValue(), key)
 		end
+	end)
+
+	it("drop the options of version 0.9 that version 1 left out, and keep the player's other choices", function()
+		local ns = S.login({
+			saved = {
+				ui = {
+					style = "self",
+					hint = 0,
+					hardcore = "on",
+					recap = false,
+					share = false,
+					setupDone = true,
+					hintsSeen = { rightclick = true },
+					scale = 150,
+				},
+			},
+		})
+		local db = ns.UI.DB()
+		for _, key in ipairs({ "style", "hint", "hardcore", "recap", "share", "setupDone", "hintsSeen" }) do
+			assert.is_nil(db[key], key)
+			assert.is_nil(wow.world.settings.settings["BRAINDEADFOREVER_" .. key:upper()], key)
+		end
+		assert.are.equal(150, ns.UI.Get("scale"))
+		assert.are.same({}, wow.errors)
 	end)
 
 	for _, locale in ipairs({ "enUS", "deDE" }) do
@@ -140,19 +162,6 @@ describe("Settings", function()
 		end)
 	end
 
-	it("sharing on the hidden channel: on by default, off leaves the channel at once (owner 2026-11-11)", function()
-		local ns = S.login()
-		assert.is_true(ns.UI.Get("share"))
-		wow.advance(10)
-		assert.are.equal("on", ns.Exchange.channel.state)
-		wow.world.settings.settings.BRAINDEADFOREVER_SHARE:SetValue(false)
-		assert.are.equal("off", ns.Exchange.channel.state)
-		assert.is_nil(wow.world.channels.BraindeadShare)
-		wow.world.settings.settings.BRAINDEADFOREVER_SHARE:SetValue(true)
-		wow.advance(2)
-		assert.are.equal("on", ns.Exchange.channel.state)
-	end)
-
 	it("apply at once: size, background, steps ahead, combat dim", function()
 		local ns = S.login()
 		local W, F = ns.StepFrame.frame, ns.Arrow.frame
@@ -169,7 +178,7 @@ describe("Settings", function()
 		S.login()
 		local slider = init(byName("Braindead 4ever"), "BRAINDEADFOREVER_SCALE")
 		assert.are.same({ 75, 200, 5 }, { slider.options.min, slider.options.max, slider.options.step })
-		assert.are.equal("150 %", slider.options.formatter(150))
+		assert.are.equal("150%", slider.options.formatter(150))
 		local alpha = init(byName("Display"), "BRAINDEADFOREVER_BGALPHA")
 		assert.are.same({ 0, 80, 5 }, { alpha.options.min, alpha.options.max, alpha.options.step })
 		local arrival = init(byName("Arrow and Map"), "BRAINDEADFOREVER_ARRIVAL")
@@ -195,35 +204,6 @@ describe("Settings", function()
 		})
 	end)
 
-	it("play style sets route and hint level; the slider is greyed out at 3 for “follow the arrow”", function()
-		local ns = S.login({ style = "hints" })
-		local page = byName("Play style")
-		local style = init(page, "BRAINDEADFOREVER_STYLE")
-		local hint = init(page, "BRAINDEADFOREVER_HINT")
-		assert.are.equal(style, hint.parentInit)
-		local values = {}
-		for i, o in ipairs(style.options()) do
-			values[i] = o.value .. "=" .. o.label
-		end
-		assert.are.same({ "arrow=Just follow the arrow", "hints=With hints", "self=Discover on my own" }, values)
-		_G.Settings.SetValue("BRAINDEADFOREVER_STYLE", "self")
-		assert.are.equal(0, ns.UI.Get("hint"))
-		assert.are.equal("explorer", ns.Route.Mode())
-		assert.is_true(hint.modifyPredicate())
-		_G.Settings.SetValue("BRAINDEADFOREVER_HINT", 2)
-		assert.are.equal(2, ns.Connect.HintLevel())
-		_G.Settings.SetValue("BRAINDEADFOREVER_STYLE", "arrow")
-		assert.are.equal(3, ns.UI.Get("hint"))
-		assert.are.equal("speed", ns.Route.Mode())
-		assert.is_false(hint.modifyPredicate())
-		assert.are.equal("3 • Point", hint.options.formatter(3))
-		-- no section header without options: Blizzard shows a header's text only on hover, so it
-		-- stood empty on the page (screenshot round 3)
-		for _, i in ipairs(page.inits) do
-			assert.are_not.equal("header", i.kind)
-		end
-	end)
-
 	it("indents and greys out the minimap pins under the map pins (E7)", function()
 		local ns = S.login()
 		local page = byName("Arrow and Map")
@@ -234,12 +214,10 @@ describe("Settings", function()
 		assert.is_false(mini.modifyPredicate())
 	end)
 
-	it("buttons: setup again, Edit Mode hint, reset position", function()
+	it("buttons: Edit Mode hint, reset position", function()
 		local ns = S.login()
 		local main = byName("Braindead 4ever")
 		main.inits[8].click()
-		assert.is_true(rawget(_G.BraindeadForeverSetupFrame, "shown"))
-		main.inits[9].click()
 		assert.matches("Edit Mode", wow.world.uiErrors[1], 1, true)
 		ns.UI.DB().pos = { window = { "CENTER", "CENTER", 0, 0 } }
 		ns.UI.Place("window")
@@ -261,7 +239,7 @@ describe("Settings", function()
 		end
 		local all = table.concat(texts, "\n")
 		assert.matches("GNU General Public License 3.0, without warranty", all, 1, true)
-		assert.matches("Credits and licences: the file NOTICE in the addon folder.", all, 1, true)
+		assert.matches("Credits and licenses: see the NOTICE file in the addon folder.", all, 1, true)
 		assert.is_nil(all:find("Polestar", 1, true))
 		assert.matches("Not affiliated with Blizzard Entertainment", all, 1, true)
 	end)

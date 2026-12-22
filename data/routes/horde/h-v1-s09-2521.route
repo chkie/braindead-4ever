@@ -1,0 +1,1819 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-s09-2521
+#kind    start
+#faction Horde
+#mode    speed
+#levels  1-9
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1
+  goto 2521 42.82%,23.41%
+  accept 92460
+  target 251362
+@s2
+  goto 2521 42.07%,23.49%
+  turnin 92460
+  target 251361
+  accept 92461
+@s3
+  goto 2521 43.44%,24.8%
+  accept 92462
+  target 251368
+@s4 hidden until=s8 loop << class=!SHAMAN
+  goto 2521 44.23%,26% r=40 via
+  goto 2521 45.24%,25.9% r=40 via
+  goto 2521 46.06%,25.33% r=40 via
+  goto 2521 46.77%,27.83% r=40 via
+  goto 2521 45.27%,28.36% r=40 via
+  goto 2521 43.84%,28.39% r=40 via
+  goto 2521 42.88%,27.52% r=40 via
+@s5 hidden until=s9 loop << class=SHAMAN
+  goto 2521 44.23%,26% r=40 via
+  goto 2521 45.24%,25.9% r=40 via
+  goto 2521 46.06%,25.33% r=40 via
+  goto 2521 46.77%,27.83% r=40 via
+  goto 2521 45.27%,28.36% r=40 via
+  goto 2521 43.84%,28.39% r=40 via
+  goto 2521 42.88%,27.52% r=40 via
+@s6 opt until=next
+  complete 92461.1
+  kill 250873
+@s7
+  complete 92462.1
+  kill 251169
+@s8
+  complete 92461.1
+  kill 250873
+@s9 << class=SHAMAN
+  xp 2+480
+@s10
+  goto 2521 43.44%,24.78%
+  turnin 92462
+  accept 92463
+  target 251368
+@s11 << class=WARRIOR
+  unless money <10
+  unless level <1
+  unless spell 5242
+  goto 2521 43.66%,24.13%
+  learn 6673
+  dialog option=136813
+  target 251964
+@s12
+  goto 2521 43.53%,24.34% r=20 via
+  goto 2521 43.83%,24.13% r=10 via
+  goto 2521 43.78%,24.38% r=5 via
+  goto 2521 43.66%,24.25% r=5 via
+  goto 2521 43.75%,24.09% r=5 via
+  goto 2521 43.84%,24.3% r=5 via
+  goto 2521 43.66%,24.23% r=5 via
+  goto 2521 43.83%,24.18% r=5 via
+  goto 2521 43.83%,24.32% r=8 via
+  goto 2521 43.8%,24.05%
+  accept 94414
+  target 257554
+@s13
+  goto 2521 43.8%,24.05%
+  complete 94414.1
+  dialog option=137720
+  target 257554
+@s14
+  goto 2521 43.8%,24.05%
+  turnin 94414
+  target 257554
+@s15
+  goto 2521 43.65%,24.05%
+  accept 92474
+  target 263113
+@s16 opt until=next
+  turnin 92461 reward=1
+  target 251361
+@s17 until=s16
+  when quest log 92474
+  goto 2521 42.06%,23.48%
+  complete 92474.1
+@s18 after=s16
+  goto 2521 42.06%,23.48%
+  turnin 92461 reward=1
+  target 251361
+  accept 92464
+  accept 92483 << class=ROGUE
+  accept 92482 << class=HUNTER
+  accept 92484 << class=SHAMAN
+  accept 92532 << class=WARRIOR
+  accept 92485 << class=DRUID
+@s19
+  when quest complete 92474
+  goto 2521 42.06%,23.48%
+  target 251361
+  turnin 92474
+@s20 << class=DRUID
+  goto 2521 41.65%,23.34%
+  turnin 92485
+  target 251373
+@s21 << class=DRUID
+  unless money <10
+  unless level <1
+  goto 2521 41.65%,23.34%
+  learn 1126
+  dialog option=136805
+  target 251373
+@s22 << class=SHAMAN
+  goto 2521 42.79%,23.57%
+  target 251374
+  turnin 92484
+  accept 92466
+@s23 << class=SHAMAN
+  unless money <10
+  unless level <1
+  goto 2521 42.79%,23.57%
+  learn 8017
+  target 251374
+  dialog option=136811
+@s24 << class=HUNTER
+  goto 2521 42.47%,23.73%
+  turnin 92482
+  target 251376
+@s25
+  goto 2521 42.6%,24.39%
+  accept 92598
+  target 251487
+@s26 << class=!ROGUE,WARRIOR
+  when item 159 <20 << class=SHAMAN
+  when area 16635
+  unless quest log 93552
+  when quest open 93552
+  goto 2521 42.75%,24.5%
+  vendor 251537
+  collect 159 20 << class=DRUID
+  target 251537
+@s27
+  goto 2521 43.37%,23.99%
+  accept 93552
+  target 251363
+@s28 until=next
+  goto 2521 43.53%,23.83% r=7 via
+  complete 93552.1
+@s29 << class=ROGUE,WARRIOR
+  when gear 16 dps <2.17 << class=!ROGUE
+  when gear 16 dps <1.15 << class=ROGUE
+  when area 16635
+  when quest log 92464
+  goto 2521 43.41%,23.51%
+  collect 1194 1 << class=!ROGUE
+  collect 2131 1 << class=ROGUE
+  vendor 251364
+  target 251364
+@s30 opt until=next << class=SHAMAN
+  complete 93552.1
+@s31 << class=SHAMAN
+  goto 2521 47.29%,21.9%
+  turnin 92464
+  accept 92465
+  target 249363
+@s32 opt until=next << class=SHAMAN
+  complete 92465.1
+  kill 251160
+  complete 92465.2
+  kill 251143
+@s33 << class=SHAMAN
+  goto 2521 48.4%,20.4%
+  complete 92598.1
+@s34 opt until=next << class=SHAMAN
+  complete 93552.1
+@s35 loop << class=SHAMAN
+  goto 2521 46.85%,17.68% r=30 via
+  goto 2521 47.22%,19% r=30 via
+  goto 2521 48.3%,19.06% r=50 via
+  goto 2521 47.55%,21.06% r=35 via
+  goto 2521 46.74%,20.49% r=35 via
+  goto 2521 48.97%,20.86% r=40 via
+  goto 2521 47.41%,21.14% r=30 via
+  goto 2521 45.82%,19.09% r=40 via
+  goto 2521 47.19%,23.55% r=30 via
+  goto 2521 46.6%,24.62% r=30 via
+  complete 92465.1
+  kill 251160
+  complete 92465.2
+  kill 251143
+  complete 92466.1
+@s36 << class=SHAMAN
+  goto 2521 47.29%,21.9%
+  turnin 92465
+  accept 92469
+  target 249363
+@s37 until=next << class=SHAMAN
+  when area 16622
+  unless cooldown item 6948 >0
+  hs
+@s38 << class=SHAMAN
+  goto 2521 42.79%,23.57%
+  turnin 92466
+  accept 92467
+  target 251374
+@s39 until=next
+  goto 2521 43.82%,25.41% r=20 via
+  goto 2521 44.23%,24.96% r=20 via
+  goto 2521 44.28%,27.32% r=25 via
+  goto 2521 45.33%,29.15% r=30 via
+  goto 2521 46.77%,27.96% r=30 via
+  goto 2521 48.14%,29.31% r=30 via
+  complete 93552.1
+@s40
+  goto 2521 48.41%,28.37%
+  complete 92463.1
+  kill 251404
+@s41 << class=SHAMAN
+  goto 2521 47.24%,25.24% r=25 via
+  goto 2521 48.8%,25.87% r=30 via
+  goto 2521 49.68%,23.81%
+  turnin 92467
+  accept 92468
+  target 251166
+  use 6635
+@s42 << class=SHAMAN
+  when quest complete 93552
+  goto 2521 49.32%,23.18% r=15 via
+  goto 2521 48.88%,21.52%
+  area 16635
+@s43 << class=SHAMAN
+  when quest complete 93552
+  when area 16635
+  goto 2521 41.06%,22.32%
+  deathskip
+  target 6491
+@s44 loop << class=SHAMAN
+  goto 2521 48.29%,25.69% r=20 via
+  goto 2521 47.17%,23.55% r=20 via
+  goto 2521 46.95%,20.93% r=20 via
+  goto 2521 44.19%,22.29% r=20 via
+  goto 2521 42.83%,22.27% r=20 via
+  goto 2521 43.47%,23.84% r=20 via
+  goto 2521 43.81%,25.42% r=20 via
+  complete 93552.1
+@s45 opt until=next << class=!SHAMAN
+  goto 2521 47.41%,26.43% r=30 via
+  goto 2521 46.62%,24.61% r=30 via
+  goto 2521 48.3%,25.67% r=30 via
+  goto 2521 47.19%,23.57% r=30 via
+  complete 93552.1
+@s46 << class=!SHAMAN
+  goto 2521 47.29%,21.9%
+  turnin 92464
+  accept 92465
+  target 249363
+@s47 opt until=s49 << class=!SHAMAN
+  complete 93552.1
+@s48 opt until=s49 << class=!SHAMAN
+  complete 92465.1
+  kill 251160
+  complete 92465.2
+  kill 251143
+@s49 << class=!SHAMAN
+  goto 2521 48.4%,20.4%
+  complete 92598.1
+@s50 hidden until=s54 loop << class=!SHAMAN
+  goto 2521 46.85%,17.68% r=30 via
+  goto 2521 47.22%,19% r=30 via
+  goto 2521 48.3%,19.06% r=50 via
+  goto 2521 47.55%,21.06% r=35 via
+  goto 2521 46.74%,20.49% r=35 via
+  goto 2521 48.97%,20.86% r=40 via
+  goto 2521 47.41%,21.14% r=30 via
+  goto 2521 45.82%,19.09% r=40 via
+  goto 2521 47.19%,23.55% r=30 via
+  goto 2521 46.6%,24.62% r=30 via
+@s51 opt until=next << class=!SHAMAN
+  complete 93552.1
+@s52 << class=!SHAMAN
+  complete 92465.1
+  kill 251160
+  complete 92465.2
+  kill 251143
+@s53 << class=!SHAMAN
+  complete 93552.1
+@s54 << class=!SHAMAN
+  xp 3+300
+@s55 << class=!SHAMAN
+  goto 2521 47.29%,21.9%
+  turnin 92465
+  accept 92469
+  target 249363
+@s56 until=next << class=!SHAMAN
+  unless cooldown item 6948 >0
+  hs
+@s57 until=next opt << class=!SHAMAN
+  goto 2521 43.89%,22.27% r=40 via
+  turnin 93552
+  target 251363
+@s58 until=s57 hidden << class=!SHAMAN
+  goto 2521 43.37%,23.98% r=60
+@s59 << class=SHAMAN
+  goto 2521 43.37%,23.98%
+  turnin 93552
+  target 251363
+@s60 after=s57 << class=!SHAMAN
+  goto 2521 43.37%,23.98%
+  turnin 93552
+  target 251363
+@s61 << class=ROGUE
+  goto 2521 43.74%,24.34%
+  turnin 92483
+  target 251389
+@s62 << class=WARRIOR
+  unless money <200
+  unless spell 6546
+  unless spell 6178
+  unless level <4
+  when quest log 92469
+  goto 2521 43.66%,24.14%
+  learn 100
+  learn 772
+  dialog option=136813
+  target 251964
+@s63 << class=WARRIOR
+  unless level <4
+  goto 2521 43.66%,24.14%
+  turnin 92532
+  target 251964
+@s64
+  goto 2521 43.44%,24.8%
+  turnin 92463 reward=3
+  target 251368
+@s65 until=s71
+  when item 247840 >=1
+  learn 2575
+  use 247840
+@s66 until=s71
+  when item 247841 >=1
+  learn 2366
+  use 247841
+@s67 until=s71
+  when item 247846 >=1
+  learn 8613
+  use 247846
+@s68 << class=WARRIOR
+  unless money <200
+  unless spell 6546
+  unless spell 6178
+  unless level <4
+  when quest log 92469
+  goto 2521 43.66%,24.14%
+  learn 100
+  learn 772
+  dialog option=136813
+  target 251964
+@s69 << class=WARRIOR
+  goto 2521 43.66%,24.14%
+  turnin 92532
+  target 251964
+@s70 << class=HUNTER
+  unless money <200
+  unless level <4
+  goto 2521 42.47%,23.73%
+  learn 13163
+  learn 1978
+  dialog option=136808
+  target 251376
+@s71
+  goto 2521 42.07%,23.49%
+  turnin 92469 reward=1
+  target 251361
+@s72 loop
+  goto 2521 1795.3,4142.8 r=40 via
+  goto 2521 1712.9,4141.2 r=40 via
+  goto 2521 1744.2,3977.3 r=40 via
+  goto 2521 1840.3,3911.6 r=40 via
+  xp 4
+  kill 250873
+  kill 251169
+@s73
+  unless level <4
+  goto 2521 42.07%,23.49%
+  accept 92471
+  target 251361
+@s74
+  when quest complete 92474
+  goto 2521 42.06%,23.48%
+  target 251361
+  turnin 92474
+@s75 << class=DRUID
+  unless money <200
+  unless level <4
+  goto 2521 41.65%,23.34%
+  learn 8921
+  learn 774
+  dialog option=136805
+  target 251373
+@s76
+  goto 2521 42.76%,23.65%
+  turnin 92471
+  accept 92470
+  target 251366
+@s77 << class=SHAMAN
+  goto 2521 42.79%,23.56%
+  turnin 92468
+  target 251374
+@s78 << class=SHAMAN
+  unless money <100
+  unless level <4
+  goto 2521 42.79%,23.57%
+  learn 8042
+  target 251374
+  dialog option=136811
+@s79
+  goto 2521 42.61%,24.39%
+  turnin 92598
+  target 251487
+@s80 opt until=s84
+  accept 92473
+  target 257551
+@s81 until=s80
+  when spell 2366
+  goto 2521 42.76%,24.5%
+  collect 277113 1
+  target 251537
+@s82 until=s80
+  when spell 2575
+  goto 2521 42.76%,24.5%
+  collect 2901 1
+  collect 277115 1
+  target 251537
+@s83 until=s80
+  when spell 8613
+  goto 2521 42.76%,24.5%
+  collect 7005 1
+  collect 277114 1
+  target 251537
+@s84 until=s80
+  goto 2521 42.76%,24.5%
+  vendor 251537
+  collect 2512 1200 << class=HUNTER
+  collect 159 20 << class=DRUID
+@s85 after=s80
+  goto 2521 42.41%,25.15%
+  accept 92473
+  target 257551
+@s86 opt until=s90
+  hint vs09-s86
+@s87 opt until=s90
+  when spell 2366
+  unless aura 2383
+  cast 2383
+@s88 opt until=s90
+  when spell 2656
+  unless aura 2580
+  cast 2580
+@s89 opt until=s90
+  when spell 8613
+  hint vs09-s89
+@s90 loop
+  goto 2521 41.05%,25.7% r=30 via
+  goto 2521 40.4%,26.9% r=30 via
+  goto 2521 39.7%,27.03% r=30 via
+  goto 2521 37.25%,29.72% r=40 via
+  goto 2521 38.17%,27.84% r=30 via
+  goto 2521 37.67%,26.31% r=30 via
+  goto 2521 38.44%,27.35% r=30 via
+  complete 92473.1
+  kill 250926
+@s91 opt until=next
+  complete 92470.1
+  kill 250937
+@s92
+  goto 2521 37.52%,25.6% r=30 via
+  goto 2521 37.36%,24.63% r=30 via
+  goto 2521 35.88%,23.31% r=10 via
+  goto 2521 35.65%,26.06%
+  complete 92470.2
+  kill 251115
+@s93 loop
+  goto 2521 36.2%,25% r=30 via
+  goto 2521 36.39%,23.79% r=30 via
+  goto 2521 37.33%,24.26% r=30 via
+  goto 2521 36.9%,24.54% r=30 via
+  goto 2521 37.34%,25.13% r=30 via
+  goto 2521 38.12%,27.71% r=30 via
+  goto 2521 37.7%,29.46% r=30 via
+  goto 2521 40.79%,26.64% r=30 via
+  complete 92470.1
+  kill 250937
+@s94 loop
+  when quest complete 92470
+  when area 16673
+  goto 2521 36.47%,23.67% r=30 via
+  goto 2521 35.88%,23.79% r=30 via
+  goto 2521 35.71%,25.7% r=30 via
+  area 16635
+  target 6491
+@s95 opt until=next
+  when area 16635
+  when quest complete 92470
+  turnin 92470 reward=1 << class=WARRIOR
+  turnin 92470 reward=2 << class=DRUID,SHAMAN
+  turnin 92470 reward=4 << class=ROGUE
+  turnin 92470 reward=1 << class=HUNTER
+@s96 until=s95
+  when area 16635
+  when quest complete 92470
+  goto 2521 41.06%,22.31%
+  deathskip
+  dialog option=96031
+  dialog option=98031
+  target 6491
+@s97 after=s95
+  goto 2521 42.76%,23.65%
+  turnin 92470 reward=1 << class=WARRIOR
+  turnin 92470 reward=2 << class=DRUID,SHAMAN
+  turnin 92470 reward=4 << class=ROGUE
+  turnin 92470 reward=1 << class=HUNTER
+  accept 92472
+  accept 96638
+  target 251366
+@s98 opt until=next
+  turnin 92473 reward=1
+  target 257551
+@s99 until=s98
+  goto 2521 42.76%,24.52%
+  vendor 251537
+@s100 after=s98
+  goto 2521 42.41%,25.15%
+  turnin 92473 reward=1
+  target 257551
+@s101 opt until=next
+  accept 92544
+  target 252095
+  use 258882 << class=WARRIOR
+  use 257282 << class=DRUID,SHAMAN
+  use 257276 << class=ROGUE
+  use 258882 << class=HUNTER
+@s102 until=s101
+  goto 2521 38.31%,30.17% r=100
+@s103 after=s101
+  goto 2521 38.31%,30.17%
+  accept 92544
+  target 252095
+@s104 opt until=next
+  complete 92544.1
+  kill 251145
+  complete 92544.2
+  kill 251448
+@s105 opt until=next
+  goto 2521 37.04%,32.93% r=20 via
+  complete 92544.3
+  kill 256935
+@s106 until=s105
+  goto 2521 36.03%,33.55% r=50
+@s107 after=s105
+  goto 2521 36.03%,33.55%
+  complete 92544.3
+  kill 256935
+@s108
+  when quest log 92544
+  unless cooldown spell 1259686 >0
+  goto 2521 35.91%,33.6%
+  cast 1259686
+@s109 hidden until=s111 loop
+  goto 2521 35.33%,34.19% r=30 via
+  goto 2521 36.34%,31.56% r=40 via
+  goto 2521 37.3%,32.89% r=40 via
+  goto 2521 37.16%,34.72% r=40 via
+  goto 2521 38.08%,35.01% r=40 via
+@s110 loop
+  goto 2521 35.33%,34.19% r=30 via
+  goto 2521 36.34%,31.56% r=40 via
+  goto 2521 37.3%,32.89% r=40 via
+  goto 2521 37.16%,34.72% r=40 via
+  goto 2521 38.08%,35.01% r=40 via
+  cast 1259705
+  complete 92544.1
+  kill 251145
+  complete 92544.2
+  kill 251448
+@s111
+  xp 5+1740
+@s112
+  goto 2521 38.32%,30.18%
+  turnin 92544
+  target 252095
+@s113 until=s299 hidden
+  pin 2521 50.27%,76.45%
+  pin 2521 57.91%,75.86%
+  pin 2521 42.13%,39.24%
+  pin 2521 64%,75.79%
+  pin 2521 52.67%,41.92%
+  pin 2521 68.63%,65.95%
+  pin 2521 48.14%,56.56%
+  pin 2521 54.92%,44.76%
+  pin 2521 39.6%,45.11%
+  pin 2521 58.55%,52.75%
+  pin 2521 47.74%,69.57%
+  pin 2521 50.22%,76.77%
+  pin 2521 53.51%,71.46%
+  pin 2521 54.46%,60.13%
+  pin 2521 64.52%,46.4%
+  pin 2521 46.52%,71.19%
+  pin 2521 59.59%,43.9%
+  pin 2521 62.15%,70.42%
+  pin 2521 52.5%,79%
+  pin 2521 54.36%,72.97%
+  pin 2521 62.52%,73.74%
+  pin 2521 42.85%,41.26%
+  pin 2521 58.8%,74.36%
+  pin 2521 64.84%,67.52%
+  pin 2521 52.41%,70.33%
+  pin 2521 43.74%,59.77%
+  pin 2521 54.22%,64.13%
+  pin 2521 64.44%,79.62%
+  pin 2521 58.77%,50.45%
+  pin 2521 57.28%,70.5%
+  pin 2521 68.16%,74.89%
+  pin 2521 60.94%,73.58%
+  pin 2521 48.36%,80.52%
+  pin 2521 58.4%,47.31%
+  pin 2521 58.78%,50.39%
+  pin 2521 41.45%,54.37%
+  pin 2521 37.25%,46.84%
+  pin 2521 40.43%,46.88%
+  pin 2521 46.58%,38.35%
+  pin 2521 43.16%,65.06%
+  pin 2521 60.44%,66.16%
+  pin 2521 61.06%,73.57%
+  pin 2521 58.04%,44.13%
+  use 255663
+@s114 opt until=next
+  hint vs09-s114
+@s115 until=s120 hidden << class=ROGUE,WARRIOR
+  when quest log 92472
+  turnin 92472
+  target 251523
+@s116 until=s119 hidden << class=!ROGUE,WARRIOR
+  when quest log 92472
+  turnin 92472
+  target 251523
+@s117 until=s115 << class=ROGUE,WARRIOR
+  collect 5469 8
+  collect 6889 3
+  kill 251661
+@s118 until=s116 << class=!ROGUE,WARRIOR
+  collect 5469 8
+  collect 6889 3
+  kill 251661
+@s119 until=s116 << class=!ROGUE,WARRIOR
+  goto 2521 44.72%,45.47%
+  vendor 254358
+@s120 until=s115 << class=ROGUE,WARRIOR
+  goto 2521 44.67%,45.19% r=10 via
+  goto 2521 44.78%,45.05%
+  vendor 254360
+  target 254360
+@s121 after=s115 << class=ROGUE,WARRIOR
+  when quest log 92472
+  goto 2521 45.67%,45.51%
+  turnin 92472
+  target 251523
+@s122 after=s116 << class=!ROGUE,WARRIOR
+  when quest log 92472
+  goto 2521 45.67%,45.51%
+  turnin 92472
+  target 251523
+@s123
+  goto 2521 45.67%,45.51%
+  accept 92514
+  target 251523
+@s124
+  goto 2521 43.52%,44.78%
+  complete 92514.1
+  accept 92595
+  target 251902
+@s125
+  goto 2521 43.52%,44.78%
+  complete 92595.1
+  target 251902
+  dialog option=135864
+  dialog option=135863
+  dialog option=135862
+  dialog option=135861
+  dialog option=135860
+  dialog option=135859
+  dialog option=135858
+@s126
+  goto 2521 43.52%,44.78%
+  turnin 92595
+  accept 94411
+  target 251902
+@s127 << class=SHAMAN
+  unless money <100
+  unless level <6
+  goto 2521 43.45%,44.87%
+  train
+  target 254082
+  dialog option=136811
+@s128
+  goto 2521 43.02%,43.24%
+  complete 92514.2
+  target 254089
+@s129
+  when area 16624
+  goto 2521 43.02%,43.24%
+  sethome 16624
+  target 254089
+@s130 << class=ROGUE
+  unless money <200
+  unless spell 1777
+  unless level <6
+  goto 2521 43.16%,43.26%
+  learn 1757
+  learn 1776
+  dialog option=136810
+  target 254087
+@s131 << class=ROGUE
+  unless money <100
+  unless level <6
+  goto 2521 43.16%,43.26%
+  learn 1757
+  dialog option=136810
+  target 254087
+@s132 << class=WARRIOR
+  unless money <100
+  unless level <6
+  goto 2521 44.95%,45.1%
+  learn 3127
+  dialog option=136813
+  target 254088
+@s133 << class=DRUID
+  unless money <200
+  unless level <6
+  goto 2521 45.07%,45.27% r=25 via
+  goto 2521 45.15%,44.22%
+  learn 467
+  learn 5177
+  dialog option=136805
+  target 254081
+@s134 << class=HUNTER
+  unless money <200
+  unless level <6
+  goto 2521 45.07%,45.27% r=25 via
+  goto 2521 45.26%,44.24%
+  learn 3044
+  learn 1130
+  dialog option=136808
+  target 254084
+@s135
+  goto 2521 1750.1,3279.3 r=30 via
+  goto 2521 45.67%,45.5%
+  turnin 92514
+  accept 92517
+  target 251523
+@s136 << class=WARRIOR
+  unless money <100
+  unless level <6
+  goto 2521 44.95%,45.1%
+  learn 3127
+  dialog option=136813
+  target 254088
+@s137 << class=HUNTER
+  unless money <200
+  unless level <6
+  goto 2521 45.26%,44.24%
+  learn 3044
+  learn 1130
+  dialog option=136808
+  target 254084
+@s138 << class=DRUID
+  unless money <200
+  unless level <6
+  goto 2521 45.15%,44.22%
+  learn 467
+  learn 5177
+  dialog option=136805
+  target 254081
+@s139 << class=DRUID
+  unless money <125
+  unless quest log 93319,92516
+  when quest open 93319
+  when quest open 92516
+  when area 16624
+  goto 2521 44.72%,45.47%
+  collect 1179 5
+@s140
+  goto 2521 44.47%,44.98%
+  accept 93319
+  accept 92516
+  target 251906
+@s141
+  goto 2521 44.68%,44.53%
+  accept 92515
+  target 251993
+@s142
+  goto 2521 44.88%,44.19%
+  accept 93951
+  target 251991
+@s143 << class=SHAMAN
+  unless money <504
+  when quest log 92517
+  unless quest complete 92517
+  when area 16624
+  when gear 16 quality <7
+  when gear 16 dps <4.2
+  goto 2521 44.79%,44.17%
+  collect 2495 1
+  target 257421
+@s144 << class=HUNTER
+  unless money <285
+  when gear 18 dps <2.38
+  when quest log 92517
+  unless quest complete 92517
+  when area 16624
+  goto 2521 44.79%,44.17%
+  collect 2506 1
+  target 257421
+@s145 << class=WARRIOR
+  unless money <701
+  when gear 16 dps <5.00
+  when quest log 92517
+  unless quest complete 92517
+  when area 16624
+  goto 2521 44.8%,44.18%
+  collect 2493 1
+  target 257421
+@s146 << class=ROGUE
+  unless money <536
+  when gear 16 dps <3.81
+  when quest log 92517
+  unless quest complete 92517
+  when area 16624
+  goto 2521 44.8%,44.18%
+  collect 2488 1
+  target 257421
+@s147
+  goto 2521 43.85%,43.84%
+  accept 92553
+  use 6889 for=92553
+  use 5469 for=92553
+  target 251905
+@s148
+  when quest complete 92553
+  when quest log 92517
+  unless quest complete 92517
+  when area 16624
+  goto 2521 43.85%,43.85%
+  turnin 92553
+  target 251905
+@s149
+  unless money <100
+  when quest done 92553
+  when quest log 92517
+  unless quest complete 92517
+  when item 6889 >=1
+  when area 16624
+  goto 2521 43.85%,43.85%
+  learn 2550
+  dialog option=137551
+  target 251905
+@s150
+  when quest done 92553
+  when quest log 92517
+  unless quest complete 92517
+  when spell 2550
+  when item 6889 >=1
+  when area 16624
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s151
+  when quest log 92553
+  unless quest complete 92553
+  when quest log 92517
+  unless quest complete 92517
+  when spell 2550
+  when item 6888 <1
+  when item 6889 >=1
+  when area 16624
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s152
+  when quest log 92553
+  unless quest complete 92553
+  when quest log 92517
+  unless quest complete 92517
+  when item 6889 >3
+  when spell 2550
+  when area 16624
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s153 << class=ROGUE
+  unless money <200
+  unless spell 1777
+  unless level <6
+  goto 2521 43.16%,43.26%
+  learn 1757
+  learn 1776
+  dialog option=136810
+  target 254087
+@s154 << class=ROGUE
+  unless money <100
+  unless level <6
+  goto 2521 43.16%,43.26%
+  learn 1757
+  dialog option=136810
+  target 254087
+@s155 opt until=s160
+  complete 92515.1
+  kill 251245
+@s156 opt until=s160
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s157 loop
+  goto 2521 46.13%,39.79% r=25 via
+  goto 2521 46.9%,38.84% r=25 via
+  goto 2521 46.37%,37.85% r=25 via
+  goto 2521 45.76%,39.31% r=25 via
+  complete 94411.1
+  kill 257521
+@s158
+  when quest log 92517
+  unless quest complete 92517
+  unless cooldown spell 1259686 >0
+  goto 2521 46.6%,38.12%
+  cast 1259686
+@s159 opt until=s162
+  complete 92517.1
+  complete 93319.1
+  kill 251918
+@s160 opt until=next
+  complete 92517.2
+  kill 255534
+@s161 until=s160
+  goto 2521 48.81%,36.43% r=10 via
+  goto 2521 49.35%,35.79% r=15 via
+  goto 2521 49.54%,34.33% r=70
+@s162 after=s160
+  goto 2521 49.8%,36.03% r=20 via
+  goto 2521 49.97%,35.19% r=20 via
+  goto 2521 49.59%,34.3% r=20 via
+  goto 2521 50.4%,33.49% r=30 via
+  goto 2521 50.68%,34.21%
+  cast 1259705
+  complete 92517.2
+  kill 255534
+@s163 until=next
+  complete 92517.1
+  complete 93319.1
+  kill 251918
+@s164
+  when quest log 92517,93319
+  unless quest complete 92517
+  unless quest complete 93319
+  goto 2521 1474.2,3678.2 r=20 via
+  goto 2521 1453.4,3647.8 r=20 via
+  goto 2521 1467.5,3619.8 r=20 via
+  goto 2521 1496.4,3622.7 r=20 via
+  goto 2521 1577.4,3611
+  area 16623
+@s165 hidden
+  when quest log 93319
+  when area 16674
+@s166
+  when quest complete 92517
+  when quest complete 93319
+  when area 16674
+  area 16623
+  target 6491
+@s167
+  when quest complete 92517
+  when quest complete 93319
+  when area 16623
+  goto 2521 1634.8,3418.6
+  deathskip
+  dialog option=96031
+  dialog option=98031
+  target 6491
+@s168 opt until=s170
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s169 opt until=s170
+  complete 92515.1
+  kill 251245
+@s170 loop
+  goto 2521 1577.4,3611 r=50 via
+  goto 2521 1521.5,3516.3 r=60 via
+  goto 2521 1471.3,3518.7 r=40 via
+  goto 2521 1496.2,3470.4 r=60 via
+  goto 2521 1510.1,3608 r=20 via
+  goto 2521 1451.3,3628.2 r=25 via
+  goto 2521 1460.2,3663.7 r=25 via
+  goto 2521 1466.7,3695.5 r=25 via
+  goto 2521 1411.3,3716.8 r=25 via
+  goto 2521 1413,3683.5 r=25 via
+  goto 2521 1453.4,3647.8 r=20 via
+  goto 2521 1467.5,3619.8 r=20 via
+  goto 2521 1496.4,3622.7 r=20 via
+  complete 92517.1
+  complete 93319.1
+  kill 251918
+@s171 opt until=s173
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s172 opt until=s173
+  complete 92515.1
+  kill 251245
+@s173
+  when quest complete 94411
+  goto 2521 43.86%,43.85%
+  vendor 251905
+  collect 2678 5
+  target 251905
+  dialog option=137550
+@s174
+  goto 2521 43.85%,43.84%
+  learn 2550
+  dialog option=137551
+  target 251905
+@s175
+  when quest complete 92553
+  when quest complete 94411
+  when area 16624
+  goto 2521 43.85%,43.85%
+  turnin 92553
+  target 251905
+@s176
+  when quest done 92553
+  when quest complete 94411
+  when spell 2550
+  when item 6889 >=1
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s177
+  when quest log 92553
+  unless quest complete 92553
+  when quest complete 94411
+  when spell 2550
+  when item 6888 <1
+  when item 6889 >=1
+  when area 16624
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s178
+  when quest log 92553
+  unless quest complete 92553
+  when quest complete 94411
+  when item 6889 >3
+  when spell 2550
+  when area 16624
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s179 << class=SHAMAN
+  unless money <100
+  unless level <6
+  goto 2521 43.45%,44.87%
+  train
+  target 254082
+@s180 << class=ROGUE
+  unless money <200
+  unless spell 1777
+  unless level <6
+  goto 2521 43.16%,43.26%
+  learn 1757
+  learn 1776
+  dialog option=136810
+  target 254087
+@s181 << class=HUNTER
+  unless money <285
+  when quest open 93036
+  unless quest log 93036
+  when gear 18 dps <2.38
+  when area 16624
+  goto 2521 44.79%,44.17%
+  collect 2506 1
+  target 257421
+@s182 << class=WARRIOR
+  unless money <701
+  when gear 16 dps <5.00
+  when quest open 93036
+  unless quest log 93036
+  when area 16624
+  goto 2521 44.8%,44.18%
+  collect 2493 1
+  target 257421
+@s183 << class=ROGUE
+  unless money <536
+  when gear 16 dps <3.81
+  when quest open 93036
+  unless quest log 93036
+  when area 16624
+  goto 2521 44.8%,44.18%
+  collect 2488 1
+  target 257421
+@s184 << class=SHAMAN
+  unless money <504
+  when quest open 93036
+  unless quest log 93036
+  when area 16624
+  when gear 16 quality <7
+  when gear 16 dps <4.2
+  goto 2521 44.79%,44.17%
+  collect 2495 1
+  target 257421
+@s185 opt << class=!DRUID,HUNTER
+  when quest complete 92517
+  when item 2862 <1
+  when item 3239 <1
+  when item 2835 >=1
+  goto 2521 44.89%,44.36%
+  learn 2018
+  target 251913
+@s186 opt << class=!DRUID,HUNTER
+  when quest complete 92517
+  when item 2862 <1
+  when item 3239 <1
+  when item 2835 >=1
+  when spell 2018
+  cast 2018
+@s187
+  goto 2521 44.47%,44.97%
+  target 251906
+  turnin 93319
+@s188 << class=SHAMAN
+  unless money <504
+  when quest open 93036
+  unless quest log 93036
+  when area 16624
+  when gear 16 quality <7
+  when gear 16 dps <4.2
+  goto 2521 44.79%,44.17%
+  collect 2495 1
+  target 257421
+@s189 << class=WARRIOR
+  unless money <100
+  unless level <6
+  goto 2521 44.95%,45.1%
+  learn 3127
+  dialog option=136813
+  target 254088
+@s190 << class=HUNTER
+  unless money <200
+  unless level <6
+  goto 2521 45.26%,44.24%
+  learn 3044
+  learn 1130
+  dialog option=136808
+  target 254084
+@s191 << class=DRUID
+  unless money <200
+  unless level <6
+  goto 2521 45.15%,44.22%
+  learn 467
+  learn 5177
+  dialog option=136805
+  target 254081
+@s192
+  goto 2521 45.67%,45.5%
+  target 251523
+  turnin 92517 reward=3
+  accept 93036
+@s193
+  goto 2521 44.83%,45.52%
+  target 251904
+  turnin 93036
+  accept 92529
+@s194
+  when quest log 92529
+  when area 16624
+  unless aura 1254832
+  goto 2521 44.83%,45.52%
+  target 251904
+  dialog option=135874
+@s195
+  when area 16624
+  when quest log 92529
+  goto 2521 44.71%,45.48%
+  vendor 254358
+  collect 2946 1 << class=ROGUE,WARRIOR
+  target 254358
+@s196
+  when quest log 92529
+  when area 16624
+  unless cooldown spell 1259416 >0
+  goto 2521 45.37%,53.51% r=25 via
+  goto 2521 46.88%,56.24%
+  cast 1259416
+  cast 1259416
+@s197
+  goto 2521 45.41%,53.48% r=20 via
+  goto 2521 46.88%,56.24%
+  target 257065
+  turnin 92529
+  accept 92528
+  use 2454 << class=ROGUE,WARRIOR
+@s198
+  when quest log 92528
+  when area 16636
+  unless aura 1254832
+  goto 2521 46.89%,56.24%
+  target 251904
+  dialog option=137586
+@s199
+  when quest log 92528
+  unless cooldown spell 1259686 >0
+  goto 2521 48.5%,55.83%
+  cast 1259686
+@s200 until=next
+  complete 92528.1
+@s201 until=s200
+  when quest log 92528
+  when area 16636
+  goto 2521 48.74%,53.89% r=15 via
+  goto 2521 49.06%,53.48% r=10 via
+  goto 2521 48.76%,53.68% r=10 via
+  goto 2521 48.85%,53.91%
+  dialog option=136768
+  timer 13
+  dialog option=136768
+@s202 after=s200
+  goto 2521 48.85%,53.91%
+  complete 92528.1
+  dialog option=136768
+@s203
+  when quest log 92528
+  when area 16636
+  when aura 1254832
+  goto 2521 1562.2,2952
+  dialog option=136768
+@s204
+  when quest log 92528
+  when area 16636
+  goto 2521 1562.2,2952
+  area 16623
+  dialog option=136768
+  dialog option=96031
+  dialog option=98031
+  target 6491
+@s205
+  when quest log 92528
+  when area 16623
+  goto 2521 1634.8,3418.6
+  deathskip
+  dialog option=96031
+  dialog option=98031
+  target 6491
+@s206
+  goto 2521 1716.2,3380.1 r=25 via
+  goto 2521 45.67%,45.5%
+  turnin 92528 reward=1 << class=DRUID,SHAMAN
+  turnin 92528 reward=2 << class=ROGUE,WARRIOR
+  turnin 92528 reward=3 << class=HUNTER
+  accept 92550
+  accept 93926
+  target 251523
+@s207
+  goto 2521 45.25%,45.18%
+  accept 92551
+  target 252172
+  use 257333 << class=ROGUE,WARRIOR
+  use 273877 << class=HUNTER
+@s208
+  goto 2521 43.52%,44.78%
+  turnin 94411
+  target 251902
+@s209 << class=SHAMAN
+  unless money <100
+  unless level <6
+  goto 2521 43.45%,44.87%
+  train
+  target 254082
+@s210
+  goto 2521 43.37%,45.86%
+  accept 93318
+@s211
+  unless money <100
+  goto 2521 43.07%,46.31%
+  learn 3273
+  dialog option=137555
+  target 257018
+@s212 opt until=s214
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s213 opt until=s214
+  complete 92515.1
+  kill 251245
+@s214
+  when item 255663 <1
+  goto 2521 42.75%,52.68%
+  complete 93318.1
+  kill 254589
+@s215
+  when item 255663 >=1
+  goto 2521 42.75%,52.68%
+  use 255663
+  complete 93318.1
+  kill 254589
+@s216
+  when area 16623
+  when quest log 92550
+  unless quest complete 92550
+  unless cooldown spell 1259416 >0
+  goto 2521 1861.7,2966.8 r=15 via
+  goto 2521 1841.7,2967 r=10 via
+  goto 2521 1655.1,2955.4
+  cast 1259416
+  cast 1259416
+@s217 opt until=s219
+  complete 92550.2
+  kill 251662
+@s218 opt until=s219
+  complete 92550.1
+  complete 92551.1
+  kill 252068
+@s219
+  goto 2521 1512.8,2949 r=25 via
+  goto 2521 1498.1,2963.7 r=10 via
+  goto 2521 1487.9,2919.9 r=30 via
+  goto 2521 1467.3,2875.7 r=30 via
+  goto 2521 50.38%,56.93%
+  complete 92550.3
+  kill 251966
+@s220 until=s223 hidden loop
+  goto 2521 1463.4,2857.1 r=15 via
+  goto 2521 1458.1,2830.9 r=15 via
+  goto 2521 1481.4,2843.5 r=15 via
+  goto 2521 1476.8,2875.5 r=20 via
+  goto 2521 1525.7,2876.6 r=15 via
+  goto 2521 1569,2844.5 r=40 via
+  goto 2521 1545.6,2944.1 r=40 via
+@s221 opt until=next
+  complete 92550.2
+  kill 251662
+@s222
+  complete 92550.1
+  complete 92551.1
+  kill 252068
+@s223
+  complete 92550.2
+  kill 251662
+@s224
+  when quest log 93926
+  unless quest complete 93926
+  unless cooldown spell 1259686 >0
+  goto 2521 48.5%,55.83%
+  cast 1259686
+@s225 loop
+  when quest log 93926
+  unless quest complete 93926
+  goto 2521 1552.3,2838.3 r=10 via
+  goto 2521 1586.1,2809.1 r=10 via
+  area 17674
+  dialog option=136768
+  dialog option=96031
+  dialog option=98031
+  target 6491
+@s226
+  when quest log 93926
+  unless quest complete 93926
+  when area 17674
+  goto 2521 1993.6,2589.9
+  deathskip
+  dialog option=96031
+  dialog option=98031
+  target 6491
+@s227 opt until=s231
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s228 opt until=s231
+  complete 92515.1
+  kill 251245
+@s229
+  goto 2521 42.32%,62.03%
+  complete 93926.1
+  target 252155
+@s230
+  goto 2521 42.33%,62.01%
+  turnin 93926
+  accept 93927
+  target 252155
+@s231
+  goto 2521 42.38%,62.07%
+  complete 93927.1
+@s232
+  goto 2521 40.99%,64.09%
+  complete 93927.4
+@s233
+  goto 2521 41.12%,64.09%
+  complete 93927.3
+@s234
+  goto 2521 41.08%,64.39%
+  complete 93927.2
+  kill 256966
+@s235 until=next hidden
+  complete 92516.1
+@s236 until=s235
+  when quest log 92516
+  unless quest complete 92516
+  unless cooldown spell 1259416 >0
+  goto 2521 1973.6,2682.8 r=20 via
+  goto 2521 1987.8,2722.4
+  cast 1259416
+  cast 1259416
+@s237 after=s236 until=s243
+  complete 92515.1
+  kill 251245
+@s238 after=s236 until=s243
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s239 after=s236 until=s240
+  complete 93951.1
+@s240 after=s236 loop
+  goto 2521 2100.8,2847 r=40 via
+  goto 2521 2103.6,2913.6 r=40 via
+  goto 2521 2190.2,2930.5 r=40 via
+  goto 2521 2185.1,2848.5 r=40 via
+  goto 2521 2247.4,2828.7 r=40 via
+  goto 2521 2192.2,2766.6 r=40 via
+  goto 2521 2139.8,2794.9 r=40 via
+  complete 92516.1
+  kill 251291
+@s241 hidden until=s244 loop
+  goto 2521 2271.1,2955.4 r=40 via
+  goto 2521 2222.1,3059.1 r=40 via
+  goto 2521 2201.7,3069.8 r=25 via
+  goto 2521 2332.3,3053.5 r=40 via
+  goto 2521 2309.3,2998.4 r=40 via
+  goto 2521 2271.1,2955.4 r=40 via
+  goto 2521 2387.5,2932.6 r=40 via
+@s242 until=next
+  complete 92516.2
+  kill 251284
+  complete 92516.3
+  kill 251261
+@s243
+  complete 93951.1
+@s244
+  complete 92516.2
+  kill 251284
+  complete 92516.3
+  kill 251261
+@s245 until=s247
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s246 until=s247
+  complete 92515.1
+  kill 251245
+@s247
+  goto 2521 41.67%,44.79%
+  turnin 96638
+  target 263664
+  accept 96101
+@s248
+  goto 2521 41.67%,44.79%
+  complete 96101.1
+  timer 59
+@s249
+  when aura 1289723
+  when spell 3273
+  when item 2589 >=20
+  complete 96101.2
+@s250
+  when aura 1289723
+  complete 96101.2
+@s251
+  unless aura 1289723
+  complete 96101.2
+@s252
+  when spell 3273
+  when item 2589 >=20
+  complete 96101.2
+@s253
+  complete 96101.2
+@s254
+  goto 2521 41.67%,44.79%
+  turnin 96101
+  target 263664
+@s255
+  when area 16624
+  when spell 2575
+  unless skill 186 <20
+  unless spell 1230161
+  goto 2521 41.66%,44.78%
+  accept 97970
+  target 263664
+@s256
+  when area 16624
+  when spell 8613
+  unless skill 393 <20
+  unless spell 1229517
+  goto 2521 41.66%,44.78%
+  accept 97971
+  target 263664
+@s257
+  when area 16624
+  goto 2521 41.66%,44.78%
+  accept 96646
+  target 263664
+@s258
+  when area 16624
+  when spell 2366
+  unless skill 182 <20
+  unless spell 1229705
+  goto 2521 41.66%,44.78%
+  accept 97968
+  target 263664
+@s259
+  when area 16624
+  when spell 3273
+  unless skill 129 <20
+  unless spell 1230117
+  goto 2521 41.66%,44.78%
+  accept 97965
+  target 263664
+@s260
+  when area 16624
+  when spell 7620
+  unless spell 1229745
+  goto 2521 41.66%,44.78%
+  accept 97967
+  target 263664
+@s261
+  when area 16624
+  when spell 2259
+  unless spell 1230564
+  goto 2521 41.66%,44.78%
+  accept 97963
+  target 263664
+@s262
+  when area 16624
+  when spell 2018
+  unless spell 1230171
+  goto 2521 41.66%,44.78%
+  accept 97964
+  target 263664
+@s263
+  when area 16624
+  when spell 3908
+  unless spell 1229504
+  goto 2521 41.66%,44.78%
+  accept 97972
+  target 263664
+@s264
+  when area 16624
+  when spell 7411
+  unless spell 1230643
+  goto 2521 41.66%,44.78%
+  accept 98284
+  target 263664
+@s265
+  when spell 2108
+  when area 16624
+  unless spell 1229432
+  goto 2521 41.66%,44.78%
+  accept 97969
+  target 263664
+@s266
+  when quest complete 92516
+  when spell 3273
+  unless skill 129 <3
+  goto 2521 43.08%,46.31%
+  complete 97965.1
+@s267 hidden until=s270 loop
+  goto 2521 2043.2,3268.6 r=40 via
+  goto 2521 2125.4,3353.9 r=40 via
+  goto 2521 2004.1,3461.2 r=40 via
+  goto 2521 1908.8,3382.9 r=40 via
+@s268 until=next
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s269
+  complete 92515.1
+  kill 251245
+@s270
+  complete 92553.2
+  complete 92553.1
+  kill 251661
+@s271
+  when spell 3273
+  when quest complete 97965
+  when quest complete 92516
+  goto 2521 43.08%,46.31%
+  turnin 97965
+  target 257018
+@s272
+  when spell 7620
+  when quest complete 97967
+  when area 16624
+  goto 2521 45.03%,48.45%
+  turnin 97967
+  target 251992
+@s273 << class=SHAMAN
+  unless money <1000
+  unless level <8
+  goto 2521 43.45%,44.87%
+  train
+  target 254082
+@s274
+  when spell 2366
+  when quest complete 97968
+  when quest complete 92516
+  goto 2521 43%,43.6%
+  turnin 97968
+  target 257021
+@s275 << class=ROGUE
+  unless money <400
+  unless level <8
+  goto 2521 43.15%,43.27%
+  learn 5277
+  learn 6760
+  dialog option=136810
+  target 254087
+@s276
+  when spell 7411
+  when quest complete 98284
+  when quest complete 92516
+  goto 2521 43.25%,43.16%
+  turnin 98284
+  target 257020
+@s277
+  when spell 8613
+  when quest complete 97971
+  when quest complete 92516
+  goto 2521 43.3%,43.37%
+  turnin 97971
+  target 257024
+@s278
+  when quest complete 92516
+  when quest complete 92553
+  goto 2521 43.85%,43.85%
+  vendor 251905
+  collect 2678 5
+  dialog option=137550
+  target 251905
+@s279
+  when quest complete 92516
+  when quest complete 92553
+  goto 2521 43.85%,43.85%
+  turnin 92553
+  target 251905
+@s280
+  when spell 2550
+  when quest complete 96646
+  when quest complete 92516
+  goto 2521 43.85%,43.85%
+  turnin 96646
+  target 251905
+@s281
+  when quest done 92553
+  when quest complete 92516
+  when spell 2550
+  when item 6889 >=1
+  when item 2678 >=1
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s282
+  when quest log 92553
+  unless quest complete 92553
+  when quest complete 92516
+  when spell 2550
+  when item 6888 <1
+  when item 6889 >=1
+  when item 2678 >=1
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s283
+  when quest log 92553
+  when quest complete 92516
+  when spell 2550
+  when item 6889 >3
+  when item 2678 >=1
+  goto 2521 43.86%,43.85%
+  dialog option=137550
+@s284
+  when spell 2259
+  when quest complete 97963
+  when quest complete 92516
+  goto 2521 43.7%,43.43%
+  turnin 97963
+  target 257019
+@s285
+  goto 2521 44.87%,44.19%
+  target 251991
+  turnin 93951
+@s286
+  when spell 3908
+  when quest complete 97972
+  when quest complete 92516
+  goto 2521 44.88%,44.19%
+  turnin 97972
+  target 251991
+@s287 << class=DRUID,SHAMAN
+  unless money <504
+  when quest done 92516
+  when quest done 93319
+  when area 16624
+  when gear 16 quality <7
+  when gear 16 dps <4.2
+  goto 2521 44.79%,44.17%
+  collect 2495 1
+  target 257421
+@s288
+  when quest done 92516
+  when quest done 93319
+  when area 16624
+  goto 2521 44.79%,44.17%
+  vendor 257421
+  target 257421
+@s289
+  when spell 2018
+  when quest complete 97964
+  when quest complete 92516
+  goto 2521 44.89%,44.36%
+  turnin 97964
+  target 251913
+@s290
+  when spell 2575
+  when quest complete 97970
+  when quest complete 92516
+  goto 2521 44.77%,44.57%
+  turnin 97970
+  target 257022
+@s291
+  when quest complete 92515
+  when quest open 92516
+  goto 2521 44.69%,44.52%
+  target 251993
+  turnin 92515
+@s292
+  when spell 2108
+  when quest complete 97969
+  when quest complete 92516
+  goto 2521 44.69%,44.53%
+  turnin 97969
+  target 251993
+@s293
+  goto 2521 44.47%,44.97%
+  target 251906
+  turnin 92516
+  turnin 93319
+@s294
+  when area 16624
+  when quest complete 92550
+  goto 2521 44.71%,45.48%
+  vendor 254358
+  collect 2515 1000 << class=HUNTER
+  target 254358
+@s295 << class=WARRIOR
+  unless money <500
+  when area 16624
+  unless spell 7372
+  unless spell 8198
+  unless level <8
+  goto 2521 44.95%,45.1%
+  learn 284
+  learn 1715
+  learn 6343
+  dialog option=136813
+  target 254088
+@s296
+  when quest complete 93318
+  goto 2521 45.23%,45.19%
+  target 252172
+  turnin 93318 reward=1
+@s297 << class=DRUID
+  unless money <400
+  when area 16624
+  unless level <8
+  goto 2521 45.15%,44.23%
+  learn 339
+  learn 5186
+  dialog option=136805
+  target 254081
+@s298 << class=HUNTER
+  unless money <400
+  unless level <8
+  goto 2521 45.26%,44.24%
+  learn 5116
+  learn 3127
+  learn 14260
+  dialog option=136808
+  target 254084
+@s299
+  goto 2521 45.24%,45.19%
+  turnin 92551
+  target 252172
+@s300
+  goto 2521 45.67%,45.5%
+  turnin 92550 reward=3
+  turnin 93927
+  accept 92579
+  accept 93948
+  target 251523

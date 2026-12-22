@@ -24,7 +24,7 @@ of the Ace3 libraries used as well as that of the covered work.
 -- Probe/Preview.lua: developer preview for the design check in the Retail test bed (design stage 2,
 -- docs/TESTING-RETAIL.md). "/bd4 preview <state>" puts the real windows into every state of design
 -- v2 with the design's example content, also states a test bed cannot reach on its own (abandoned
--- quest, optional dungeon, rumor, route falls short). Developer build only: the TOC lists this file
+-- quest, replanning question, route falls short). Developer build only: the TOC lists this file
 -- inside #@do-not-package@ and .pkgmeta ignores Braindead4Ever/Probe. The example texts are demo data of the
 -- design, not interface texts, so they live here and not in Locales/.
 local _, ns = ...
@@ -108,7 +108,7 @@ local function HintStep(i, el, kind)
 	return s
 end
 
-local function Steps(kind, westfall)
+local function Steps(kind)
 	local s = {
 		Step(
 			1,
@@ -154,7 +154,8 @@ local function Steps(kind, westfall)
 		s[1] = HintStep(1, { V.TRAIN, plan, open }, "other")
 		s[2] = HintStep(2, { V.SETHOME, plan, open }, "other")
 		s[3] = HintStep(3, { V.FP, plan, open }, "other")
-		s[4] = HintStep(4, { V.TRAVEL, 2, westfall, plan, open }, "travel") -- travel how 2: fly
+		-- a flight as the Horde route of version 1 writes it: fly to node 23 (Orgrimmar), sources route and plan
+		s[4] = HintStep(4, { V.FLY, 23, R.SOURCE.route + plan, open }, "travel")
 	end
 	-- More steps for the size states (owner reading 14): the list holds 20, the rest scrolls.
 	local order = { Q.echo, Q.skir, Q.report, Q.milly, Q.harvest, Q.grapes, Q.defias, Q.bandanas }
@@ -172,7 +173,7 @@ local function Source(kind, westfall)
 	local history = {}
 	local src = { missing = nil, westfall = westfall }
 	function src.Build() -- after ns.Connect uses this source, so the titles come from it
-		steps = Steps(kind, src.westfall)
+		steps = Steps(kind)
 		-- the abandoned quest is the current step, so note and marked step name the same quest (M9)
 		idx = kind == "abandon" and 3 or 1
 	end
@@ -198,31 +199,13 @@ local function Source(kind, westfall)
 	end
 	function src.Balance()
 		local b = { level = 3, toLevel = 620, step = { xp = 260, source = "log" } }
-		if kind == "dungeon" then
-			b.level = 18 -- the dungeon fits from level 18 on (K2: "Stufe 18–24" next to level 3)
-		elseif kind == "reach" then
+		if kind == "reach" then
 			b = { level = 9, toLevel = 1600, step = { xp = 480, source = "log" } }
 			b.zone = { nextMap = src.westfall, shortfall = 640, enough = false, kills = 9, stepsLeft = 3 }
-		elseif kind == "forecast" then
-			b.level = 5 -- two levels above the plan of the demo steps (level 3)
 		elseif kind == "over" then
 			b.level = 6 -- three levels above the plan: the question "over the plan"
 		end
 		return b
-	end
-	-- Time forecast: the example of docs/ROUTE-RUNTIME.md §Time forecast, or no runs yet.
-	function src.Forecast()
-		if kind == "forecast" then
-			return {
-				state = "ready",
-				seconds = 41200,
-				level = 30,
-				runs = 7,
-				plan = { module = "preview", delta = 240 },
-				nextLevel = { state = "ready", seconds = 1800, perHour = 12000 },
-			}
-		end
-		return { state = "collecting", nextLevel = { state = "collecting" } }
 	end
 	function src.Pending()
 		return kind == "abandon" and src.pending or nil
@@ -299,68 +282,8 @@ local function Source(kind, westfall)
 		local h = history[#history]
 		return h and h.act or nil
 	end
-	function src.Rumor()
-		if kind == "rumor" then
-			return {
-				id = "preview",
-				text = T(
-					"Jemand hat in den Flusslanden etwas gefunden.",
-					"Someone found something in the Riverglades."
-				),
-			}
-		end
-	end
-	-- Hint level 1: a riddle from the real templates for the player's zone; hint level 2: an area around
-	-- the player's position on the world map (Welle 5b, design v2 view 4).
-	function src.Riddle()
-		if kind == "riddle" then
-			local zone = ST.MapName(C_Map.GetBestMapForUnit("player")) or ns.L.ZONE_FALLBACK
-			return { id = "preview-riddle", text = ns.Discover.Riddle(ns.L, "book", zone, "s") }
-		end
-	end
-	function src.Finds(map)
-		if kind ~= "area" then
-			return {}
-		end
-		local pos = C_Map.GetPlayerMapPosition(map, "player")
-		local x, y = 0.5, 0.5
-		if pos and pos.GetXY then
-			x, y = pos:GetXY()
-		end
-		-- radii from the map's size in yards like the explorer logic (Routes/Explore.lua); without it
-		-- the circle was an oval of 1.5:1 (Welle 5d, S8)
-		local w, h
-		if C_Map.GetMapWorldSize then
-			w, h = C_Map.GetMapWorldSize(map)
-		end
-		local area = ns.Discover.Area("book:preview", x * 10000, y * 10000, w, h)
-		return { { key = "book:preview", kind = "book", map = map, show = "area", area = area } }
-	end
-	local hidden = false
-	function src.DungeonHint()
-		if kind ~= "dungeon" or hidden then
-			return {}
-		end
-		return {
-			{
-				id = 63,
-				area = 1581, -- The Deadmines
-				lo = 18,
-				hi = 24,
-				first = steps[2].index,
-				quests = { { q = Q.defias, state = "take" }, { q = Q.bandanas, state = "take" } },
-			},
-		}
-	end
-	function src.SkipDungeon()
-		hidden = true
-		return true
-	end
 	function src.Mode()
 		return "speed"
-	end
-	function src.SetMode()
-		return true
 	end
 	function src.Module()
 		return { label = "vorläufig", steps = { { { 1, 0, 7, 0 } } } }
@@ -372,148 +295,6 @@ local function Source(kind, westfall)
 		end
 	end
 	return src
-end
-
--- "Your run" (Welle 8): demo numbers of the design for the page and the review card, with and without
--- enough runs of other players. Times rise from about 6 minutes at level 1, as on a real start.
-local function DemoLevels(upto, cmp)
-	local rows = {}
-	for l = 1, upto do
-		local s = 360 + l * 230
-		local rec = {
-			s = s,
-			p = l % 4 == 0 and 420 or 0,
-			x = 400 + l * 520,
-			q = 260 + l * 320,
-			k = 120 + l * 170,
-			c = s * 0.32,
-			m = s * 0.41,
-			f = l > 8 and 90 or 0,
-			n = 3 + l % 4,
-			d = l == 7 and 1 or 0,
-			mo = "s",
-			o = 100,
-			full = true,
-		}
-		local row = { level = l, rec = rec, g = "r", skipped = l % 5 == 0 and 1 or 0, cur = l == upto }
-		if not row.cur then
-			if cmp then
-				local median = s + (l % 3 - 1) * 140
-				row.cmp = { state = "ready", n = 40 + l * 3, median = median, faster = s <= median and 62 or 38 }
-			else
-				row.cmp = { state = "collecting", n = l % 4 + 2, need = ns.Stats.MIN_RUNS }
-			end
-		end
-		rows[#rows + 1] = row
-	end
-	return rows
-end
-
-local function DemoPage(cmp)
-	local m = {
-		level = 12,
-		race = ns.Util.Str((UnitRace("player"))),
-		class = ns.Util.Str((UnitClass("player"))),
-		total = 0,
-		quests = 0,
-		skipped = 0,
-		deaths = 0,
-		runs = cmp and 4180 or 23,
-		levels = DemoLevels(12, cmp),
-		modules = {},
-		bests = {},
-		rate = cmp and { state = "ready", perHour = 9850 } or { state = "collecting" },
-		forecast = cmp and { state = "ready", seconds = 41200, level = 30 } or { state = "collecting" },
-	}
-	for _, r in ipairs(m.levels) do
-		m.total = m.total + r.rec.s
-		m.quests = m.quests + r.rec.n
-		m.skipped = m.skipped + r.skipped
-		m.deaths = m.deaths + r.rec.d
-	end
-	local zones = { T("Wald von Elwynn", "Elwynn Forest"), T("Dun Morogh", "Dun Morogh"), "Westfall" }
-	for i = 1, 6 do
-		local s = 700 + i * 260
-		m.modules[i] = {
-			name = ("%s, %s"):format(zones[(i - 1) % 3 + 1], T("Stufe ", "level ") .. (i * 2 - 1) .. "–" .. (i * 2)),
-			s = s,
-			g = "r",
-			cmp = cmp and { state = "ready", n = 30 + i, median = s + 120, faster = 64 }
-				or { state = "collecting", n = 2, need = ns.Stats.MIN_RUNS },
-		}
-	end
-	if cmp then
-		m.bests[1] = {
-			top = 10,
-			s = 4 * 3600 + 47 * 60,
-			race = ns.RunStats.RaceName(3) or T("Zwerg", "Dwarf"),
-			class = ns.RunStats.ClassName(3) or T("Jäger", "Hunter"),
-			g = "r",
-			day = 20760,
-		}
-	end
-	return m
-end
-
-local function DemoRecap(level, cmp)
-	local rows, lv = {}, {}
-	local lo = math.max(1, level - 10)
-	for l = lo, level - 1 do
-		local s = 360 + l * 230
-		lv[l] = {
-			s = s,
-			x = 400 + l * 520,
-			q = 260 + l * 320,
-			k = 120 + l * 170,
-			c = s * 0.32,
-			m = s * 0.41,
-			f = l > 8 and 90 or 0,
-			p = 0,
-			n = 5,
-			d = l == 7 and 1 or 0,
-			b = l % 5 == 0 and 1 or 0,
-			mo = "s",
-			o = 100,
-			full = true,
-		}
-		rows[#rows + 1] = { level = l, s = s, median = cmp and (s + (l % 3 - 1) * 140) or nil }
-	end
-	local band = ns.Stats.Band(lv, level)
-	local m = {
-		top = level,
-		band = band,
-		race = ns.Util.Str((UnitRace("player"))),
-		class = ns.Util.Str((UnitClass("player"))),
-		g = "r",
-		rows = rows,
-	}
-	if cmp then
-		m.cmp = { state = "ready", n = 57, median = band.s + 840, faster = 71 }
-		m.best = { s = band.s, own = true }
-	else
-		m.cmp = { state = "collecting", n = 6, need = ns.Stats.MIN_RUNS }
-		m.best = {
-			s = band.s - 1500,
-			race = ns.RunStats.RaceName(3) or T("Zwerg", "Dwarf"),
-			class = ns.RunStats.ClassName(3) or T("Jäger", "Hunter"),
-		}
-	end
-	return m
-end
-
-local function StatsSource(cmp)
-	return {
-		Page = function()
-			return DemoPage(cmp)
-		end,
-		Recap = function(level)
-			return DemoRecap(level, cmp)
-		end,
-		Request = function(owner, fn)
-			fn(owner, nil)
-		end,
-		Cancel = function() end,
-	}
 end
 
 -- Places the arrow goal `deg` degrees off the player's facing, `yd` yards away (Retail world).
@@ -550,20 +331,13 @@ P.STATES = {
 	"done",
 	"mini",
 	"combat",
-	"help",
 	"menu",
 	"status",
 	"reach",
 	"skip",
 	"abandon",
-	"dungeon",
-	"rumor",
-	"riddle",
-	"area",
 	"narrow",
 	"wide",
-	"forecast",
-	"collecting",
 	"over",
 	"switch",
 	"earlier",
@@ -573,13 +347,8 @@ P.STATES = {
 	"arrow <degrees>",
 	"arrival",
 	"colorblind",
-	"setup",
 	"settings",
 	"auto",
-	"stats",
-	"stats0",
-	"recap10",
-	"recap30",
 	"off",
 }
 
@@ -594,24 +363,13 @@ end
 
 local ARROW_STATES = { arrow = true, arrival = true, colorblind = true }
 
--- Every state starts from a clean window (Welle 5d, K2): the usage hint, the skip dialog, the first
--- start, rumor and riddle lines, a demo arrow goal, mini view, combat dimming and a demo size of the
--- state before are gone. Before, the hint stood in every picture after "help", the dialog from "skip" to
--- "wide", and the rumor in the three extra pictures of "normal".
+-- Every state starts from a clean window (Welle 5d, K2): the skip dialog, a demo arrow goal, mini view,
+-- combat dimming and a demo size of the state before are gone. Before, the dialog stood in every picture
+-- from "skip" to "wide".
 function P.Clear(state)
-	local W = SF.frame
-	if state ~= "help" and HelpTip and HelpTip.Hide and W then
-		HelpTip:Hide(W, ns.L.HELP_RIGHTCLICK) -- not acknowledged: the real hint stays unused
-		SF.View().hintWaiting = nil
-	end
 	if state ~= "skip" and StaticPopup_Hide then
 		StaticPopup_Hide(SF.POPUP)
 	end
-	local setup = ns.Setup and ns.Setup.frame
-	if state ~= "setup" and setup and setup:IsShown() then
-		setup:Hide() -- a reopened window: closing changes nothing
-	end
-	SF.View().rumorShown, SF.View().riddleShown = nil, nil
 	if ns.Arrow then
 		ns.Arrow.colorblind = ns.Theme.Colorblind()
 		ns.Arrow.holdArrival = nil
@@ -632,15 +390,6 @@ function P.Clear(state)
 	if ns.QuestItem and state ~= "questitem" then
 		ns.QuestItem.SetDemo(nil) -- demo quest item button (M8) of the state before
 	end
-	local SP = ns.StatsPage -- "Your run" (Welle 8): page and card of the state before close
-	if SP then
-		SP.Use(nil)
-		for _, f in ipairs({ SP.frame, SP.recap }) do
-			if f and f:IsShown() then
-				f:Hide()
-			end
-		end
-	end
 end
 
 function P.Run(state, arg)
@@ -652,14 +401,6 @@ function P.Run(state, arg)
 	end
 	local src = Use(state)
 	SF.SetMessage(nil)
-	if (state == "rumor" or state == "riddle") and UI.Get("style") == "arrow" then
-		print(
-			"Braindead 4ever preview: rumors and riddles come with the play styles hints and self (settings, Play style)"
-		)
-	end
-	if state == "riddle" then
-		SF.View().riddleShown = nil -- the demo riddle replaces a live one
-	end
 	if state == "tooltip" then
 		SF.ShowOriginTip(SF.frame.cur)
 	elseif state == "done" then
@@ -668,18 +409,12 @@ function P.Run(state, arg)
 		SF.SetMini(true)
 	elseif state == "combat" then
 		SF.frame:SetAlpha(UI.COMBAT_ALPHA) -- the look of a fight; the real one comes with any fight
-	elseif state == "help" then
-		local db = UI.DB()
-		local seen = db.hintsSeen
-		db.hintsSeen = nil
-		SF.ShowHintOnce()
-		db.hintsSeen = seen
 	elseif state == "menu" then
 		src.Seed(1)
 		SF.Refresh()
 		ns.Menu.Open(SF.frame)
 	elseif state == "status" then
-		SF.SetMessage(ns.L.STATUS_NEW_VERSION:format("0.9.1"))
+		SF.SetMessage(ns.L.STATUS_SAFE)
 	elseif state == "skip" then
 		SF.AskSkip()
 	elseif state == "narrow" then
@@ -704,20 +439,12 @@ function P.Run(state, arg)
 	elseif state == "colorblind" then
 		ns.Arrow.colorblind = true
 		ArrowAt(tonumber(arg) or 160, 38)
-	elseif state == "setup" then
-		ns.Setup.Open(true, true) -- the first start's footer (S6)
 	elseif state == "settings" then
 		ns.Menu.OpenSettings()
 	elseif state == "auto" then -- the automation switch on the main page (A74), scrolled into view
 		UI.OutOfCombat("settings", function()
 			Settings.OpenToCategory(ns.settingsCategoryID, ns.L.OPT_AUTO)
 		end)
-	elseif state == "stats" or state == "stats0" then
-		ns.StatsPage.Use(StatsSource(state == "stats")) -- with and without enough runs of other players
-		ns.StatsPage.Open()
-	elseif state == "recap10" or state == "recap30" then
-		local level = state == "recap10" and 10 or 30
-		ns.StatsPage.ShowRecap(level, DemoRecap(level, level == 10)) -- 10: with comparison, 30: collecting
 	end
 end
 
@@ -741,7 +468,7 @@ ns.Commands.preview = function(rest)
 	SF.Refresh()
 	if state == "tooltip" then
 		SF.ShowOriginTip(SF.frame.cur)
-	elseif state == "forecast" or state == "collecting" or state == "earlier" then
+	elseif state == "earlier" then
 		SF.ShowXPTip(SF.frame.xpHit) -- the tooltip of the XP line
 	elseif state == "combat" then
 		SF.frame:SetAlpha(UI.COMBAT_ALPHA)

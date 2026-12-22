@@ -203,7 +203,7 @@ class OwnFlights(unittest.TestCase):
 
 
 class FlightFacts(unittest.TestCase):
-    def test_compiled_for_the_checks_of_the_exchange(self):
+    def test_compiled_with_the_seconds_of_each_leg(self):
         nodes = [
             {"node": 5, "pos": {"v": [1429, 10.4, -20.6]}},
             {"node": 2, "pos": {"v": [1453, 482.6, -8835.2]}},
@@ -211,13 +211,13 @@ class FlightFacts(unittest.TestCase):
         ]
         edges = [
             {"from": 5, "to": 2, "seconds": {"v": 135, "src": ["eglink"], "flights": 2}},
-            {"from": 2, "to": 5, "seconds": {"v": 135, "basis": "model"}},
+            {"from": 2, "to": 5, "seconds": {"v": 120.4, "basis": "model"}},
             {"from": 2, "to": 9},
         ]
         text = compiler.compile_flights(nodes, edges, {"secondsPerYard": 0.0484}, {1429: 0, 1453: 0})
         self.assertIn("\tsecondsPerYard = 0.0484,", text)
         self.assertIn("\t\t[2] = { 0, 483, -8835 },\n\t\t[5] = { 0, 10, -21 },\n\t\t[9] = {},", text)
-        self.assertIn('\t\t["2>5"] = 0,\n\t\t["2>9"] = 0,\n\t\t["5>2"] = 2,', text)
+        self.assertIn('\t\t["2>5"] = 120,\n\t\t["2>9"] = 0,\n\t\t["5>2"] = 135,', text)
         self.assertEqual(text, compiler.compile_flights(list(reversed(nodes)), list(reversed(edges)), {"secondsPerYard": 0.0484}, {1429: 0, 1453: 0}))
 
 

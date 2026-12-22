@@ -1,0 +1,87 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d16-16985
+#kind    core
+#faction Horde
+#mode    speed
+#levels  56-56
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=s3
+  when dungeon 16985
+  travel 1458
+@s2
+  when dungeon 16985
+  goto 1458 47.46%,73.34%
+  accept 97049
+  target 10136 | src=route,eglink status=unbestätigt
+@s3
+  when dungeon 16985
+  goto 1458 48.8%,69.28%
+  accept 95926
+  target 2055 | src=route,eglink status=unbestätigt
+@s4 until=next
+  when dungeon 16985
+  travel 1412
+@s5
+  when dungeon 16985
+  goto 1412 34.8%,22%
+  accept 95928
+  target 263445 | src=route,eglink status=unbestätigt
+@s6 until=next
+  when dungeon 16985
+  travel 1449
+@s7
+  when dungeon 16985
+  goto 1449 -1544,-6236.2 r=50 via
+  goto 1449 -1496.4,-6137.7 r=30 via
+  goto 1449 -1334,-6144.9 r=30 via
+  goto 1449 -1279.1,-6196.8 r=30 via
+  goto 1449 -1249.9,-6167.4 r=30 via
+  goto 1449 -1249.9,-6105.4 r=15
+  danger 52 | src=eglink status=unbestätigt
+@s8 pin
+  when dungeon 16985
+  complete 97049.1
+  kill 262684 | src=route,eglink status=unbestätigt
+@s9 pin
+  when dungeon 16985
+  complete 95926.1
+@s10 pin
+  when dungeon 16985
+  complete 95928.1
+  complete 95928.2
+  complete 95928.3
+  complete 95928.4
+@s11 hidden after=s8
+  when dungeon 16985
+@s12 hidden after=s9
+  when dungeon 16985
+@s13 hidden after=s10
+  when dungeon 16985
+@s14 until=next
+  when dungeon 16985
+  travel 1412
+@s15
+  when dungeon 16985
+  goto 1412 34.8%,22%
+  turnin 95928
+  target 263445 | src=route,eglink status=unbestätigt
+@s16 until=s18
+  when dungeon 16985
+  travel 1458
+@s17
+  when dungeon 16985
+  goto 1458 47.46%,73.34%
+  turnin 97049
+  target 10136 | src=route,eglink status=unbestätigt
+@s18
+  when dungeon 16985
+  goto 1458 48.8%,69.28%
+  turnin 95926
+  target 2055 | src=route,eglink status=unbestätigt

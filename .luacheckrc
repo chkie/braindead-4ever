@@ -14,7 +14,9 @@ read_globals = {
 	-- WoW API used by the addon
 	-- namespaces list their used functions, so a misspelled field is W143
 	C_AddOns = { fields = { "GetAddOnMetadata" } },
-	C_ChatInfo = { fields = { "RegisterAddonMessagePrefix", "SendAddonMessage" } },
+	C_ChatInfo = { fields = { "RegisterAddonMessagePrefix", "SendAddonMessage", "SendChatMessage" } },
+	-- quiet mode (UI/Quiet.lua; Blizzard_ChatFrameBase forever, ChatFrameFilters.lua)
+	ChatFrameUtil = { fields = { "AddMessageEventFilter" } },
 	C_EncodingUtil = {
 		fields = { "CompressString", "DecodeBase64", "DecompressString", "DeserializeJSON", "EncodeBase64", "SerializeJSON" },
 	},
@@ -63,6 +65,8 @@ read_globals = {
 			CompressionMethod = { other_fields = true },
 			FlightPathState = { other_fields = true },
 			InputDeviceInterfaceType = { other_fields = true }, -- Welle 9: gamepad UI (InputConstants, forever)
+			PlayerInteractionType = { other_fields = true }, -- Binder (PlayerInteractionManagerConstants, forever)
+			BankType = { other_fields = true }, -- Character (ItemConstants, forever)
 			RegisterAddonMessagePrefixResult = { other_fields = true },
 			SendAddonMessageResult = { other_fields = true },
 		},
@@ -71,7 +75,22 @@ read_globals = {
 	-- interface (UI/, Welle 5): checked against the Forever inventories (Ketho BlizzardInterfaceResources
 	-- branch forever: GlobalAPI, FrameXML, Frames, Mixins, GlobalStrings; wow-ui-source forever)
 	C_CVar = { fields = { "GetCVar" } },
-	C_Item = { fields = { "GetItemNameByID" } },
+	-- format 2 (E.5): use buttons and names, checked against wow-ui-source forever 1.60.1 (71542),
+	-- Blizzard_APIDocumentationGenerated (Item, Container, Spell, SkillInfo, Reputation)
+	C_Item = { fields = { "GetItemCount", "GetItemIconByID", "GetItemNameByID", "IsItemInRange" } },
+	C_Container = {
+		fields = {
+			"GetItemCooldown",
+			"GetContainerNumSlots",
+			"GetContainerItemInfo",
+			"GetContainerNumFreeSlots",
+			"UseContainerItem",
+		},
+	},
+	C_Bank = { fields = { "FetchPurchasedBankTabData" } },
+	C_Spell = { fields = { "GetSpellName" } },
+	C_SkillInfo = { fields = { "GetSkillLineInfoByID" } },
+	C_Reputation = { fields = { "GetFactionDataByID" } },
 	-- M4: NPC names from the creature cache (TooltipInfoDocumentation.lua forever, Ketho forever d1ee569)
 	C_TooltipInfo = { fields = { "GetHyperlink" } },
 	C_Minimap = { fields = { "GetViewRadius" } },
@@ -85,7 +104,7 @@ read_globals = {
 	AddonCompartmentFrame = { fields = { "RegisterAddon" } },
 	EventRegistry = { fields = { "RegisterCallback" } },
 	GameTooltip = {
-		fields = { "AddLine", "Hide", "SetHyperlink", "SetOwner", "SetQuestLogSpecialItem", "SetText", "Show" },
+		fields = { "AddLine", "Hide", "IsOwned", "SetHyperlink", "SetOwner", "SetQuestLogSpecialItem", "SetText", "Show" },
 	},
 	HelpTip = { fields = { "ButtonStyle", "Hide", "IsShowing", "Point", "Show" } },
 	MenuUtil = { fields = { "CreateContextMenu" } },
@@ -109,7 +128,16 @@ read_globals = {
 	StaticPopupDialogs = { fields = { BRAINDEADFOREVER_SKIP_CHAIN = { read_only = false, other_fields = true } } },
 	-- optional automation (UI/Auto.lua, A74); checked against Ketho GlobalAPI forever d1ee569 and
 	-- Gethe forever 17ed2c3 (1.60.1 70755)
-	C_GossipInfo = { fields = { "GetActiveQuests", "GetAvailableQuests", "SelectActiveQuest", "SelectAvailableQuest" } },
+	C_GossipInfo = {
+		fields = {
+			"GetActiveQuests",
+			"GetAvailableQuests",
+			"SelectActiveQuest",
+			"SelectAvailableQuest",
+			"GetOptions",
+			"SelectOptionByIndex",
+		},
+	},
 	UIErrorsFrame = { fields = { "AddMessage" } },
 	UiMapPoint = { fields = { "CreateFromCoordinates" } },
 	WorldMapFrame = {
@@ -201,16 +229,33 @@ read_globals = {
 	"UnitFactionGroup",
 	"UnitGUID",
 	"UnitLevel",
+	"UnitEffectiveLevel",
+	"UnitOnTaxi",
 	"UnitName",
 	"UnitRace",
 	"UnitXP",
 	"UnitXPMax",
+	"UnitIsDND",
+	"DeclineGroup",
 	-- loot, flight master, strings
 	"ERR_NEWTAXIPATH",
 	"GetLootSlotLink",
 	"GetNumLootItems",
 	"GetTaxiMapID",
+	"C_TaxiMap",
+	"TakeTaxiNode",
+	"GetNumRoutes", -- the way of a trip on the flight map (Blizzard_FlightMap, forever)
+	"TaxiGetNodeSlot",
+	"C_Traits", -- legacy trees (Routes/FlightTime.lua, UI/Legacy.lua)
 	"hooksecurefunc", -- secure post-hook on TakeTaxiNode (in the Forever API dump, Ketho forever d1ee569)
+	-- merchant and hearthstone automation (UI/Auto.lua; MerchantFrame, PlayerInteractionManager, Client, forever)
+	"C_MerchantFrame",
+	"CanMerchantRepair",
+	"GetRepairAllCost",
+	"RepairAllItems",
+	"GetMoney",
+	"GetFileIDFromPath",
+	"C_PlayerInteractionManager",
 	-- copy window and chat frames
 	"CLOSE",
 	"ChatFontNormal",
@@ -254,6 +299,7 @@ globals = {
 	"SLASH_BRAINDEADFOREVER1",
 	"SLASH_BRAINDEADFOREVER2",
 	"SLASH_BRAINDEADFOREVER3",
+	"SLASH_BRAINDEADEXPORT1",
 	"SlashCmdList",
 	-- key bindings (Bindings.xml, UI/Bindings.lua): the handler and the names on Blizzard's binding page
 	"BraindeadForeverBinding",
@@ -261,6 +307,6 @@ globals = {
 }
 files["spec/**/*.lua"] = {
 	std = "+busted",
-	globals = { "_G", "C_EncodingUtil", "C_Map", "C_QuestLog" }, -- tests swap single stand-ins
-	read_globals = { "Enum" },
+	globals = { "_G", "C_EncodingUtil", "C_Map", "C_QuestLog", "C_GossipInfo", "C_Item", "Enum" }, -- tests swap single stand-ins
+	read_globals = { EventRegistry = { fields = { "RegisterCallback", "TriggerEvent" } } }, -- the stand-in fires callbacks
 }

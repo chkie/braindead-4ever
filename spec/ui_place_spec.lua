@@ -141,25 +141,6 @@ describe("Default place of the step window", function()
 		assert.are.same(hidden, window(ns))
 	end)
 
-	it("stands beside the tracker while the first start is open, then takes its place", function()
-		local ns = S.login({
-			setup = false,
-			before = function()
-				wow.layout({})
-			end,
-		})
-		wow.advance(2)
-		assert.is_true(rawget(_G.BraindeadForeverSetupFrame, "shown"))
-		assert.are.equal(1, _G.ObjectiveTrackerFrame:GetAlpha()) -- the option starts after the first start
-		assert.is_nil(clash(ns, window(ns), { also = { "ObjectiveTrackerFrame" } }))
-		_G.BraindeadForeverSetupFrame.CloseButton:Click()
-		wow.advance(1)
-		assert.are.equal(0, _G.ObjectiveTrackerFrame.alpha)
-		local win = window(ns)
-		assert.is_true(win.r > rect(ns, "ObjectiveTrackerFrame").l, "in the tracker's place")
-		assert.is_nil(clash(ns, win))
-	end)
-
 	it("moves left of the tracker when the module that hides it turns off", function()
 		local ns = login()
 		ns.Modules.Disable("questwatch", "test")

@@ -24,7 +24,7 @@ describe("Messages without a command", function()
 	it("automatic safe mode with the step window down: one chat line", function()
 		S.login({ saved = twoFailedStarts({ flags = { window = false } }) })
 		assert.is_true(BraindeadForeverDB.safeMode)
-		assert.matches("did not start cleanly twice, safe mode is on", wow.output(), 1, true)
+		assert.matches("failed to start cleanly twice, safe mode is on", wow.output(), 1, true)
 		assert.are.equal(1, #wow.printed)
 	end)
 

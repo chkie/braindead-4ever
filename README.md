@@ -1,34 +1,32 @@
 # Braindead 4ever
 
-Braindead 4ever is a free leveling guide addon for World of Warcraft: Forever. Its working title was Pathmark. The routes cover levels 1 to 30; levels 30 to 60 follow with updates.
+Braindead 4ever is a free leveling guide addon for World of Warcraft: Forever. Its working title was Pathmark.
 
-**Status:** on [CurseForge](https://www.curseforge.com/wow/addons/braindead-4ever) since the start of WoW: Forever on 5 November 2026; what changed in each version is in [CHANGELOG.md](CHANGELOG.md), together with the known issues. The routes are computed from open data and marked as provisional. They are being rebuilt zone by zone, starting with the first 20 levels; until a zone is rebuilt, the current route stays.
+**Status:** on [CurseForge](https://www.curseforge.com/wow/addons/braindead-4ever) since WoW: Forever launched on November 5, 2026. Version 1.0: Horde routes for levels 1 to 60, Alliance routes for levels 1 to 30. Alliance routes from level 30 up will follow in later updates. What changed in each version is in [CHANGELOG.md](CHANGELOG.md), along with the known issues.
 
 ## What it is for
 
-- Step-by-step routes from level 1 to 30 for both factions, free of charge with no paid tier. Routes from level 30 to 60 follow with updates.
-- Every step shows where its data comes from. Data taken from other open projects starts out as unconfirmed and is replaced as soon as our own in-game measurements cover it.
+- Step-by-step routes, Horde from level 1 to 60 and Alliance from level 1 to 30, free of charge with no paid tier.
+- A step window in place of Blizzard's quest tracker, an arrow to the target, and the waypoints of the step on the map and the minimap.
+- Start at any level, even with a character you've already played. The addon finds the step that fits your level and quest log.
+- For each dungeon on the route, the step window asks whether you want to run it. The route goes on with or without it.
+- Automation for the route, each part off until you turn it on: accept and turn in quests, take the flight, sell junk and repair, set your hearthstone, deposit and withdraw bank items.
+- A quiet mode button that hides whispers, guild and public channels while you level.
 - Interface in English and German.
 
 ## How it is built
 
-Every change has to pass automated tests, linting, a type check, a format check and a secret scan before it can be merged. I develop Braindead 4ever on my own. I play parts of each release in the Forever client before it goes out, but not every feature.
+Every change has to pass automated tests, linting, a type check, a format check and a secret scan before it can be merged. I develop Braindead 4ever on my own. I usually play parts of a release in the Forever client before it goes out, and sometimes a version goes out before I've played it.
 
-Quest IDs, coordinates and times come from open sources with a known licence or from our own measurements. Each value carries its source.
+Quest IDs, levels, coordinates and flight times come from the game's own data, from sources with a known license or from measurements in the game. Each value carries its source; the sources and their licenses are listed in [NOTICE](NOTICE).
 
-## Data contribution
+## Recording and export
 
-Braindead 4ever records what you do while leveling, in your own game folder: quests accepted and turned in with their place, experience, objects you loot, rare enemies, flight masters, the flights you take and similar finds. Nothing in it names your character, your realm, your guild or other players, and there is no chat. Time is kept relative to the session, the date only as a day.
+Braindead 4ever records what you do while leveling, in your own game folder: quests accepted and turned in with their location, experience, kills, objects you loot, rare enemies, flight masters, the flights you take and similar finds. Nothing in it names your character, your realm, your guild or other players, and no chat is recorded. Times are stored relative to the session, and the date only as a day.
 
-What you discover, Braindead 4ever shares in the game with other players who use it: IDs and map positions only, to your group at once, to your guild and other players 30 to 90 seconds later. Group and guild get addon messages. Other players get short chat lines in a hidden channel that only Braindead 4ever joins and reads, because WoW Forever does not pass addon messages on in such a channel; a line goes out with one of your key presses or clicks, never in a fight or an instance, and no chat window shows it. You can switch sharing on the hidden channel off in the settings, page "Sharing"; the addon then leaves the channel and hears no other players there, and your group and guild still get addon messages. Addon messages and chat lines show the game's sender name to the receiving addon; Braindead 4ever never stores it. Like any chat line, a line in the hidden channel shows the character name to everyone in that channel; the channel has a password, which is part of this source code.
+Braindead 4ever sends nothing to other players in the game.
 
-Braindead 4ever also shares how long each level and each route part took you: active seconds, experience, race and class as numbers, whether you followed the route, the level and the day. These run times carry a random token that Braindead 4ever rolls once per character and derives from nothing else; it only serves to count each level of a character once. Other copies of Braindead 4ever keep them and pass them on, so the routes can be measured against real play ([format](docs/RUN-TIMES.md)). The page "Your run" (right-click menu, `/bd4 stats`) shows your own times per level and, once at least ten runs of your class have reached you, their median and where you stand ([details](docs/RUN-STATS.md)).
-
-The flight connections you see at a flight master and the seconds of flights without a stop go out the same way, as flight point IDs and seconds only, and other copies pass them on until enough players know them ([details](docs/ROUTE-FORMAT.md#flights-in-the-exchange)).
-
-Braindead 4ever tells other players which version of it you run (to your group, your guild and the hidden channel, once per session), so it can say when a newer version is out.
-
-`/bd4 export` shows your data as a text to copy. It holds what you recorded and what other players shared with you, without names; nothing leaves the game unless you copy it. `/bd4 report` builds a problem report without names.
+`/bdexport` opens your data as text you can copy, for bug reports and playtests. Nothing leaves the game unless you copy it. `/bd4 report` creates a problem report with no names in it.
 
 ## Help and problem reports
 

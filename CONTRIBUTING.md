@@ -23,7 +23,7 @@ By opening a pull request you agree that your contribution is licensed under the
 - A new WoW API name goes into `read_globals` in `.luacheckrc` (namespaces with their field list). Check it against the Forever API documentation first (`Gethe/wow-ui-source`, branch `forever`).
 - Add a new addon file to both `Braindead4Ever.toc` and `Braindead4Ever_Camelot.toc`. The test suite checks that both list the same files.
 - Update `docs/STATUS.md` when a feature changes its status. A new client API a feature needs gets a probe check in `Braindead4Ever/Probe/Checks.lua` and its id in `docs/STATUS.md` (the tests compare both).
-- The data collector and the in-game exchange are part of the addon and cannot be switched off (`mandatory = true`). They never store character, realm, guild or chat names.
+- The data collector is part of the addon and cannot be switched off (`mandatory = true`). It never stores character, realm, guild or chat names.
 
 ## Rules for route data
 
@@ -61,7 +61,7 @@ A pull request can only be merged when all checks are green.
 
 ## Releases
 
-A tag `vX.Y.Z` on `main` runs all checks and then the BigWigs packager, which uploads to CurseForge and GitHub Releases (Wago only once the secret `WAGO_API_TOKEN` is set; it is not). Tags containing `alpha` or `beta` become alpha or beta releases. Use annotated tags: `git tag -a v0.1.0 -m "v0.1.0"`.
+A tag `vX.Y.Z` on `main` runs all checks and then the BigWigs packager, which uploads to CurseForge and GitHub Releases (Wago only once the secret `WAGO_API_TOKEN` is set; it is not). Tags containing `alpha` or `beta` become alpha or beta releases. Such a tag can sit on a branch that is not merged into `main` yet; `main` keeps the state of the last release. Use annotated tags: `git tag -a v0.1.0 -m "v0.1.0"`.
 
 The release notes come from [CHANGELOG.md](CHANGELOG.md) (`manual-changelog` in `.pkgmeta`): before a tag, give its top section the version and the date, in English, and keep "Known issues" current. If the Discord secret `DISCORD_WEBHOOK_URL` is set, `release.yml` posts the tag to the channel; the workflow "Discord test" (started by hand) checks the webhook first.
 

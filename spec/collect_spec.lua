@@ -276,7 +276,7 @@ describe("Collector", function()
 	end)
 
 	it("records the legs of the flight network, the chosen flight and its seconds", function()
-		local ns, own = start()
+		local _, own = start()
 		local FP = Enum.FlightPathState
 		wow.world.npc = { guid = "Creature-0-1465-0-2105-352-0000ABC127", name = "Dungar Longdrink" }
 		wow.world.taxi.nodes = {
@@ -301,13 +301,6 @@ describe("Collector", function()
 		assert.are.equal(2, #legs)
 		assert.are.equal("2>4;4>6;4>9", legs[2][7])
 
-		-- A flight with a stop says nothing about one leg: it offers nothing to the exchange (a flight
-		-- without a stop does, spec/flights_spec.lua).
-		local offered, offer = 0, ns.Exchange.Offer
-		ns.Exchange.Offer = function(...)
-			offered = offered + 1
-			return offer(...)
-		end
 		_G.TakeTaxiNode(3)
 		assert.are.equal(3, wow.world.taxi.taken) -- the hook does not replace the original
 		local f = ofKind(own, "flight")
@@ -322,8 +315,6 @@ describe("Collector", function()
 		local land = ofKind(own, "land")
 		assert.are.equal(1, #land)
 		assert.are.same({ "6", "120" }, { land[1][6], land[1][7] })
-		assert.are.equal(0, offered)
-		ns.Exchange.Offer = offer
 	end)
 
 	it("leaves out flights and legs it cannot name", function()
@@ -383,8 +374,62 @@ describe("Collector", function()
 		local k = ofKind(own, "kill")
 		assert.are.equal(1, #k)
 		assert.are.equal("299", k[1][6])
+		assert.is_nil(k[1][7])
 		local g = ofKind(own, "group")
 		assert.are.equal("3", g[#g][6])
+	end)
+
+	it("records kills by the own pet and by party members, and nobody else's", function()
+		local _, own = start()
+		local W = wow.world
+		W.units.pet = { guid = "Pet-0-1465-0-2105-416-0100000001" }
+		W.units.party1 = { guid = "Player-1234-0AAAAAA1", name = "Mitspieler" }
+		W.units.partypet2 = { guid = "Pet-0-1465-0-2105-417-0100000002" }
+		wow.fire("PARTY_KILL", W.units.pet.guid, "Creature-0-1465-0-2105-301-0000ABC131")
+		wow.fire("PARTY_KILL", W.units.party1.guid, "Creature-0-1465-0-2105-302-0000ABC132")
+		wow.fire("PARTY_KILL", W.units.partypet2.guid, "Creature-0-1465-0-2105-303-0000ABC133")
+		wow.fire("PARTY_KILL", "Player-1234-0FFFFFF0", "Creature-0-1465-0-2105-304-0000ABC134")
+		wow.fire("PARTY_KILL", W.units.party1.guid, "Player-1234-0FFFFFF0")
+		local k = ofKind(own, "kill")
+		assert.are.equal(3, #k)
+		assert.are.same({ "301", "p" }, { k[1][6], k[1][7] })
+		assert.are.same({ "302", "g" }, { k[2][6], k[2][7] })
+		assert.are.same({ "303", "g" }, { k[3][6], k[3][7] })
+	end)
+
+	it("records the XP buffs at kills and turn-ins only when they change", function()
+		local _, own = start()
+		local W = wow.world
+		local kill = function(n)
+			wow.fire("PARTY_KILL", W.player.guid, "Creature-0-1465-0-2105-" .. n .. "-0000ABC140")
+		end
+		kill(310)
+		kill(311)
+		W.player.auras[1243969] = { spellId = 1243969 }
+		W.player.auras[429959] = { spellId = 429959, applications = 3 }
+		kill(312)
+		kill(313)
+		W.player.auras[1243969] = nil
+		W.player.auras[429959] = { spellId = 429959, applications = 0 }
+		kill(314)
+		local b = ofKind(own, "buff")
+		assert.are.equal(3, #b)
+		assert.are.same({ "0", "0" }, { b[1][6], b[1][7] })
+		assert.are.same({ "1", "3" }, { b[2][6], b[2][7] })
+		assert.are.same({ "0", "1" }, { b[3][6], b[3][7] })
+	end)
+
+	it("records no buffs on a client without the aura query", function()
+		wow.reset()
+		_G.C_UnitAuras = nil
+		local ns = wow.loadFiles(wow.addonFiles())
+		wow.fire("ADDON_LOADED", "Braindead4Ever")
+		wow.fire("PLAYER_LOGIN")
+		wow.fire("PLAYER_ENTERING_WORLD", true, false)
+		local own = ns.Collector.own
+		wow.fire("PARTY_KILL", wow.world.player.guid, "Creature-0-1465-0-2105-320-0000ABC150")
+		assert.are.equal(1, #ofKind(own, "kill"))
+		assert.are.equal(0, #ofKind(own, "buff"))
 	end)
 
 	it("samples the position only after a real move", function()
@@ -448,29 +493,45 @@ describe("Collector", function()
 	end)
 end)
 
-describe("Mandatory data contribution", function()
-	it("refuses /bd4 flag for the collector and the exchange", function()
+describe("Mandatory data recording", function()
+	it("refuses /bd4 flag for the collector", function()
 		start()
 		SlashCmdList.BRAINDEADFOREVER("flag collector off")
-		SlashCmdList.BRAINDEADFOREVER("flag exchange off")
 		assert.is_nil(BraindeadForeverDB.flags.collector)
-		assert.is_nil(BraindeadForeverDB.flags.exchange)
 		assert.matches("collector is part of the addon and cannot be turned off", wow.output(), 1, true)
 	end)
 
 	it("ignores a flag written into the SavedVariables by hand", function()
-		local ns = start({ saved = { flags = { collector = false, exchange = false, report = false } } })
+		local ns = start({ saved = { flags = { collector = false, report = false } } })
 		assert.are.equal("on", ns.Modules.state.collector)
-		assert.are.equal("on", ns.Modules.state.exchange)
 		assert.are.equal("off", ns.Modules.state.report)
 	end)
 
-	it("keeps sharing in a safe mode set by hand, but not in the automatic one", function()
+	it("keeps recording in a safe mode set by hand and in the automatic one", function()
 		local ns = start({ saved = { safeMode = true, autoSafe = false } })
-		assert.are.equal("on", ns.Modules.state.exchange)
-		ns = start({ saved = { safeMode = true, autoSafe = true, boot = { version = "dev", fails = 2 } } })
-		assert.are.equal("off", ns.Modules.state.exchange)
 		assert.are.equal("on", ns.Modules.state.collector)
+		ns = start({ saved = { safeMode = true, autoSafe = true, boot = { version = "dev", fails = 2 } } })
+		assert.are.equal("on", ns.Modules.state.collector)
+	end)
+
+	it("drops the received finds, run times and flight legs of version 0.9", function()
+		start({
+			collect = {
+				schema = 1,
+				install = "abcdefghijkl",
+				own = {},
+				net = { seq = 1, chunks = { "chunk" } },
+				runs = { list = { "s;1" } },
+				flights = { legs = {} },
+			},
+			char = { id = "abcdefghij", run = "abc123" },
+		})
+		assert.is_nil(BraindeadForeverCollectDB.net)
+		assert.is_nil(BraindeadForeverCollectDB.runs)
+		assert.is_nil(BraindeadForeverCollectDB.flights)
+		assert.are.equal("abcdefghijkl", BraindeadForeverCollectDB.install)
+		assert.is_nil(BraindeadForeverCharDB.run)
+		assert.are.equal("abcdefghij", BraindeadForeverCharDB.id)
 	end)
 end)
 
@@ -496,6 +557,26 @@ describe("Export of collected data", function()
 		SlashCmdList.BRAINDEADFOREVER("export")
 		assert.matches("no new data to share yet", wow.output(), 1, true)
 		SlashCmdList.BRAINDEADFOREVER("export all")
+		assert.matches("^PM1:", win.box:GetText())
+	end)
+
+	it("/bdexport opens the window with the prompt, Ctrl+C closes it and says where to paste", function()
+		local ns, own = start()
+		wow.fire("PLAYER_DEAD")
+		assert.are.equal("/bdexport", SLASH_BRAINDEADEXPORT1)
+		SlashCmdList.BRAINDEADEXPORT("")
+		local win = ns.CopyWindow()
+		assert.is_true(win:IsShown())
+		assert.is_true(win.prompt:IsShown())
+		assert.matches("Ctrl+C", win.prompt:GetText(), 1, true)
+		assert.matches("^PM1:d:", win.box:GetText())
+		wow.world.ctrl = true
+		win.box.scripts.OnKeyUp(win.box, "C")
+		assert.is_false(win:IsShown())
+		assert.is_true(own.db.acked > 0)
+		assert.matches("#exports", wow.output(), 1, true)
+		SlashCmdList.BRAINDEADEXPORT(" ALL ")
+		assert.is_true(win:IsShown())
 		assert.matches("^PM1:", win.box:GetText())
 	end)
 

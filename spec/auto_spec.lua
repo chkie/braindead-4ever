@@ -3,8 +3,7 @@
 -- the quests of the current part of the route, goes on to the reward page and hands them in with a reward
 -- only when there is no choice or exactly one. Foreign quests, quests beyond the next steps and skipped
 -- quests stay untouched; gossip only ever gets the line of such a quest. Nothing in a fight or during a
--- loading screen, Shift pauses the dialog, the hardcore-safe mode takes no quest the route warns about,
--- the module turns itself off without the client's API, and a call the server ignores leaves the dialog
+-- loading screen, Shift pauses the dialog, the module turns itself off without the client's API, and a call the server ignores leaves the dialog
 -- as it was (requirement A40, gamepad). The route is a small one of our own, so changes of the real route
 -- data do not touch these tests.
 local wow = require("spec.helpers.wow")
@@ -286,45 +285,6 @@ describe("Optional automation", function()
 			assert.are.same({}, calls())
 			wow.fire("LOADING_SCREEN_DISABLED")
 			detail(A)
-			assert.are.same({ { "AcceptQuest" } }, calls())
-		end)
-	end)
-
-	describe("hardcore-safe mode", function()
-		local function high(ns)
-			ns.Route.Runtime().quests[B][1] = 9 -- 8 levels above the character
-		end
-
-		it("takes no quest too far above the character, like the route's warning", function()
-			local ns = login({ saved = { ui = { hardcore = "on" } } })
-			high(ns)
-			offers({ B, A }, {})
-			wow.fire("GOSSIP_SHOW")
-			assert.are.same({ { "C_GossipInfo.SelectAvailableQuest", A } }, calls())
-			finish()
-			detail(B)
-			assert.are.same({}, calls())
-		end)
-
-		it("takes no quest the client marks elite", function()
-			login({
-				saved = { ui = { hardcore = "on" } },
-				before = function()
-					_G.C_QuestLog.IsEliteQuest = function(q)
-						return q == A
-					end
-				end,
-			})
-			detail(A)
-			assert.are.same({}, calls())
-			detail(B)
-			assert.are.same({ { "AcceptQuest" } }, calls())
-		end)
-
-		it("takes such a quest when the mode is off", function()
-			local ns = login({ saved = { ui = { hardcore = "off" } } })
-			high(ns)
-			detail(B)
 			assert.are.same({ { "AcceptQuest" } }, calls())
 		end)
 	end)

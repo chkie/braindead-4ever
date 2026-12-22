@@ -301,6 +301,31 @@ def flight_facts(frames, npcs, zone_of):
     return list(nodes.values()), edges, model
 
 
+def trip_facts():
+    """Measured trips with stops: one record per flown sequence of flight points that was the only one
+    seen for its trip, flown without the Frequent Flier talent, with the median of its flight seconds
+    (own before EG Link). A trip with stops costs about the sum of its legs, but single trips stray (82
+    trips measured 2026-12-21: median -2 s, -158 to +90 s); where the whole trip is measured, its value
+    replaces the sum."""
+    timed = {}
+    for src in ("eglink", "own"):
+        for t in _read(src, "flights.jsonl"):
+            if t.get("talent") or len(t["paths"]) != 1 or len(t["paths"][0]) < 3 or not t.get("seconds"):
+                continue
+            c = timed.setdefault((src, tuple(t["paths"][0])), collections.Counter())
+            for secs, n in t["seconds"].items():
+                c[int(secs)] += n
+    out = {}
+    for (src, path), c in sorted(timed.items(), key=lambda kv: kv[0][0] == "own"):
+        out[path] = {
+            "key": ">".join(str(x) for x in path),
+            "path": list(path),
+            "seconds": {"v": _median(c), "src": [src], "flights": sum(c.values())},
+            "status": "unbestätigt",
+        }
+    return [out[p] for p in sorted(out)]
+
+
 def run(frames):
     zone_of = ZoneOf(frames)
     every, kept = npc_facts(frames, zone_of)

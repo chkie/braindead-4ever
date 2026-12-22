@@ -37,7 +37,6 @@ local Probe = { CHECKS = {}, seen = {}, mem = { results = {}, plan = {}, blocked
 ns.Probe = Probe
 
 Probe.PLANS = { planned = true, built = true, verified = true, blocked = true }
-Probe.PREFIX = "BDFProbe" -- own addon message prefix for the burst and loopback test
 
 local MAX_BLOCKED = 20
 
@@ -330,10 +329,6 @@ frame:SetScript("OnEvent", function(_, event, ...)
 		if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
 			Blocked(event, ...)
 		end
-		local prefix = ...
-		if event == "CHAT_MSG_ADDON" and not U.IsSecret(prefix) and prefix == Probe.PREFIX then
-			Probe.loopback = (Probe.loopback or 0) + 1
-		end
 		if contextEvents[event] then
 			Probe.OnContext(event)
 		end
@@ -357,7 +352,7 @@ function Probe.Subscribe()
 			Subscribe(c.when)
 		end
 	end
-	for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CHAT_MSG_ADDON" }) do
+	for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
 		Subscribe(ev)
 	end
 end

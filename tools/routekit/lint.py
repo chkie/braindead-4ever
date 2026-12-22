@@ -24,10 +24,13 @@ from . import game, geo, routefmt
 from .io import read_jsonl, repo_path
 
 # Decision FD-1101: data may be taken from these sources only. "own" = our own measurement.
-DATA_SOURCES = {"polestar", "att", "eglink", "own"}
+DATA_SOURCES = {"polestar", "att", "eglink", "own", "client"}
 # Route logic written by the team (travel, notes, planned levels) carries "plan".
 LOGIC_SOURCES = DATA_SOURCES | {"plan"}
 DATA_VERBS = {"accept", "complete", "turnin", "collect", "goto"}
+# Format 2 (version 1): the route itself is a data source of its own.
+SOURCES_V2 = LOGIC_SOURCES | {"route"}
+TEXT_LOCALES = ("deDE", "enUS")
 AGREE_YARDS = 10.0
 FRAME_MARGIN = 50.0
 LEVEL_ABOVE = 2  # DR 20 §5.6: quest level at most 2 above the planned level
@@ -120,7 +123,7 @@ class Facts:
         return out
 
     def positions(self, q):
-        """[(uiMap, west, north, seen sources)] known for a quest: giver, ender, objectives."""
+        """[(uiMap, west, north, seen sources)] known for a quest: giver, ender, objectives and places."""
         r = self.q.get(q)
         out = []
         if not r:
@@ -129,7 +132,7 @@ class Facts:
             p = r.get(f)
             if p:
                 out.append((p["v"][0], p["v"][1], p["v"][2], set(p.get("seen", p.get("src", [])))))
-        for o in r.get("obj", []):
+        for o in r.get("obj", []) + r.get("places", []):
             if o.get("pos"):
                 out.append((o["pos"][0], o["pos"][1], o["pos"][2], set(o.get("src", []))))
         return out
@@ -179,15 +182,8 @@ def _effective(mod_filter, step_filter, el_filter, universe_races, universe_clas
     return races, classes
 
 
-def lint_module(mod, facts):
-    errs = []
-    path = mod.path
-
-    def E(code, line, msg, quest=None):
-        errs.append(Error(code, path, line, msg, quest, mod.key))
-
-    for line, msg in mod.errors:
-        E("syntax", line, msg)
+def _lint_header(mod, E, sources):
+    """Header rules common to format 1 and 2 (sources: allowed keys of #sources)."""
     for k in routefmt.HEADERS_REQUIRED:
         if k not in mod.header:
             E("kopf", 1, "Kopfzeile #%s fehlt" % k)
@@ -208,12 +204,30 @@ def lint_module(mod, facts):
     if h.get("sources"):
         for part in h["sources"].split():
             key = part.split("=", 1)[0]
-            if key not in DATA_SOURCES:
+            if key not in sources:
                 E("quelle", mod.header_lines["sources"], "Quelle '%s' ist nach FD-1101 keine Datenquelle" % key)
     if h.get("text"):
         hits = blocked(h["text"])
         if hits:
             E("sperrliste", mod.header_lines["text"], "Sperrliste: %s" % ", ".join(hits))
+    if h.get("levels") and not mod.levels():
+        E("kopf", mod.header_lines["levels"], "#levels nicht im Format a-b")
+
+
+def lint_module(mod, facts, texts=None):
+    """texts: {key: {locale: text}} of the faction's text table (format 2)."""
+    errs = []
+    path = mod.path
+
+    def E(code, line, msg, quest=None):
+        errs.append(Error(code, path, line, msg, quest, mod.key))
+
+    for line, msg in mod.errors:
+        E("syntax", line, msg)
+    if mod.format == 2:
+        return errs + lint_module2(mod, facts, texts)
+    _lint_header(mod, E, DATA_SOURCES)
+    h = mod.header
     opt = mod.optional()
     if opt is None:
         E("kopf", mod.header_lines["optional"], "#optional nicht im Format <Art> <Quest-IDs>")
@@ -226,8 +240,6 @@ def lint_module(mod, facts):
                 if q not in accepted:
                     E("kopf", mod.header_lines["optional"], "#optional nennt Quest %d, die das Modul nicht annimmt" % q, q)
     levels = mod.levels()
-    if h.get("levels") and not levels:
-        E("kopf", mod.header_lines["levels"], "#levels nicht im Format a-b")
 
     faction = h.get("faction")
     universe_races = game.races_of(faction) if faction in (game.ALLIANCE, game.HORDE) else list(game.RACES)
@@ -336,14 +348,179 @@ def lint_module(mod, facts):
                     if any(e.verb == "travel" and e.args.get("how") == "fly" for e in st.elements):
                         verbs.add("fp")  # a flight lands at the flight master of a flight point
                     cands += facts.service_positions(verbs, faction)
+                    # same place: same zone, or the same world point recorded on another map of the
+                    # same continent (a city and the zone around it, EG Link measures on the map the
+                    # player had open)
                     ok = any(
-                        zone_key(p[0]) == zone_key(m) and geo.dist((p[2], p[1]), (wy, wx)) <= AGREE_YARDS and set(ext) <= p[3]
+                        (zone_key(p[0]) == zone_key(m) or facts.frames.instance(p[0]) == facts.frames.instance(m) is not None)
+                        and geo.dist((p[2], p[1]), (wy, wx)) <= AGREE_YARDS
+                        and set(ext) <= p[3]
                         for p in cands
                     )
                     if not ok:
                         E("beleg", line, "Koordinate ist durch die genannten Quellen nicht belegt", step_quests[0] if step_quests else None)
             if el.verb == "travel" and el.args["map"] not in game.ZONES and el.args["map"] not in facts.frames.by_map:
                 E("karte", line, "Reiseziel uiMap %d unbekannt" % el.args["map"])
+    return errs
+
+
+def lint_module2(mod, facts, texts=None):
+    """Rules for a format 2 module (docs/ROUTE-FORMAT.md §Linter, format 2). The route decides
+    what the player does; the content rules of format 1 (beleg, stufe, speed, vorquest,
+    filter, gegenstand, reise, ruecksprung, reihenfolge) do not apply. Checked: header, step IDs, provenance,
+    maps, the text table, quests of the other faction, references inside the module."""
+    errs = []
+    path = mod.path
+    texts = texts or {}
+
+    def E(code, line, msg, quest=None):
+        errs.append(Error(code, path, line, msg, quest, mod.key))
+
+    _lint_header(mod, E, SOURCES_V2)
+    if "optional" in mod.header:
+        E("kopf", mod.header_lines["optional"], "#optional gibt es in Format 2 nicht; Format 2 führt optionale Schritte mit opt")
+    faction = mod.header.get("faction")
+    frames = getattr(facts, "frames", None)
+    seen = {}
+    for st in mod.steps:
+        if st.id in seen:
+            E("schritt", st.line, "Schritt-ID @%s doppelt (erste in Zeile %d)" % (st.id, seen[st.id]))
+        seen[st.id] = st.line
+        for x in st.elements + st.conds:
+            verb = getattr(x, "verb", None) or "when %s" % x.kind
+            q = x.args.get("q") if hasattr(x, "verb") else None
+            if not x.src:
+                E("herkunft", x.line, "'%s' ohne Herkunft (src=)" % verb, q)
+            else:
+                bad = [s for s in x.src if s not in SOURCES_V2]
+                if bad:
+                    E("quelle", x.line, "Quelle %s ist nicht zugelassen" % ",".join(bad), q)
+            if x.status is None:
+                E("status", x.line, "'%s' ohne status=" % verb, q)
+            elif x.status not in routefmt.STATUS:
+                E("status", x.line, "unbekannter Status '%s'" % x.status, q)
+            elif x.status == "bestätigt" and "own" not in x.src:
+                E("status", x.line, "'bestätigt' nur mit eigener Messung (src=own)", q)
+        for el in st.elements:
+            a = el.args
+            if el.verb == "note":
+                hits = blocked(a.get("text", ""))
+                if hits:
+                    E("sperrliste", el.line, "Sperrliste: %s" % ", ".join(hits))
+            for key in ([a["key"]] if el.verb == "hint" else a["keys"].split() if el.verb == "choose" else []):
+                entry = texts.get(key, {})
+                missing = [loc for loc in TEXT_LOCALES if loc not in entry]
+                if missing:
+                    E("text", el.line, "Text '%s' fehlt in der Texttabelle (%s)" % (key, ", ".join(missing)))
+            if el.verb in ("goto", "pin") and frames is not None:
+                m = a["map"]
+                if m not in frames.by_map:
+                    E("karte", el.line, "uiMap %d unbekannt" % m)
+                elif "wx" in a and not frames.contains(m, a["wy"], a["wx"], FRAME_MARGIN):
+                    E("karte", el.line, "Punkt %.1f,%.1f liegt nicht auf uiMap %d (Achsen vertauscht?)" % (a["wx"], a["wy"], m))
+            if el.verb in ("travel", "line") and frames is not None:
+                m = a["map"]
+                if m not in game.ZONES and m not in frames.by_map:
+                    E("karte", el.line, "uiMap %d unbekannt" % m)
+            if el.verb == "accept" and facts is not None and faction:
+                for q in [a["q"]] if "q" in a else a.get("qs", []):
+                    side = facts.side(q) if q in facts.q else None
+                    if side and side != "B" and side != faction[0]:
+                        E("fraktion", el.line, "Quest %d gehört zur anderen Fraktion" % q, q)
+        for c in st.conds:
+            if (c.kind == "zone" and frames is not None and c.args["id"] not in game.ZONES
+                    and c.args["id"] not in game.INSTANCE_MAPS and c.args["id"] not in frames.by_map):
+                E("karte", c.line, "uiMap %d unbekannt" % c.args["id"])
+    return errs
+
+
+def load_texts(root=None):
+    """{faction: {key: {locale: text}}} from data/routes/<faction>/TEXTS, plus parse errors (path, line, message)."""
+    root = root or repo_path("data", "routes")
+    out, errors = {}, []
+    for path in sorted(glob.glob(os.path.join(root, "*", "TEXTS"))):
+        faction = os.path.basename(os.path.dirname(path)).capitalize()
+        table = out.setdefault(faction, {})
+        with open(path, encoding="utf-8") as fh:
+            for no, raw in enumerate(fh, 1):
+                line = routefmt._strip_comment(raw.rstrip("\n")).strip()
+                if not line:
+                    continue
+                m = re.fullmatch(r'(?P<key>[a-z0-9]+(?:-[a-z0-9]+)*)\s+(?P<loc>[a-z]{2}[A-Z]{2})\s+"(?P<text>[^"]*)"', line)
+                if not m:
+                    errors.append((path, no, "Textzeile nicht im Format <schlüssel> <sprache> \"<text>\""))
+                    continue
+                entry = table.setdefault(m.group("key"), {})
+                if m.group("loc") in entry:
+                    errors.append((path, no, "Text '%s' %s doppelt" % (m.group("key"), m.group("loc"))))
+                entry[m.group("loc")] = m.group("text")
+    return out, errors
+
+
+def lint_texts(texts, errors=()):
+    """The text tables: format, both locales, block list."""
+    errs = [Error("text", p, no, msg) for p, no, msg in errors]
+    for faction, table in sorted(texts.items()):
+        for key, entry in sorted(table.items()):
+            for loc in TEXT_LOCALES:
+                if loc not in entry:
+                    errs.append(Error("text", "data/routes/%s/TEXTS" % faction.lower(), 0, "Text '%s' ohne %s" % (key, loc)))
+            for loc, t in entry.items():
+                hits = blocked(t)
+                if hits:
+                    errs.append(Error("sperrliste", "data/routes/%s/TEXTS" % faction.lower(), 0, "Text '%s' %s: %s" % (key, loc, ", ".join(hits))))
+    return errs
+
+
+def _ref(keys, mods, cur, target):
+    """(module, step) a reference names: '<id>' in the current module, '<module>/<id>' in another."""
+    if "/" in target:
+        mk, sid = target.split("/", 1)
+    else:
+        mk, sid = cur.key, target
+    m = mods.get(mk)
+    if m is None:
+        return None, None
+    return m, next((st for st in m.steps if st.id == sid), None)
+
+
+def lint_route2(mods, keys, race, cls, label):
+    """Per combination, format 2: every step that waits for another (after=), every jump and every reference
+    to another module names a step this combination sees; a reference to another module names a module of
+    this combination's route."""
+    errs = []
+    visible = set()
+    for key in keys:
+        m = mods.get(key)
+        if m is None or (m.filter and not m.filter.applies(race, cls)):
+            continue
+        for st in m.steps:
+            if not st.filter or st.filter.applies(race, cls):
+                visible.add((m.key, st.id))
+    for key in keys:
+        m = mods.get(key)
+        if m is None or m.format != 2 or (m.filter and not m.filter.applies(race, cls)):
+            continue
+        for st in m.steps:
+            if (m.key, st.id) not in visible:
+                continue
+
+            def E(line, msg):
+                errs.append(Error("verweis", m.path, line, "%s [%s]" % (msg, label), None, m.key))
+
+            refs = [(k, st.opts[k], st.line) for k in ("until", "after") if st.opts.get(k) not in (None, "next", "end")]
+            refs += [("jump", el.args["to"], el.line) for el in st.elements
+                     if el.verb == "jump" and (not el.filter or el.filter.applies(race, cls))]
+            for kind, target, line in refs:
+                tm, tst = _ref(keys, mods, m, target)
+                if "/" in target and (tm is None or tm.key not in keys):
+                    E(line, "%s=%s: Modul nicht in der Route dieser Kombination" % (kind, target))
+                elif tst is None:
+                    E(line, "%s=%s: Schritt fehlt" % (kind, target))
+                elif kind != "until" and (tm.key, tst.id) not in visible:
+                    E(line, "%s=%s: diese Kombination sieht den Schritt nicht" % (kind, target))
+                elif kind == "jump" and "/" in target and keys.index(tm.key) <= keys.index(m.key):
+                    E(line, "jump %s führt zurück; ein Sprung geht nur nach vorn" % target)
     return errs
 
 
@@ -467,26 +644,32 @@ def load_routes(root=None):
     return mods, comps
 
 
-def lint_all(mods, comps, facts, combos=True, combo_list=None, modes=routefmt.MODES):
+def lint_all(mods, comps, facts, combos=True, combo_list=None, modes=routefmt.MODES, texts=None):
+    """texts: {faction: {key: {locale: text}}} (load_texts)."""
     errs = []
     keys_seen = {}
+    texts = texts or {}
     for key, m in mods.items():
         if key in keys_seen:
             errs.append(Error("kopf", m.path, 1, "#module '%s' doppelt (%s)" % (key, keys_seen[key])))
         keys_seen[key] = m.path
-        errs.extend(lint_module(m, facts))
+        errs.extend(lint_module(m, facts, texts.get(m.faction, {})))
     if not combos:
         return errs
     for c in comps:
         for line, msg in c.errors:
             errs.append(Error("syntax", c.path, line, msg))
+    # every faction in speed and in the other modes its COMPOSE names (the Horde of version 1 has speed only)
     for mode in modes:
         for race, cls in combo_list or game.all_combos():
             faction = game.faction_of(race)
             comp = next((c for c in comps if c.faction == faction and mode in c.modes), None)
             label = "%s/%s/%s" % (mode, game.RACES[race][0], game.CLASSES[cls])
             if comp is None:
-                errs.append(Error("compose", "data/routes", 0, "keine Zusammenstellung für %s" % label))
+                # speed is the mode the addon plays: always an error; another mode only for a faction whose
+                # COMPOSE names none of the modes
+                if mode == "speed" or not any(c.faction == faction and set(c.modes) & set(modes) for c in comps):
+                    errs.append(Error("compose", "data/routes", 0, "keine Zusammenstellung für %s" % label))
                 continue
             keys = comp.route(mode, race, cls)
             if not keys:
@@ -496,7 +679,10 @@ def lint_all(mods, comps, facts, combos=True, combo_list=None, modes=routefmt.MO
                 m = mods.get(k)
                 if m and (m.faction != faction or m.mode != mode):
                     errs.append(Error("compose", comp.path, 0, "Modul %s passt nicht zu %s" % (k, label)))
-            errs.extend(lint_route(mods, keys, race, cls, facts, label))
+            if any(mods.get(k) is not None and mods[k].format == 2 for k in keys):
+                errs.extend(lint_route2(mods, keys, race, cls, label))
+            else:
+                errs.extend(lint_route(mods, keys, race, cls, facts, label))
     return errs
 
 
@@ -605,7 +791,9 @@ def main(files=None, combos=True, facts=None, out=sys.stdout):
         combos = False
     else:
         mods, comps = load_routes()
-    errs = lint_all(mods, comps, facts, combos=combos)
+    texts, text_errors = load_texts()
+    errs = lint_all(mods, comps, facts, combos=combos, texts=texts)
+    errs += lint_texts(texts, text_errors)
     if not files:
         sf = load_service_facts()
         errs += lint_facts(sf["npcs"], sf["flightnodes"], sf["flightedges"], facts.frames)

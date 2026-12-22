@@ -17,14 +17,13 @@ local ALLOWED_NEW_GLOBALS = {
 	SLASH_BRAINDEADFOREVER1 = true,
 	SLASH_BRAINDEADFOREVER2 = true,
 	SLASH_BRAINDEADFOREVER3 = true,
-	-- Interface (Welle 5): font copies of Blizzard objects (CreateFont needs a name) and the setup
-	-- window (Escape closes frames by name).
+	SLASH_BRAINDEADEXPORT1 = true,
+	-- Interface (Welle 5): font copies of Blizzard objects (CreateFont needs a name).
 	BraindeadForeverFontHeader = true,
 	BraindeadForeverFontStep = true,
 	BraindeadForeverFontLine = true,
 	BraindeadForeverFontSmall = true,
 	BraindeadForeverFontStatus = true,
-	BraindeadForeverSetupFrame = true,
 	-- Key bindings (Welle 9): the handler Bindings.xml calls and the names on Blizzard's binding page.
 	BraindeadForeverBinding = true,
 	BINDING_HEADER_BRAINDEADFOREVER = true,
@@ -34,9 +33,11 @@ local ALLOWED_NEW_GLOBALS = {
 	BINDING_NAME_BRAINDEADFOREVER_BACK = true,
 	BINDING_NAME_BRAINDEADFOREVER_WINDOW = true,
 	BINDING_NAME_BRAINDEADFOREVER_MINI = true,
-	BINDING_NAME_BRAINDEADFOREVER_STATS = true,
 	-- Quest item button (M8): a secure button needs a name for its click binding, and the binding's name.
 	BraindeadForeverQuestItemButton = true,
+	BraindeadForeverIntroFrame = true, -- the introduction window: Escape closes it through UISpecialFrames
+	BraindeadForeverQuestItemButton2 = true, -- buttons 2 and 3 for the companion steps (format 2)
+	BraindeadForeverQuestItemButton3 = true,
 	["BINDING_NAME_CLICK BraindeadForeverQuestItemButton:LeftButton"] = true,
 }
 

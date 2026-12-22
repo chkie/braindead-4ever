@@ -3,7 +3,8 @@
 
 Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0. Changes made
 here: reduced to quest facts (who gives and takes a quest, where players stood, which faction
-the server describes a quest for, levels and race mask from the server cache), to service NPCs
+the server describes a quest for, levels, race mask, XP class and multiplier, quest kind and
+objectives from the server cache, the XP turn-ins paid), to service NPCs
 (class trainers, innkeepers and flight masters: role from the window a player opened, side,
 flight point, where players stood) and to flights (the flight points of each trip, how many
 flights took how many seconds), merged over all builds of the products wow_classic_beta and
@@ -25,6 +26,15 @@ MAX_POSITIONS = 6
 ROLE_OF_INTERACTION = {"Binder": "innkeeper", "TaxiNode": "flightmaster"}
 CLASS_TRAINER_TYPE = 0
 SIDES = {"Alliance": "A", "Horde": "H"}
+# Objective kinds of the quest cache -> kinds of the facts; the rest (criteria, area triggers) is "event"
+OBJECTIVE_KINDS = {"item": "item", "monster": "kill", "talkTo": "talk", "gameObject": "object"}
+
+
+XP_LEVELS = 5  # a character up to this many levels above the quest gets its full XP
+
+
+def _build_key(build):
+    return tuple(int(x) for x in build.split("."))
 
 
 def _load(path):
@@ -48,6 +58,7 @@ def run(src_dir, out_dir):
     trainer_type = {}  # npcId -> set of trainer types seen
     masters = {}  # npcId -> flight point
     routes = {}  # "from>to[|frequentFlier:rank]" -> {"paths": set, "seconds": Counter, "sources"}
+    paid = collections.defaultdict(dict)  # quest -> build -> [(character level, xp)] of turn-ins that paid XP
 
     def npc_entry(ident):
         return service.setdefault(ident, {"roles": set(), "sides": set(), "pos": [], "sources": 0})
@@ -68,7 +79,7 @@ def run(src_dir, out_dir):
         name = os.path.basename(path)
         if product not in ("wow_classic_beta", "wowf"):
             continue
-        if name not in ("npcs.json", "quest_scan.json", "quests.enUS.json", "game_rules.json", "trainers.json", "flights.json"):
+        if name not in ("npcs.json", "quest_scan.json", "quests.enUS.json", "game_rules.json", "trainers.json", "flights.json", "turn_ins.json"):
             continue
         builds.add(product + "/" + build)
         d = _load(path)
@@ -137,6 +148,27 @@ def run(src_dir, out_dir):
                 if r.get("raceMask"):
                     mask = int(r["raceMask"], 16)
                     rec["racesMask"] = 0 if mask == 0xFFFFFFFFFFFFFFFF else mask
+                rewards = r.get("rewards") or {}
+                if rewards.get("xpDifficulty") is not None:
+                    rec["xpd"] = rewards["xpDifficulty"]
+                    rec["xpm"] = rewards.get("xpMultiplier", 1.0)
+                rec["type"] = r.get("questInfoId") or 0
+                objs = []
+                for i, o in enumerate(r.get("objectives") or []):
+                    entry = {"k": OBJECTIVE_KINDS.get(o.get("type"), "event"), "n": i + 1}
+                    if o.get("objectId") is not None:
+                        entry["id"] = o["objectId"]
+                    if o.get("amount") is not None:
+                        entry["count"] = o["amount"]
+                    objs.append(entry)
+                if objs:
+                    rec["obj"] = objs
+        elif name == "turn_ins.json" and product == "wowf":
+            for qid, seen in d.get("quests", {}).items():
+                for o in seen:
+                    if o.get("maxLevel") or o.get("xpDisabled") or o.get("xp") is None or o.get("level") is None:
+                        continue
+                    paid[int(qid)].setdefault(build, []).append((o["level"], o["xp"]))
         elif name == "game_rules.json":
             for key, r in d.get("starts", {}).items():
                 s = starts.setdefault(key, {"positions": [], "count": 0})
@@ -145,6 +177,18 @@ def run(src_dir, out_dir):
                     pp = _pos(p)
                     if pp and pp not in s["positions"]:
                         s["positions"].append(pp)
+
+    # XP a turn-in paid: the smallest of the newest build that measured the quest with a character at most
+    # XP_LEVELS above the quest (no reduction); bonuses of the character only add
+    for q, by_build in paid.items():
+        lvl = quests.get(q, {}).get("level")
+        if lvl is None:
+            continue
+        for b in sorted(by_build, key=_build_key, reverse=True):
+            xs = [xp for level, xp in by_build[b] if level <= lvl + XP_LEVELS]
+            if xs:
+                quests[q]["xpSeen"] = {"v": min(xs), "build": b}
+                break
 
     records = []
     for q, rec in quests.items():

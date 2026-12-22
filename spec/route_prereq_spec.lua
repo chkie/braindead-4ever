@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Prerequisites from player data (Welle 4, task 3): the rule shared with tools/routekit/prereq.py,
--- what the collector records when an NPC offers or a player takes a quest, the exchange message,
--- and how the route uses confirmed prerequisites at once and marks the chain incomplete until then.
--- Simulated runs: three players in three sessions, two of them reach the third through the exchange.
+-- what the collector records when an NPC offers or a player takes a quest (nothing goes to other
+-- players), and how the route uses confirmed prerequisites at once and marks the chain incomplete until
+-- then.
 local wow = require("spec.helpers.wow")
 local json = require("spec.helpers.json")
 
@@ -34,16 +34,6 @@ local function records(ns, kind)
 				end
 				out[#out + 1] = f
 			end
-		end
-	end
-	return out
-end
-
-local function sentPrereq()
-	local out = {}
-	for _, m in ipairs(wow.world.sent) do
-		if m.prefix == "BDF" and m.msg:match("^p;") then
-			out[#out + 1] = m.msg
 		end
 	end
 	return out
@@ -115,37 +105,9 @@ describe("Prerequisite rule", function()
 	end)
 end)
 
-describe("Exchange message for prerequisite observations", function()
-	wow.reset({})
-	local Proto = wow.loadFiles({ "Braindead4Ever/Collector/Proto.lua" }).Proto
-
-	it("carries token, quest, link, unlock and two short ID lists", function()
-		local msg = Proto.Format("p", "a1b2c3", 900002, 900001, 1, "900005.900006", "")
-		assert.are.equal("p;1;a1b2c3;900002;900001;1;900005.900006;", msg)
-		local f = Proto.Parse(msg)
-		assert.are.equal("p", f.kind)
-		assert.are.same({ "a1b2c3", 900002, 900001, 1, "900005.900006", "" }, { unpack(f, 1, f.n) })
-		assert.are.equal("p;900002;a1b2c3", Proto.Key(f))
-	end)
-
-	it("rejects broken tokens and lists", function()
-		assert.is_nil(Proto.Format("p", "A1B2C3", 900002, 0, 0, "", ""))
-		assert.is_nil(Proto.Format("p", "a1b2c3", 900002, 0, 2, "", ""))
-		assert.is_nil(Proto.Format("p", "a1b2c3", 900002, 0, 0, "1.x", ""))
-		local eleven = {}
-		for i = 1, 11 do
-			eleven[i] = 900000 + i
-		end
-		assert.is_nil(Proto.Format("p", "a1b2c3", 900002, 0, 0, table.concat(eleven, "."), ""))
-		local _, err = Proto.Parse("p;1;a1b2c3;900002;0;0;1..2;")
-		assert.are.equal("bad", err)
-	end)
-end)
-
 describe("Collector: prerequisite observations", function()
-	it("records link, unlock, recent turn-ins and checks at an accept and offers them to the group", function()
+	it("records link, unlock, recent turn-ins and checks at an accept", function()
 		local ns = wow.session()
-		wow.world.group.party = true
 		visit(900010, 900011) -- an earlier, unrelated turn-in elsewhere in the session
 		visit(900001, 900002)
 		local acc = records(ns, "accept")
@@ -156,8 +118,7 @@ describe("Collector: prerequisite observations", function()
 		assert.are.equal("900001", last[14], "turned in directly before at the giver")
 		assert.are.equal("1", last[15], "the NPC did not offer it before the turn-in")
 		assert.are.equal("900010", last[16], "recent turn-ins count as done")
-		local msgs = sentPrereq()
-		assert.are.equal(("p;1;%s;900002;900001;1;900010;"):format(last[13]), msgs[#msgs])
+		assert.are.same({}, wow.world.sent, "no addon message leaves the client")
 		-- the own observation is in the route's store at once
 		assert.are.same({ 900001, 900010 }, ns.Route.Candidates(900002))
 	end)
@@ -269,23 +230,21 @@ describe("Route: prerequisites from player data", function()
 		end
 	end
 
-	local function explorer()
-		local ns = wow.session()
-		assert.is_true(ns.Route.SetMode("explorer"))
-		return ns
+	local function session()
+		return wow.session()
 	end
 
 	it("marks the chain of a quest without known prerequisites as incomplete", function()
-		local ns = explorer()
+		local ns = session()
 		local q, _, rt = pick(ns)
-		assert.is_number(q, "no quest with unknown prerequisites in the explorer route")
+		assert.is_number(q, "no quest with unknown prerequisites in the route")
 		assert.are.equal("incomplete", ns.Route.ChainState(q))
 		local info = rt:Info(rt.accepts[q])
 		assert.are.equal("incomplete", info.chain)
 	end)
 
 	it("uses a confirmed prerequisite at once: skipping it skips the follow-up", function()
-		local ns = explorer()
+		local ns = session()
 		local q, c, rt = pick(ns)
 		local reasons = {}
 		ns.Route.RegisterCallback("RouteRecalculated", "test", function(_, why)
@@ -307,7 +266,7 @@ describe("Route: prerequisites from player data", function()
 	end)
 
 	it("clears the mark when five players confirm that there is none", function()
-		local ns = explorer()
+		local ns = session()
 		local q, _, rt = pick(ns)
 		for i = 1, 5 do
 			ns.Route.Observe(q, ("t%05d"):format(i), 0, false, {}, {})
@@ -317,7 +276,7 @@ describe("Route: prerequisites from player data", function()
 	end)
 
 	it("keeps observations over /reload (account-wide)", function()
-		local ns = explorer()
+		local ns = session()
 		local q = pick(ns)
 		for _, t in ipairs({ "aaaaaa", "bbbbbb", "cccccc", "dddddd", "eeeeee" }) do
 			ns.Route.Observe(q, t, 0, false, {}, {})
@@ -325,35 +284,6 @@ describe("Route: prerequisites from player data", function()
 		wow.fire("PLAYER_LOGOUT")
 		local saved = _G.BraindeadForeverDB
 		ns = wow.session({ saved = saved, char = _G.BraindeadForeverCharDB, collect = _G.BraindeadForeverCollectDB })
-		ns.Route.SetMode("explorer")
 		assert.are.equal("none", ns.Route.ChainState(q))
-	end)
-end)
-
-describe("Simulated runs: three players, the exchange carries the observations", function()
-	it("confirms a prerequisite from two received observations and the player's own", function()
-		local messages = {}
-		for i, install in ipairs({ "aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc" }) do
-			local ns = wow.session({ collect = { schema = 1, install = install } })
-			wow.world.group.party = true
-			wow.world.player.name = "Player" .. i
-			for _, m in ipairs(messages) do
-				wow.fire("CHAT_MSG_ADDON", "BDF", m.msg, "PARTY", m.from)
-			end
-			wow.readInbox(ns)
-			if i < 3 then
-				assert.are.equal("incomplete", ns.Route.ChainState(900002))
-			end
-			visit(900001, 900002)
-			for _, msg in ipairs(sentPrereq()) do
-				messages[#messages + 1] = { msg = msg, from = "Player" .. i .. " Testname" }
-			end
-			if i == 3 then
-				assert.are.equal("observed", ns.Route.ChainState(900002))
-				local _, groups, n = ns.Prereq.New(ns.db.prereq):Result(900002)
-				assert.are.same({ { 900001 } }, groups)
-				assert.are.equal(3, n)
-			end
-		end
 	end)
 end)

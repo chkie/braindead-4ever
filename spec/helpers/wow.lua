@@ -63,6 +63,15 @@ local BASE_EVENTS = {
 	"VIGNETTE_MINIMAP_UPDATED",
 	"VIGNETTES_UPDATED",
 	"TAXIMAP_OPENED",
+	"TAXIMAP_CLOSED",
+	"TRAIT_TREE_CURRENCY_INFO_UPDATED",
+	"TRAIT_CONFIG_UPDATED",
+	"TRAIT_NODE_CHANGED",
+	"MERCHANT_SHOW",
+	"MERCHANT_CLOSED",
+	"CONFIRM_BINDER",
+	"BANKFRAME_OPENED",
+	"BANKFRAME_CLOSED",
 	"UI_INFO_MESSAGE",
 	"GOSSIP_SHOW",
 	"GOSSIP_CLOSED",
@@ -83,6 +92,15 @@ local BASE_EVENTS = {
 	"CHAT_MSG_ADDON",
 	"CHAT_MSG_CHANNEL",
 	"CHAT_MSG_CHANNEL_NOTICE",
+	-- UI/Quiet.lua (Forever UI source, branch forever, Blizzard_APIDocumentationGenerated)
+	"CHAT_MSG_WHISPER",
+	"CHAT_MSG_BN_WHISPER",
+	"CHAT_MSG_GUILD",
+	"CHAT_MSG_OFFICER",
+	"CHAT_MSG_PARTY",
+	"CHAT_MSG_SAY",
+	"CHAT_MSG_SYSTEM",
+	"PARTY_INVITE_REQUEST",
 	"UPDATE_CHAT_WINDOWS",
 	"ADDON_RESTRICTION_STATE_CHANGED",
 	"ADDON_ACTION_BLOCKED",
@@ -90,6 +108,18 @@ local BASE_EVENTS = {
 	"SUPER_TRACKING_CHANGED",
 	"USER_WAYPOINT_UPDATED",
 	"TIME_PLAYED_MSG",
+	-- Routes/Guide.lua for format 2 (Forever UI source, branch forever, Blizzard_APIDocumentationGenerated)
+	"ZONE_CHANGED",
+	"ZONE_CHANGED_INDOORS",
+	"SPELLS_CHANGED",
+	"LEARNED_SPELL_IN_SKILL_LINE",
+	"PLAYER_MONEY",
+	"PLAYER_EQUIPMENT_CHANGED",
+	"SKILL_LINES_CHANGED",
+	"UPDATE_FACTION",
+	"BAG_UPDATE_COOLDOWN",
+	"SPELL_UPDATE_COOLDOWN",
+	"UNIT_AURA",
 	-- valid, but registering it is a blocked action in Forever: the addon must never register it
 	"COMBAT_LOG_EVENT_UNFILTERED",
 }
@@ -192,6 +222,23 @@ function Frame:CreateTexture(_, layer, _, sublevel)
 	return t
 end
 
+-- Line (Blizzard_GamepadTargeting/GroupTargeting.lua, FM_FlightPathDataProvider.lua forever): start and end
+-- point relative to a region with an offset, thickness.
+function Frame:CreateLine(_, layer)
+	local l = NewWidget("Line", nil, nil, self)
+	l.layer = layer
+	function l.SetThickness(me, v)
+		me.thickness = v
+	end
+	function l.SetStartPoint(me, point, rel, x, y)
+		me.start = { point, rel, x or 0, y or 0 }
+	end
+	function l.SetEndPoint(me, point, rel, x, y)
+		me.stop = { point, rel, x or 0, y or 0 }
+	end
+	return l
+end
+
 -- For the UI stand-ins in spec/helpers/ui.lua.
 M.Frame = Frame
 M.NewWidget = NewWidget
@@ -219,6 +266,7 @@ local function NewWorld(flavor)
 			xp = 120,
 			xpMax = 400,
 			rested = nil,
+			auras = {}, -- spellID -> aura data (C_UnitAuras.GetPlayerAuraBySpellID), e.g. { applications = 3 }
 			map = 1429,
 			x = 0.4231,
 			y = 0.6512,
@@ -255,7 +303,10 @@ local function NewWorld(flavor)
 		channels = {}, -- joined channel name -> number
 		refuse = {}, -- channel name -> notice kind sent on join
 		removedFromChat = {},
-		chatFilters = {},
+		chatFilters = {}, -- event -> { fn, ... } (ChatFrameUtil.AddMessageEventFilter)
+		dnd = false, -- the game's "do not disturb" status (UnitIsDND("player"))
+		declined = 0, -- DeclineGroup calls
+		bnSent = {}, -- Battle.net whispers { id, text }
 		cvars = { questTextContrast = "0", showInGameNavigation = "0" },
 		serverTime = 1793836800, -- 2026-11-05 00:00 UTC
 		ctrl = false,
@@ -272,6 +323,8 @@ function M.reset(opts)
 	M.flavor = opts.flavor or "forever"
 	M.clock = 1000
 	M.timers = {}
+	-- set by single specs in `before` (legacy trees, spell names): none of them outlives its session
+	_G.C_Traits, _G.C_Spell, _G.Constants = nil, nil, nil
 	M.pressing = false
 	M.timerSeq = 0
 	M.frames = {}
@@ -378,6 +431,11 @@ function M.reset(opts)
 	local RACES = { [1] = { "Human", "Mensch" }, [2] = { "Orc", "Orc" }, [3] = { "Dwarf", "Zwerg" } }
 	local CLASSES = { [1] = { "Warrior", "Krieger" }, [3] = { "Hunter", "Jäger" }, [8] = { "Mage", "Magier" } }
 	local lang = opts.locale == "deDE" and 2 or 1
+	_G.C_UnitAuras = {
+		GetPlayerAuraBySpellID = function(id)
+			return W.player.auras[id]
+		end,
+	}
 	_G.C_CreatureInfo = {
 		GetRaceInfo = function(id)
 			local r = RACES[id]
@@ -761,6 +819,9 @@ function M.reset(opts)
 		SendChatMessage = function(msg, chatType, _, target)
 			local line = { msg = msg, chatType = chatType, target = target, at = M.clock, press = M.pressing == true }
 			W.chat[#W.chat + 1] = line
+			if chatType == "DND" and not W.dndRefused then -- /dnd: each call switches the status (SlashCommands.lua)
+				W.dnd = not W.dnd
+			end
 			if chatType == "CHANNEL" and not M.pressing then
 				M.fire("ADDON_ACTION_BLOCKED", "Braindead4Ever", "C_ChatInfo.SendChatMessage()")
 				return
@@ -818,7 +879,19 @@ function M.reset(opts)
 	}
 	_G.ChatFrameUtil = {
 		AddMessageEventFilter = function(event, fn)
-			W.chatFilters[event] = fn
+			W.chatFilters[event] = W.chatFilters[event] or {}
+			table.insert(W.chatFilters[event], fn)
+		end,
+	}
+	_G.UnitIsDND = function(who)
+		return who == "player" and W.dnd
+	end
+	_G.DeclineGroup = function()
+		W.declined = W.declined + 1
+	end
+	_G.C_BattleNet = {
+		SendWhisper = function(id, text)
+			W.bnSent[#W.bnSent + 1] = { id = id, text = text }
 		end,
 	}
 
@@ -885,12 +958,14 @@ function M.reset(opts)
 	_G.SLASH_BRAINDEADFOREVER1 = nil
 	_G.SLASH_BRAINDEADFOREVER2 = nil
 	_G.SLASH_BRAINDEADFOREVER3 = nil
+	_G.SLASH_BRAINDEADEXPORT1 = nil
 	-- the key binding handler holds the last session's namespace (UI/Bindings.lua): a fresh client has none
 	_G.BraindeadForeverBinding = nil
 	_G.BraindeadForeverDB = opts.saved
 	_G.BraindeadForeverCollectDB = opts.collect
 	_G.BraindeadForeverCharDB = opts.char
 	_G.BraindeadForeverCopyFrame = nil
+	_G.BraindeadForeverIntroFrame = nil
 	-- Interface stand-ins (settings, menus, fonts, atlases, map, minimap): spec/helpers/ui.lua.
 	require("spec.helpers.ui").install(M, W, opts)
 end
@@ -917,6 +992,18 @@ function M.fire(event, ...)
 			handler(f, event, ...)
 		end
 	end
+end
+
+-- A chat message like the client: every frame that registered the event gets it, and the chat window shows
+-- it unless a message filter returns true (ChatFrameFilters.lua). Returns whether the line is shown.
+function M.chat(event, ...)
+	M.fire(event, ...)
+	for _, fn in ipairs(M.world.chatFilters[event] or {}) do
+		if fn(_G.ChatFrame1, event, ...) then
+			return false
+		end
+	end
+	return true
 end
 
 -- A key press the client hands to every keyboard frame that lets it pass (OnKeyDown), or with
@@ -1005,13 +1092,7 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/Collector/Migrate.lua",
 		"Braindead4Ever/Collector/Store.lua",
 		"Braindead4Ever/Collector/Export.lua",
-		"Braindead4Ever/Collector/Proto.lua",
-		"Braindead4Ever/Collector/Runs.lua",
-		"Braindead4Ever/Collector/Flights.lua",
-		"Braindead4Ever/Collector/Budget.lua",
-		"Braindead4Ever/Collector/Version.lua",
 		"Braindead4Ever/Collector/Collect.lua",
-		"Braindead4Ever/Collector/Exchange.lua",
 		"Braindead4Ever/Core/Report.lua",
 		"Braindead4Ever/Routes/Routes.lua",
 		"Braindead4Ever/Routes/Data_Alliance.lua",
@@ -1020,16 +1101,11 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/Routes/Data_Npcs.lua",
 		"Braindead4Ever/Routes/XP.lua",
 		"Braindead4Ever/Routes/Prereq.lua",
-		"Braindead4Ever/Routes/Discover.lua",
-		"Braindead4Ever/Routes/Dungeon.lua",
-		"Braindead4Ever/Routes/Hardcore.lua",
-		"Braindead4Ever/Routes/Forecast.lua",
-		"Braindead4Ever/Routes/Stats.lua",
 		"Braindead4Ever/Routes/Runtime.lua",
+		"Braindead4Ever/Routes/Runtime2.lua",
 		"Braindead4Ever/Routes/Replan.lua",
 		"Braindead4Ever/Routes/Guide.lua",
-		"Braindead4Ever/Routes/Explore.lua",
-		"Braindead4Ever/Routes/RunStats.lua",
+		"Braindead4Ever/Routes/FlightTime.lua",
 		"Braindead4Ever/UI/Core.lua",
 		"Braindead4Ever/UI/Theme.lua",
 		"Braindead4Ever/UI/Nav.lua",
@@ -1044,10 +1120,11 @@ function M.addonFiles(withProbe)
 		"Braindead4Ever/UI/MapPins.lua",
 		"Braindead4Ever/UI/QuestWatch.lua",
 		"Braindead4Ever/UI/Auto.lua",
+		"Braindead4Ever/UI/Quiet.lua",
+		"Braindead4Ever/UI/Legacy.lua",
+		"Braindead4Ever/UI/Intro.lua",
 		"Braindead4Ever/UI/Minimap.lua",
-		"Braindead4Ever/UI/Setup.lua",
 		"Braindead4Ever/UI/Settings.lua",
-		"Braindead4Ever/UI/StatsPage.lua",
 		"Braindead4Ever/UI/Bindings.lua",
 	}
 	if withProbe then
@@ -1070,27 +1147,6 @@ function M.session(opts)
 	M.fire("PLAYER_ENTERING_WORLD", true, false)
 	M.ns = ns
 	return ns
-end
-
--- Received addon messages wait in the exchange's inbox (Collector/Exchange.lua) until its ticker reads
--- a slice; this reads all of them now, under the same rules (nothing in a fight or an instance).
-function M.readInbox(ns)
-	local X = (ns or M.ns).Exchange
-	while X.Drain() > 0 do
-	end
-end
-
--- Lets the exchange send on the hidden channel whenever the rest of its rules allow: the channel
--- budget (Collector/Budget.lua) grants every credit. For tests of delays, gaps and order.
-function M.freeChannel(ns)
-	local X = (ns or M.ns).Exchange
-	X.budget = {
-		Has = function()
-			return true
-		end,
-		Spend = function() end,
-		Heard = function() end,
-	}
 end
 
 -- Lines printed so far, as one string.

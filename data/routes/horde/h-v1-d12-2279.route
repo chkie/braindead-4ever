@@ -1,0 +1,496 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d12-2279
+#kind    core
+#faction Horde
+#mode    speed
+#levels  59-59
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 opt
+  when dungeon 2279
+  when quest open 5384
+  hint vd12-s1
+@s2 until=next
+  when dungeon 2279
+  area 324
+@s3 loop
+  when dungeon 2279
+  when quest log 5461
+  goto 1417 -1884.03,-1629.25 r=0
+  goto 1417 -1884.03,-1629.25 r=30 via
+  goto 1417 -1637.07,-1575.25 r=30 via
+  goto 1417 -1617.63,-1790.29 r=30 via
+  goto 1417 -1522.23,-1776.13 r=30 via
+  complete 5461.1
+@s4 until=s9
+  when dungeon 2279
+  travel 1422
+@s5 until=s7
+  when dungeon 2279
+  use 13544
+@s6
+  when dungeon 2279
+  when quest complete 5461
+  goto 1422 -2616.55,1245.62
+  turnin 5461
+  accept 5462
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544
+@s7 opt
+  when dungeon 2279
+  when quest done 5461
+  goto 1422 -2616.55,1245.62
+  accept 5462
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544
+@s8
+  when dungeon 2279
+  when quest complete 5846
+  goto 1422 -2408.43,1205.2
+  turnin 5846
+  accept 5848
+  target 11936 | src=route,eglink status=unbestätigt
+@s9 opt
+  when dungeon 2279
+  when quest done 5846
+  goto 1422 -2408.43,1205.2
+  accept 5848
+  target 11936 | src=route,eglink status=unbestätigt
+@s10 until=s36
+  when dungeon 2279
+  travel 1423
+@s11
+  when dungeon 2279
+  goto 1423 -3213.12,1871.29
+  accept 6022
+  accept 6042
+  accept 6133
+  target 11878 | src=route,eglink status=unbestätigt
+@s12 until=next
+  when dungeon 2279
+  collect 15447 7
+  kill 8541 | src=route,eglink status=unbestätigt
+  kill 8525 | src=route,eglink status=unbestätigt
+  kill 8543 | src=route,eglink status=unbestätigt
+  kill 8531 | src=route,eglink status=unbestätigt
+  kill 8538 | src=route,eglink status=unbestätigt
+  kill 8526 | src=route,eglink status=unbestätigt
+@s13 loop
+  when dungeon 2279
+  when quest log 6022
+  goto 1423 -4438.24,1987.96 r=0
+  goto 1423 -4438.24,1987.96 r=25 via
+  goto 1423 -4523.4,1951.83 r=25 via
+  goto 1423 -4546.62,2008.61 r=25 via
+  goto 1423 -4562.11,2086.05 r=25 via
+  goto 1423 -4484.69,2086.05 r=25 via
+  goto 1423 -4430.5,2055.08 r=25 via
+  use 15454
+  complete 6022.1
+@s14 loop
+  when dungeon 2279
+  when quest log 6042
+  goto 1423 -5202.34,2002.42 r=0
+  goto 1423 -3971.42,2113.93 r=70 via
+  goto 1423 -4091.41,2213.05 r=70 via
+  goto 1423 -4130.9,2389.09 r=70 via
+  goto 1423 -4323.66,2387.54 r=70 via
+  goto 1423 -4564.82,2201.69 r=70 via
+  goto 1423 -4708.43,1988.74 r=70 via
+  goto 1423 -4892.68,1915.95 r=70 via
+  goto 1423 -5010.74,1838.77 r=70 via
+  goto 1423 -5202.34,2002.42 r=70 via
+  complete 6042.1
+  kill 8601 | src=route,eglink status=unbestätigt
+@s15 loop
+  when dungeon 2279
+  when quest log 6042
+  goto 1423 -4166.51,2769.82 r=0
+  goto 1423 -4884.55,2495.18 r=70 via
+  goto 1423 -4911.26,2677.16 r=70 via
+  goto 1423 -4908.16,2806.99 r=70 via
+  goto 1423 -4779.65,2911.79 r=70 via
+  goto 1423 -4612.04,2903.79 r=70 via
+  goto 1423 -4134.77,3064.6 r=70 via
+  goto 1423 -4166.51,2769.82 r=70 via
+  complete 6042.2
+  kill 8602 | src=route,eglink status=unbestätigt
+@s16 until=next
+  when dungeon 2279
+  when quest log 6133
+  goto 1423 -4203.67,3327.63 r=0
+  complete 6133.4
+@s17 loop
+  when dungeon 2279
+  when quest log 6133
+  goto 1423 -4232.31,3304.92 r=0
+  goto 1423 -4188.57,3240.9 r=40 via
+  goto 1423 -4149.09,3326.86 r=40 via
+  goto 1423 -4155.28,3374.09 r=40 via
+  goto 1423 -4235.8,3353.7 r=40 via
+  goto 1423 -4232.31,3304.92 r=40 via
+  complete 6133.1
+  kill 8565 | src=route,eglink status=unbestätigt
+  complete 6133.2
+  kill 8564 | src=route,eglink status=unbestätigt
+  complete 6133.3
+  kill 8563 | src=route,eglink status=unbestätigt
+@s18
+  when dungeon 2279
+  when quest log 6133
+  goto 1423 -4203.67,3327.63
+  complete 6133.4
+@s19
+  when dungeon 2279
+  when quest complete 6022
+  goto 1423 -3213.12,1871.29
+  turnin 6022
+  target 11878 | src=route,eglink status=unbestätigt
+@s20
+  when dungeon 2279
+  when quest complete 6042
+  goto 1423 -3213.12,1871.29
+  turnin 6042
+  target 11878 | src=route,eglink status=unbestätigt
+@s21
+  when dungeon 2279
+  when quest complete 6133
+  goto 1423 -3213.12,1871.29
+  turnin 6133
+  target 11878 | src=route,eglink status=unbestätigt
+@s22
+  when dungeon 2279
+  when quest done 6022
+  when quest done 6042
+  when quest done 6133
+  goto 1423 -3213.12,1871.29
+  accept 6135
+  accept 6136
+  target 11878 | src=route,eglink status=unbestätigt
+@s23
+  when dungeon 2279
+  when quest log 6135
+  goto 1423 -3973.74,2148 r=0
+  goto 1423 -3238.28,1900.2 r=0
+  goto 1423 -3973.74,2148 r=80 via
+  goto 1423 -3238.28,1900.2 r=80 via
+  complete 6135.1
+  scan 11897 | src=route,eglink status=unbestätigt
+@s24
+  when dungeon 2279
+  goto 1423 -4364.7,2999.81
+  complete 6136.1
+  scan 11896 | src=route,eglink status=unbestätigt
+@s25
+  when dungeon 2279
+  when quest complete 6135
+  goto 1423 -3213.12,1871.29
+  turnin 6135
+  target 11878 | src=route,eglink status=unbestätigt
+@s26
+  when dungeon 2279
+  when quest complete 6136
+  goto 1423 -3213.12,1871.29
+  turnin 6136
+  target 11878 | src=route,eglink status=unbestätigt
+@s27
+  when dungeon 2279
+  when quest done 6135
+  when quest done 6136
+  goto 1423 -3213.12,1871.29
+  accept 6163
+  target 11878 | src=route,eglink status=unbestätigt
+@s28
+  when dungeon 2279
+  when quest open 6163
+  goto 1423 -3213.12,1871.29
+  accept 6163
+  target 11878 | src=route,eglink status=unbestätigt
+@s29 until=s36
+  when dungeon 2279
+  area 2268
+@s30
+  when dungeon 2279
+  goto 1423 -5266.6,2151.36
+  accept 5281
+  target 11038 | src=route,eglink status=unbestätigt
+@s31
+  when dungeon 2279
+  goto 1423 -5337.71,2255.9
+  accept 5251
+  target 11039 | src=route,eglink status=unbestätigt
+@s32
+  when dungeon 2279
+  goto 1423 -5338.98,2260.28
+  accept 5212
+  target 11035 | src=route,eglink status=unbestätigt
+@s33
+  when dungeon 2279
+  when quest complete 5462
+  goto 1423 -5349.05,2307.52
+  turnin 5462
+  accept 5463
+  target 11036 | src=route,eglink status=unbestätigt
+@s34 opt
+  when dungeon 2279
+  when quest done 5462
+  goto 1423 -5349.05,2307.52
+  accept 5463
+  target 11036 | src=route,eglink status=unbestätigt
+@s35
+  when dungeon 2279
+  goto 1423 -5305.5,2303.42
+  accept 5214
+  target 11033 | src=route,eglink status=unbestätigt
+@s36
+  when dungeon 2279
+  when area 2268
+  goto 1423 -5345.06,2300.89
+  sethome 2268
+@s37 until=s39
+  when dungeon 2279
+  area 2627
+@s38
+  when dungeon 2279
+  when quest log 5281
+  goto 1423 -2744.75,2929.09
+  turnin 5281
+  accept 5282
+  target 11140 | src=route,eglink status=unbestätigt
+@s39 opt
+  when dungeon 2279
+  when quest done 5281
+  goto 1423 -2744.75,2929.09
+  accept 5282
+  target 11140 | src=route,eglink status=unbestätigt
+@s40
+  when dungeon 2279
+  goto 1415 -2641.87,738.73
+  area 2279 inside
+@s41 until=s54
+  when dungeon 2279
+  collect 13180 5 for=5243.1
+@s42 until=s55
+  when dungeon 2279
+  when quest log 5282
+  use 13289
+  complete 5282.1
+  kill 10385 | src=route,eglink status=unbestätigt
+  kill 10384 | src=route,eglink status=unbestätigt
+@s43
+  when dungeon 2279
+  when quest log 5214
+  complete 5214.1
+  kill 11058 | src=route,eglink status=unbestätigt
+@s44
+  when dungeon 2279
+  when quest log 5251
+  complete 5251.1
+  complete 5251.2
+  kill 10811 | src=route,eglink status=unbestätigt
+@s45
+  when dungeon 2279
+  when quest log 5848
+  complete 5848.1
+@s46 until=next
+  when dungeon 2279
+  hint vd12-s46
+@s47
+  when dungeon 2279
+  goto 1423 -5337.71,2255.9
+  turnin 5251
+  target 11039 | src=route,eglink status=unbestätigt
+@s48
+  when dungeon 2279
+  when quest done 5251
+  collect 13250 1 for=5262
+  accept 5262
+  kill 10812 | src=route,eglink status=unbestätigt
+@s49 until=next
+  when dungeon 2279
+  hint vd12-s49
+@s50
+  when dungeon 2279
+  goto 1423 -5337.71,2255.9
+  turnin 5262
+  accept 5263
+  target 11039 | src=route,eglink status=unbestätigt
+@s51 until=s56
+  when dungeon 2279
+  when quest log 5212
+  complete 5212.1
+@s52
+  when dungeon 2279
+  when quest log 6163
+  complete 6163.1
+  kill 10439 | src=route,eglink status=unbestätigt
+@s53
+  when dungeon 2279
+  when quest log 5263
+  complete 5263.1
+  kill 10440 | src=route,eglink status=unbestätigt
+@s54
+  when dungeon 2279
+  turnin 5463
+  accept 5464
+  kill 10440 | src=route,eglink status=unbestätigt
+@s55
+  when dungeon 2279
+  collect 13180 5 for=5243.1
+@s56
+  when dungeon 2279
+  when quest log 5282
+  use 13289
+  complete 5282.1
+  kill 10385 | src=route,eglink status=unbestätigt
+  kill 10384 | src=route,eglink status=unbestätigt
+@s57
+  when dungeon 2279
+  when quest log 5212
+  complete 5212.1
+@s58 until=s39
+  when dungeon 2279
+  area 2627
+@s59
+  when dungeon 2279
+  when quest complete 5282
+  goto 1423 -2744.75,2929.09
+  turnin 5282
+  target 11140 | src=route,eglink status=unbestätigt
+@s60 until=s71
+  when dungeon 2279
+  when home 2268
+  unless area 2268
+  unless cooldown item 6948 >0
+  hs
+  use 6948
+@s61
+  when dungeon 2279
+  when quest log 5262
+  goto 1423 -5337.71,2255.9
+  turnin 5262
+  accept 5263
+  target 11039 | src=route,eglink status=unbestätigt
+@s62
+  when dungeon 2279
+  when quest complete 5263
+  goto 1423 -5337.71,2255.9
+  turnin 5263
+  accept 5264
+  target 11039 | src=route,eglink status=unbestätigt
+@s63 opt
+  when dungeon 2279
+  when quest done 5263
+  goto 1423 -5337.71,2255.9
+  accept 5264
+  target 11039 | src=route,eglink status=unbestätigt
+@s64
+  when dungeon 2279
+  when quest complete 5264
+  goto 1423 -5349.44,2303.91
+  turnin 5264
+  accept 5265
+  target 11034 | src=route,eglink status=unbestätigt
+@s65 opt
+  when dungeon 2279
+  when quest done 5264
+  goto 1423 -5349.44,2303.91
+  accept 5265
+  target 11034 | src=route,eglink status=unbestätigt
+@s66
+  when dungeon 2279
+  when quest log 5265
+  goto 1423 -5352.14,2303.91
+  turnin 5265
+@s67
+  when dungeon 2279
+  when item 13180 >=5
+  goto 1423 -5349.05,2307.52
+  accept 5243
+  turnin 5243
+  target 11036 | src=route,eglink status=unbestätigt
+@s68
+  when dungeon 2279
+  when quest log 5464
+  goto 1423 -5349.05,2307.52
+  turnin 5464
+  accept 5465
+  target 11036 | src=route,eglink status=unbestätigt
+@s69 opt
+  when dungeon 2279
+  when quest done 5464
+  goto 1423 -5349.05,2307.52
+  accept 5465
+  target 11036 | src=route,eglink status=unbestätigt
+@s70
+  when dungeon 2279
+  when quest complete 5212
+  goto 1423 -5338.98,2260.28
+  turnin 5212
+  target 11035 | src=route,eglink status=unbestätigt
+@s71
+  when dungeon 2279
+  when quest complete 5214
+  goto 1423 -5305.5,2303.42
+  turnin 5214
+  target 11033 | src=route,eglink status=unbestätigt
+@s72
+  when dungeon 2279
+  when quest complete 6163
+  goto 1423 -3213.12,1871.29
+  turnin 6163
+  target 11878 | src=route,eglink status=unbestätigt
+@s73
+  when dungeon 2279
+  when quest complete 5848
+  goto 1423 -2479.21,2675.35
+  turnin 5848
+@s74 until=s77
+  when dungeon 2279
+  travel 1422
+@s75 until=s77
+  when dungeon 2279
+  use 13544
+@s76
+  when dungeon 2279
+  when quest log 5465
+  goto 1422 -2616.55,1245.62
+  turnin 5465
+  accept 5466
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544
+@s77 opt
+  when dungeon 2279
+  when quest done 5465
+  goto 1422 -2616.55,1245.62
+  accept 5466
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544
+@s78 until=next
+  when dungeon 2279
+  hint vd12-s78
+@s79
+  when dungeon 2279
+  when quest log 5466
+  use 13752
+  complete 5466.1
+  kill 10508 | src=route,eglink status=unbestätigt
+@s80 opt until=s82
+  when dungeon 2279
+  goto 1422 -2602.79,1253.65 r=50
+@s81 opt until=s82
+  when dungeon 2279
+  use 13544
+@s82 opt
+  when dungeon 2279
+  when quest complete 5466
+  goto 1422 -2616.55,1245.62
+  turnin 5466
+  target 11286 | src=route,eglink status=unbestätigt
+  use 13544

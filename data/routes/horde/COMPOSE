@@ -2,32 +2,38 @@
 -- Which modules make the route for a race and class.
 #faction Horde
 #mode speed
-start h-speed-start-durotar << race=ORC,TROLL
-start h-speed-start-mulgore << race=TAUREN
-start h-speed-start-tirisfal << race=UNDEAD
-start h-speed-start-zephras << race=SKYBORNE_H
-core h-speed-core-01-1421 h-speed-core-02-1413 h-speed-core-03-1440 h-speed-core-04-1421 h-speed-core-05-1441 h-speed-core-06-1424 h-speed-core-07-1441 h-speed-core-08-1413 h-speed-core-09-1442 h-speed-core-10-1440 h-speed-core-11-1434 h-speed-core-12-1441
-insert after h-speed-core-02-1413 h-speed-class-orc-warlock-01 << race=ORC class=WARLOCK
-insert after h-speed-core-04-1421 h-speed-class-orc-warlock-03 << race=ORC class=WARLOCK
-insert after h-speed-core-06-1424 h-speed-class-undead-mage-05 << race=UNDEAD class=MAGE
-insert after h-speed-core-02-1413 h-speed-class-undead-warlock-01 << race=UNDEAD class=WARLOCK
-insert after h-speed-core-04-1421 h-speed-class-undead-warlock-03 << race=UNDEAD class=WARLOCK
-insert after h-speed-core-01-1421 h-speed-class-tauren-warrior-00 << race=TAUREN class=WARRIOR
-insert after h-speed-core-06-1424 h-speed-class-troll-mage-05 << race=TROLL class=MAGE
-insert after h-speed-core-02-1413 h-speed-class-troll-warlock-01 << race=TROLL class=WARLOCK
-insert after h-speed-core-04-1421 h-speed-class-troll-warlock-03 << race=TROLL class=WARLOCK
-#mode explorer
-start h-explorer-start-durotar << race=ORC,TROLL
-start h-explorer-start-mulgore << race=TAUREN
-start h-explorer-start-tirisfal << race=UNDEAD
-start h-explorer-start-zephras << race=SKYBORNE_H
-core h-explorer-core-01-1421 h-explorer-core-02-1413 h-explorer-core-03-1440 h-explorer-core-04-1421 h-explorer-core-05-1441 h-explorer-core-06-1424 h-explorer-core-07-1441 h-explorer-core-08-1413 h-explorer-core-09-1442 h-explorer-core-10-1440 h-explorer-core-11-1434 h-explorer-core-12-1441
-insert after h-explorer-core-02-1413 h-explorer-class-orc-warlock-01 << race=ORC class=WARLOCK
-insert after h-explorer-core-04-1421 h-explorer-class-orc-warlock-03 << race=ORC class=WARLOCK
-insert after h-explorer-core-06-1424 h-explorer-class-undead-mage-05 << race=UNDEAD class=MAGE
-insert after h-explorer-core-02-1413 h-explorer-class-undead-warlock-01 << race=UNDEAD class=WARLOCK
-insert after h-explorer-core-04-1421 h-explorer-class-undead-warlock-03 << race=UNDEAD class=WARLOCK
-insert after h-explorer-core-01-1421 h-explorer-class-tauren-warrior-00 << race=TAUREN class=WARRIOR
-insert after h-explorer-core-06-1424 h-explorer-class-troll-mage-05 << race=TROLL class=MAGE
-insert after h-explorer-core-02-1413 h-explorer-class-troll-warlock-01 << race=TROLL class=WARLOCK
-insert after h-explorer-core-04-1421 h-explorer-class-troll-warlock-03 << race=TROLL class=WARLOCK
+start h-v1-s01-1411 << race=ORC
+start h-v1-s01-1411 << race=TROLL
+start h-v1-s05-1420 << race=UNDEAD
+start h-v1-s07-1412 << race=TAUREN
+start h-v1-s09-2521 << race=SKYBORNE_H
+insert after start h-v1-s02-1411 << race=ORC
+insert after start h-v1-s02-1411 << race=TROLL
+insert after start h-v1-s03-1411 << race=ORC
+insert after start h-v1-s03-1411 << race=TROLL
+insert after start h-v1-s04-1458 << race=ORC class=!HUNTER,SHAMAN
+insert after start h-v1-s04-1458 << race=TROLL class=!HUNTER,SHAMAN
+insert after start h-v1-s06-1420 << race=UNDEAD
+insert after start h-v1-s08-1412 << race=TAUREN
+insert after start h-v1-s10-2521 << race=SKYBORNE_H
+insert after start h-v1-s11-1421 << race=ORC class=!HUNTER,SHAMAN
+insert after start h-v1-s11-1421 << race=UNDEAD
+insert after start h-v1-s11-1421 << race=TROLL class=!HUNTER,SHAMAN
+insert after start h-v1-s11-1421 << race=SKYBORNE_H class=!HUNTER
+core h-v1-s12-1413 h-v1-s13-1413 h-v1-01-1424 h-v1-02-1413 h-v1-03-1440 h-v1-04-1441 h-v1-05-1424 h-v1-06-1441 h-v1-07-1443 h-v1-08-1434 h-v1-09-1435 h-v1-10-1445 h-v1-11-1417 h-v1-12-1418 h-v1-13-2548 h-v1-14-1434 h-v1-15-1445 h-v1-16-2548 h-v1-17-1444 h-v1-18-1434 h-v1-19-1446 h-v1-20-1425 h-v1-21-1444 h-v1-22-1419 h-v1-23-1427 h-v1-24-1447 h-v1-25-1448 h-v1-26-1449 h-v1-27-1448 h-v1-28-1422 h-v1-29-2482 h-v1-30-1451 h-v1-31-1450
+insert after h-v1-s12-1413 h-v1-d01-2437
+insert after h-v1-s13-1413 h-v1-d03-718
+insert after h-v1-s13-1413 h-v1-d02-16611
+insert after h-v1-05-1424 h-v1-d04-16732
+insert after h-v1-05-1424 h-v1-d05-16560
+insert after h-v1-17-1444 h-v1-d06-1337
+insert after h-v1-27-1448 h-v1-d07-1584
+insert after h-v1-27-1448 h-v1-d16-16985
+insert after h-v1-27-1448 h-v1-d08-1583-1
+insert after h-v1-29-2482 h-v1-d11-2057
+insert after h-v1-29-2482 h-v1-d12-2279
+insert after h-v1-29-2482 h-v1-d10-17311
+insert after h-v1-30-1451 h-v1-d09-1583-2
+insert after h-v1-30-1451 h-v1-d13-2557-1
+insert after h-v1-30-1451 h-v1-d15-2557-3
+insert after h-v1-30-1451 h-v1-d14-2557-2

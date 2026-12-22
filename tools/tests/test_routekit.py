@@ -196,6 +196,28 @@ class Compiler(unittest.TestCase):
             lines,
         )
 
+    def test_quest_table_with_chains(self):
+        """Groups from the game's follow-up chains come after the facts' groups; a group the facts already
+        hold is not repeated; a quest without facts gets level 0 and XP 0 with the chain's group."""
+        mod = routefmt.parse(
+            "@a1 lv=1\n  accept 900002 | src=polestar status=unbestätigt\n"
+            "  accept 900004 | src=polestar status=unbestätigt\n"
+            "@t1 lv=2\n  turnin 900001 | src=polestar status=unbestätigt\n"
+        )
+        facts = {
+            900001: {"q": 900001, "level": {"v": 2}, "xp": {"v": 120}, "pre": {"v": []}},
+            900002: {"q": 900002, "level": {"v": 3}, "xp": {"v": 250}, "pre": {"v": [[900003]]}},
+        }
+        chains = {900002: [[900003], [900001]], 900004: [[900005, 900001]]}
+        lines = compiler._quests([mod], facts, chains)
+        self.assertEqual(
+            ["\tquests = {", "\t\t[900001] = { 2, 120 },", "\t\t[900002] = { 3, 250, { { 900003 }, { 900001 } } },",
+             "\t\t[900004] = { 0, 0, { { 900001, 900005 } } },", "\t},"],
+            lines,
+        )
+        # without chains the table is the facts' alone
+        self.assertIn("\t\t[900004] = { 0, 0 },", compiler._quests([mod], facts))
+
     def test_npc_table(self):
         """M4: one NPC per giver and turn-in, IDs with sources and status, per faction side; a fact with
         two NPCs or an item names nobody, and no name string ever reaches the file."""
@@ -238,17 +260,19 @@ class RepositoryData(unittest.TestCase):
     def test_routes_lint_clean(self):
         facts = lint.Facts.load()
         mods, comps = lint.load_routes()
-        # 89 modules since 0.9.1: the routes share their modules across races and classes (before
-        # 0.9.1 there were 182). Fewer than 80 means module files went missing; the check per
-        # combination below is the precise one.
-        self.assertGreaterEqual(len(mods), 80)
+        # every module a COMPOSE names for a combination exists (the count of modules changes with the routes of
+        # version 1, which go out level band by level band)
+        self.assertTrue(mods)
         for race, cls in game.all_combos():
             comp = next(c for c in comps if c.faction == game.faction_of(race))
-            for mode in routefmt.MODES:
+            self.assertIn("speed", comp.modes, race)
+            for mode in comp.modes:
                 keys = comp.route(mode, race, cls)
                 self.assertTrue(keys, (mode, race, cls))
                 self.assertEqual([], [k for k in keys if k not in mods], (mode, race, cls))
-        errs = lint.lint_all(mods, comps, facts)
+        texts, text_errors = lint.load_texts()
+        self.assertEqual([], [str(e) for e in text_errors[:10]])
+        errs = lint.lint_all(mods, comps, facts, texts=texts)
         self.assertEqual([], [str(e) for e in errs[:10]])
 
     def test_elwynn_example_route(self):

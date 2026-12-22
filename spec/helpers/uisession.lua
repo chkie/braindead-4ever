@@ -21,22 +21,12 @@ S.TITLES = {
 	deDE = { [33] = "Wölfe an der Grenze", [783] = "Eine Bedrohung von innen", [7] = "Säuberung im Koboldlager" },
 }
 
--- opts: locale, saved (BraindeadForeverDB), char, version (TOC version), level, xp, xpMax, style (default
--- "arrow" = speed route),
--- setup (false = first start, setup not done), hint (false = usage hint not seen yet), combat,
+-- opts: locale, saved (BraindeadForeverDB), collect (BraindeadForeverCollectDB), char, version (TOC version), level, xp, xpMax, combat,
 -- before(world) to change the client state before the files load.
 function S.login(opts)
 	opts = opts or {}
 	local saved = opts.saved or {}
-	if opts.setup ~= false then
-		saved.ui = saved.ui or {}
-		saved.ui.setupDone = true
-		saved.ui.style = saved.ui.style or opts.style or "arrow"
-		if opts.hint ~= false then
-			saved.ui.hintsSeen = saved.ui.hintsSeen or { rightclick = true }
-		end
-	end
-	wow.reset({ saved = saved, char = opts.char, locale = opts.locale, version = opts.version })
+	wow.reset({ saved = saved, collect = opts.collect, char = opts.char, locale = opts.locale, version = opts.version })
 	local W = wow.world
 	local P = W.player
 	P.level, P.xp, P.xpMax = opts.level or 1, opts.xp or 0, opts.xpMax or 400

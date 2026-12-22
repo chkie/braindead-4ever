@@ -29,7 +29,7 @@ VERB_CODE = {
     "note": 12,
 }
 HOW_CODE = {"walk": 1, "fly": 2, "boat": 3, "zeppelin": 4, "airship": 5, "tram": 6, "portal": 7, "hearth": 8}
-SRC_BIT = {"polestar": 1, "att": 2, "eglink": 4, "own": 8, "plan": 16}
+SRC_BIT = {"polestar": 1, "att": 2, "eglink": 4, "own": 8, "plan": 16, "route": 32}
 STATUS_CODE = {"unbestätigt": 0, "bestätigt": 1}
 
 
@@ -84,6 +84,202 @@ def _element(el):
     return "{ " + ", ".join(out) + " }"
 
 
+# Compiled form 2 (docs/ROUTE-FORMAT.md §Compiled form 2): new elements continue the codes of format 1.
+VERB_CODE2 = dict(VERB_CODE, learn=13, use=14, cast=15, vendor=16, destroy=17, abandon=18, bank=19, equip=20,
+                  stable=21, deathskip=22, dialog=23, target=24, kill=25, scan=26, line=27, pin=28, timer=29,
+                  hint=30, link=31, area=32, fly=33, skill=34, rep=35, jump=36, choose=37, danger=38)
+COND_CODE = {"level": 5, "zone": 6, "area": 7, "item": 8, "gear": 9, "money": 10, "cooldown": 11, "aura": 12,
+             "home": 13, "skill": 14, "rep": 15, "dungeon": 16, "rules": 17, "realm": 18, "play": 19, "phase": 20,
+             "spell": 21, "picked": 22, "flight": 23}
+QUEST_COND = {"log": 1, "done": 2, "complete": 3, "open": 4}
+OP_CODE = {"<": 1, "<=": 2, "=": 3, ">=": 4, ">": 5}
+STAT_CODE = {"dps": 1, "armor": 2, "quality": 3}
+STANDING_CODE = {s: i + 1 for i, s in enumerate(routefmt.STANDINGS)}
+PLAY_CODE = {"auction": 1, "selffound": 2, "group": 3}
+
+
+def _filter_ids(f):
+    """r/c fields of a filter; with alternatives (format 2) alt = { {r, c}, ... }."""
+    if f is None:
+        return []
+    if f.alts is not None:
+        return ["alt = { %s }" % ", ".join("{ %s }" % ", ".join(_ids(a.races, a.classes)) for a in f.alts)]
+    return _ids(f.races, f.classes)
+
+
+def _element2(el):
+    """An element of a format 2 module: { code, arguments..., sources, status [, roots] } plus named fields."""
+    v, a = el.verb, el.args
+    vals, named = [VERB_CODE2[v]], []
+    if v in ("accept", "turnin") and "qs" in a:
+        vals.append(a["qs"][0])
+        named.append("any = { %s }" % ", ".join(str(q) for q in a["qs"]))
+    elif v in ("accept", "complete", "turnin", "abandon"):
+        vals.append(a["q"])
+    elif v == "collect":
+        vals += [a["item"], a["n"]]
+    elif v == "goto":
+        if "px" in a:
+            vals += [a["map"], a["px"], a["py"], a.get("r", 10.0)]
+            named.append("pct = true")
+        else:
+            vals += [a["map"], a["wx"], a["wy"], a.get("r", 10.0)]
+    elif v == "travel":
+        vals += [HOW_CODE[a["how"]] if "how" in a else 0, a["map"]]
+    elif v == "xp":
+        vals.append(a["level"])
+    elif v == "note":
+        vals.append(_lua_str(a["text"]))
+    elif v in ("learn", "cast"):
+        vals.append(a["spell"])
+    elif v in ("use", "destroy"):
+        vals.append(a["item"])
+    elif v == "vendor":
+        vals.append(a.get("npc", 0))
+    elif v == "bank":
+        vals += [1 if a["dir"] == "take" else 2, "{ %s }" % ", ".join(str(i) for i in a["items"])]
+    elif v == "equip":
+        vals += [a["item"], a["slot"]]
+    elif v == "dialog":
+        vals.append(a.get("npc", 0))
+    elif v in ("target", "kill", "scan"):
+        vals.append(a["npc"])
+    elif v == "line":
+        vals += [a["map"], "{ %s }" % ", ".join(_num(x) for p in a["points"] for x in p)]
+    elif v == "pin":
+        if "px" in a:
+            vals += [a["map"], a["px"], a["py"]]
+            named.append("pct = true")
+        else:
+            vals += [a["map"], a["wx"], a["wy"]]
+    elif v == "timer":
+        vals.append(a["secs"])
+    elif v == "hint":
+        vals.append(_lua_str(a["key"]))
+    elif v == "link":
+        vals.append(_lua_str(a["url"]))
+    elif v == "area":
+        vals.append(a["area"])
+    elif v == "fly":
+        vals.append(a["node"])
+    elif v == "skill":
+        vals += [a["skill"], a["value"]]
+    elif v == "rep":
+        vals += [a["faction"], STANDING_CODE[a["standing"]]]
+    elif v == "jump":
+        vals.append(_lua_str(a["to"]))
+    elif v == "danger":
+        vals.append(a["level"])
+    elif v == "choose":
+        vals.append("{ %s }" % ", ".join(_lua_str(k) for k in a["keys"].split()))
+    vals += [_src_mask(el.src), STATUS_CODE[el.status]]
+    if v == "goto":
+        vals.append(int(el.prov.get("roots", 1)))
+    if v == "complete" and "obj" in a:
+        named.append("obj = %d" % a["obj"])
+    if v == "turnin":
+        if "reward" in a:
+            named.append("reward = %d" % a["reward"])
+        if a.get("nowait"):
+            named.append("nowait = true")
+    if v == "collect" and "q" in a:
+        named.append("quest = %d" % a["q"])
+        if "obj" in a:
+            named.append("obj = %d" % a["obj"])
+    if v == "goto" and a.get("via"):
+        named.append("via = true")
+    if v == "fp" and "node" in a:
+        named.append("node = %d" % a["node"])
+    if v == "sethome" and "area" in a:
+        named.append("area = %d" % a["area"])
+    if v == "xp" and "pts" in a:
+        named.append("pts = %d" % a["pts"])
+    if v == "use" and "q" in a:
+        named.append("quest = %d" % a["q"])
+    if v == "dialog":
+        if "choices" in a:
+            named.append("choices = { %s }" % ", ".join(str(c) for c in a["choices"]))
+        if "option" in a:
+            named.append("option = %d" % a["option"])
+    if v == "area" and a.get("inside"):
+        named.append("inside = true")
+    out = [_num(x) if not isinstance(x, str) else x for x in vals] + named + _filter_ids(el.filter)
+    return "{ " + ", ".join(out) + " }"
+
+
+def _cond2(c):
+    """A condition: { kind, arguments... } with neg/all and its own filter."""
+    a, k = c.args, c.kind
+    if k == "quest":
+        vals = [QUEST_COND[a["what"]], "{ %s }" % ", ".join(str(q) for q in a["qs"])]
+    else:
+        vals = [COND_CODE[k]]
+        if k in ("level", "money"):
+            vals += [OP_CODE[a["op"]], a["n"]]
+            if a.get("pts"):  # "level >7+3960": level 7 and 3960 points into it
+                vals.append(a["pts"])
+        elif k in ("zone", "area", "aura", "home", "dungeon", "spell", "flight"):
+            vals.append(a["id"])
+            if k == "dungeon" and a.get("part"):  # "dungeon 1583.2": the second dungeon of area 1583
+                vals.append(a["part"])
+        elif k in ("item", "skill"):
+            vals += [a["id"], OP_CODE[a["op"]], a["n"]]
+        elif k == "gear":
+            vals += [a["slot"], STAT_CODE[a["stat"]], OP_CODE[a["op"]], a["value"]]
+        elif k == "cooldown":
+            vals += [1 if a["what"] == "item" else 2, a["id"], OP_CODE[a["op"]], a["n"]]
+        elif k == "rep":
+            vals += [a["id"], OP_CODE[a["op"]], STANDING_CODE[a["standing"]]]
+        elif k == "play":
+            vals.append(PLAY_CODE[a["what"]])
+        elif k == "phase":
+            vals += [a["n"], a.get("m", a["n"])]
+        elif k == "picked":
+            vals += [_lua_str(a["step"]), a["n"]]
+    out = [_num(x) if not isinstance(x, str) else x for x in vals]
+    if c.neg:
+        out.append("neg = true")
+    if a.get("all"):
+        out.append("all = true")
+    out += _filter_ids(c.filter)
+    return "{ " + ", ".join(out) + " }"
+
+
+def _step2(st):
+    head = ["id = %s" % _lua_str(st.id)]
+    if st.lv is not None:
+        head.append("lv = %d" % st.lv)
+    o = st.opts
+    for flag, field in (("opt", "opt"), ("loop", "loop"), ("pin", "pin"), ("hidden", "hide"), ("nocheck", "nocheck"), ("solo", "solo")):
+        if o.get(flag):
+            head.append("%s = true" % field)
+    if "until" in o:
+        head.append("till = %s" % _lua_str({"next": "", "end": "*"}.get(o["until"], o["until"])))
+    if "after" in o:
+        head.append("after = %s" % _lua_str(o["after"]))
+    if "group" in o:
+        head.append("group = %d" % o["group"])
+    head += _filter_ids(st.filter)
+    if st.ret:
+        head.append("ret = %s" % _lua_str(st.ret))
+    if st.conds:
+        head.append("when = { %s }" % ", ".join(_cond2(c) for c in st.conds))
+    return "\t\t\t\t{ %s, %s }," % (", ".join(head), ", ".join(_element2(el) for el in st.elements))
+
+
+def _texts(table):
+    """texts = { deDE = { [key] = "…" }, enUS = { … } } of the keys the modules name."""
+    lines = ["\ttexts = {"]
+    for loc in ("deDE", "enUS"):
+        lines.append("\t\t%s = {" % loc)
+        for key in sorted(table):
+            if loc in table[key]:
+                lines.append("\t\t\t[%s] = %s," % (_lua_str(key), _lua_str(table[key][loc])))
+        lines.append("\t\t},")
+    lines.append("\t},")
+    return lines
+
+
 def _ready(m, facts):
     """ME-1106: the level from which the game offers the first quest a class insert accepts (its
     minimum level, else its quest level); the runtime gives the level hint from then on. None when
@@ -112,6 +308,11 @@ def _module(m, facts=None):
     for kind, ids in sorted((m.optional() or {}).items()):
         lines.append("\t\t\toptional = { %s = { %s } }," % (kind, ", ".join(str(q) for q in ids)))
     lines.append("\t\t\tsteps = {")
+    if m.format == 2:
+        lines += [_step2(st) for st in m.steps]
+        lines.append("\t\t\t},")
+        lines.append("\t\t},")
+        return lines
     for st in m.steps:
         head = ["id = %s" % _lua_str(st.id)]
         if st.lv is not None:
@@ -155,19 +356,24 @@ def _quest_ids(fmods):
         for st in m.steps:
             for el in st.elements:
                 if el.verb in ("accept", "complete", "turnin"):
-                    ids.add(el.args["q"])
+                    ids.update([el.args["q"]] if "q" in el.args else el.args["qs"])
     return ids
 
 
-def _quests(fmods, facts):
+def _quests(fmods, facts, chains=None):
     """Quest facts the addon needs at runtime (docs/ROUTE-FORMAT.md §Compiled form, quests):
-    level, XP and prerequisite groups of every quest the faction's modules name."""
+    level, XP and prerequisite groups of every quest the faction's modules name. chains: prerequisite
+    groups from the game's follow-up chains (data/facts/chains.jsonl) {quest: [[id, ...], ...]}, added
+    after the groups of the quest's facts."""
     lines = ["\tquests = {"]
     for q in sorted(_quest_ids(fmods)):
         rec = facts.get(q, {})
         level = (rec.get("level") or {}).get("v") or 0
         xp = (rec.get("xp") or {}).get("v") or 0
         groups = [sorted(g) for g in (rec.get("pre") or {}).get("v") or [] if g]
+        for g in (chains or {}).get(q, ()):
+            if g and sorted(g) not in groups:
+                groups.append(sorted(g))
         vals = [str(level), str(xp)]
         if groups:
             vals.append("{ %s }" % ", ".join("{ %s }" % ", ".join(str(x) for x in g) for g in groups))
@@ -324,7 +530,7 @@ def _maps(fmods, dquest_maps, frames):
     for m in fmods:
         for st in m.steps:
             for el in st.elements:
-                if el.verb == "goto":
+                if el.verb == "goto" and "px" not in el.args:
                     ui.add(el.args["map"])
     lines = ["\tmaps = {"]
     pairs = ["[%d] = %d" % (u, frames[u]) for u in sorted(ui) if frames.get(u) is not None]
@@ -335,7 +541,9 @@ def _maps(fmods, dquest_maps, frames):
 
 
 def compile_faction(faction, mods, comp, facts=None, extra=None):
+    """extra: dungeons, finds, times, chains, frames and (format 2) texts {key: {locale: text}} of the faction."""
     fmods = sorted((m for m in mods.values() if m.faction == faction), key=lambda m: m.key)
+    fmt = 2 if any(m.format == 2 for m in fmods) else FORMAT
     sources = sorted({m.header.get("sources", "") for m in fmods})
     out = [
         "-- SPDX-License-Identifier: GPL-3.0-only",
@@ -349,7 +557,7 @@ def compile_faction(faction, mods, comp, facts=None, extra=None):
         "-- A function, so the tables are only built for the faction that is played.",
         "ns.RouteData.%s = function()" % faction,
         "\treturn {",
-        "\tformat = %d," % FORMAT,
+        "\tformat = %d," % fmt,
         "\tfaction = %s," % _lua_str(faction),
         "\tsources = %s," % _lua_str(" | ".join(sources)),
         "\tmodules = {",
@@ -358,8 +566,18 @@ def compile_faction(faction, mods, comp, facts=None, extra=None):
         out += _module(m, facts)
     out.append("\t},")
     out += _compose(comp)
-    out += _quests(fmods, facts or {})
+    chains = {r["q"]: r["pre"] for r in (extra or {}).get("chains") or []}
+    out += _quests(fmods, facts or {}, chains)
     extra = extra or {}
+    if fmt == 2:
+        keys = {el.args["key"] for m in fmods for st in m.steps for el in st.elements if el.verb == "hint"}
+        keys |= {k for m in fmods for st in m.steps for el in st.elements if el.verb == "choose"
+                 for k in el.args["keys"].split()}
+        table = (extra.get("texts") or {})
+        missing = sorted(k for k in keys if k not in table)
+        if missing:
+            raise ValueError("Texte fehlen in der Texttabelle: %s" % ", ".join(missing[:10]))
+        out += _texts({k: table[k] for k in keys})
     dl, ql, dq = _dungeon_tables(faction, facts or {}, extra.get("dungeons", []))
     out += _unsure(fmods, facts or {}, dq)
     out += dl + ql
@@ -372,15 +590,16 @@ def compile_faction(faction, mods, comp, facts=None, extra=None):
     return "\n".join(out)
 
 
-def compile_flights(nodes, edges, model, frames):
-    """Flight facts for Collector/Flights.lua: { secondsPerYard, nodes = { [node] = { instance, west,
-    north } (yards, {} without a position) }, legs = { ["from>to"] = flights measured, 0 for a model
-    value } }. Both factions: the checks only need to know that a point or a leg exists."""
+def compile_flights(nodes, edges, model, frames, trips=()):
+    """Flight facts for the flight time of a flight step (Routes/FlightTime.lua): { secondsPerYard,
+    nodes = { [node] = { instance, west, north } (yards, {} without a position) }, legs = { ["from>to"]
+    = seconds of one flight without a stop, measured or model value, 0 without a value }, trips = {
+    ["from>stop>...>to"] = measured seconds of the whole trip } }. Both factions."""
     out = [
         "-- SPDX-License-Identifier: GPL-3.0-only",
         "-- Generated by tools/routekit (compile) from data/facts/flightnodes.jsonl, flightedges.jsonl and",
         "-- FACTS.json. Do not edit; run: python3 -m tools.routekit merge, then compile. Layout and use:",
-        "-- docs/ROUTE-FORMAT.md §Flights in the exchange. Data from Polestar forever-db (GPL-3.0-only), from",
+        "-- docs/ROUTE-FORMAT.md §Service NPCs and flights. Data from Polestar forever-db (GPL-3.0-only), from",
         "-- Efficient Games' EG Link output (CC BY 4.0, changed: reduced to flight points and flown legs) and",
         "-- from All The Things (MIT). Credits and licences: NOTICE.",
         "local _, ns = ...",
@@ -399,9 +618,12 @@ def compile_flights(nodes, edges, model, frames):
     out.append("\t},")
     out.append("\tlegs = {")
     for e in sorted(edges, key=lambda e: (e["from"], e["to"])):
-        secs = e.get("seconds") or {}
-        flights = 0 if secs.get("basis") == "model" else int(secs.get("flights") or 0)
-        out.append('\t\t["%d>%d"] = %d,' % (e["from"], e["to"], flights))
+        secs = (e.get("seconds") or {}).get("v")
+        out.append('\t\t["%d>%d"] = %d,' % (e["from"], e["to"], round(secs) if secs else 0))
+    out.append("\t},")
+    out.append("\ttrips = {")
+    for t in sorted(trips, key=lambda t: t["path"]):
+        out.append('\t\t["%s"] = %d,' % (t["key"], round(t["seconds"]["v"])))
     out.append("\t},")
     out += ["}", ""]
     return "\n".join(out)
@@ -462,17 +684,18 @@ def _write(target_dir):
     mods, comps = lint.load_routes()
     facts = {r["q"]: r for r in read_jsonl(repo_path("data", "facts", "quests.jsonl"))}
     extra = {}
-    for name in ("dungeons", "finds", "times"):
+    for name in ("dungeons", "finds", "times", "chains"):
         path = repo_path("data", "facts", name + ".jsonl")
         extra[name] = read_jsonl(path) if os.path.exists(path) else []
     frames = repo_path("data", "sources", "polestar", "ui_map.jsonl")
     extra["frames"] = {r["ui_map"]: r["map"] for r in read_jsonl(frames)} if os.path.exists(frames) else {}
+    texts, _ = lint.load_texts()
     written = []
     for faction in (game.ALLIANCE, game.HORDE):
         comp = next(c for c in comps if c.faction == faction)
         path = os.path.join(target_dir, "Data_%s.lua" % faction)
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(compile_faction(faction, mods, comp, facts, extra))
+            fh.write(compile_faction(faction, mods, comp, facts, dict(extra, texts=texts.get(faction, {}))))
         written.append(path)
     nodes = read_jsonl(repo_path("data", "facts", "flightnodes.jsonl"))
     edges = read_jsonl(repo_path("data", "facts", "flightedges.jsonl"))
@@ -480,7 +703,9 @@ def _write(target_dir):
         model = json.load(fh).get("flightModel")
     path = os.path.join(target_dir, "Data_Flights.lua")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(compile_flights(nodes, edges, model, extra["frames"]))
+        trips_path = repo_path("data", "facts", "flighttrips.jsonl")
+        trips = read_jsonl(trips_path) if os.path.exists(trips_path) else []
+        fh.write(compile_flights(nodes, edges, model, extra["frames"], trips))
     written.append(path)
     path = os.path.join(target_dir, "Data_Npcs.lua")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:

@@ -23,8 +23,8 @@ of the Ace3 libraries used as well as that of the covered work.
 
 -- UI/Settings.lua: module "settings" (design v2, view 5; concept §2.6). Blizzard's settings panel →
 -- AddOns → Braindead 4ever as vertical lists, so Blizzard's search finds every option (rule E5). Main page:
--- five options (the most rule E1 allows; the fifth is the optional automation, A74) and two buttons; sub
--- pages Play style, Display, Arrow and Map, Accessibility, Credits
+-- five options (the most rule E1 allows; the fifth is the optional automation, A74) and one button; sub
+-- pages Display, Arrow and Map, Accessibility, Credits
 -- (canvas, licence text only). Every change applies at once (no CommitFlag.Apply, E4); the Defaults
 -- button comes from Blizzard. Dependent options are indented and greyed out with SetParentInitializer
 -- (E7). Tooltips are one sentence each (E2), labels are positive (E3).
@@ -86,8 +86,6 @@ local function Percent(v)
 	return L.PERCENT:format(math.floor(v + 0.5))
 end
 
-local HINT_NAMES = { "HINT_0", "HINT_1", "HINT_2", "HINT_3" }
-
 -- Credits: copyright, licence without warranty, data sources, libraries, trademark line (concept §3.3).
 local function Credits(parent)
 	local f = CreateFrame("Frame")
@@ -142,31 +140,21 @@ local function Build()
 		Check(cat, "auto", L.OPT_AUTO, L.TIP_AUTO)
 	end
 	Header(layout, L.SEC_SETUP)
-	Button(layout, L.BTN_SETUP_LABEL, L.BTN_SETUP, function()
-		ns.Setup.Open(true)
-	end, L.TIP_BTN_SETUP)
 	Button(layout, L.BTN_POSITION_LABEL, L.BTN_POSITION, UI.EditModeHint, L.TIP_BTN_POSITION)
+	if M.IsActive("intro") then
+		Button(layout, L.BTN_INTRO_LABEL, L.BTN_INTRO, function()
+			ns.Intro.Open()
+		end, L.TIP_BTN_INTRO)
+	end
 
-	-- Play style
-	local play = Settings.RegisterVerticalLayoutSubcategory(cat, L.PAGE_PLAY)
-	local styleInit = Dropdown(play, "style", L.OPT_STYLE, L.TIP_STYLE, {
-		{ "arrow", L.STYLE_arrow },
-		{ "hints", L.STYLE_hints },
-		{ "self", L.STYLE_self },
-	})
-	local hintInit = Slider(play, "hint", L.OPT_HINT, L.TIP_HINT, 0, 3, 1, function(v)
-		v = math.floor(v + 0.5)
-		return L.HINT_FMT:format(v, L[HINT_NAMES[v + 1]] or "")
-	end)
-	hintInit:SetParentInitializer(styleInit, function()
-		return UI.Get("style") ~= "arrow"
-	end)
-	-- hardcore-safe mode (Welle 9, M3): the tooltip names the chosen level gap of Routes/Hardcore.lua
-	Dropdown(play, "hardcore", L.OPT_HARDCORE, L.TIP_HARDCORE:format(ns.Hardcore.GAP + 1), {
-		{ "auto", L.HC_auto, L.TIP_HC_auto },
-		{ "on", L.HC_on, L.TIP_HC_on },
-		{ "off", L.HC_off, L.TIP_HC_off },
-	})
+	-- Automation: one switch per part, off by default (the quest automation stays on the main page)
+	if M.IsActive("auto") then
+		local auto = Settings.RegisterVerticalLayoutSubcategory(cat, L.PAGE_AUTO)
+		Check(auto, "autoFly", L.OPT_AUTOFLY, L.TIP_AUTOFLY)
+		Check(auto, "autoVendor", L.OPT_AUTOVENDOR, L.TIP_AUTOVENDOR)
+		Check(auto, "autoHome", L.OPT_AUTOHOME, L.TIP_AUTOHOME)
+		Check(auto, "autoBank", L.OPT_AUTOBANK, L.TIP_AUTOBANK)
+	end
 
 	-- Display
 	local disp, dispLayout = Settings.RegisterVerticalLayoutSubcategory(cat, L.PAGE_DISPLAY)
@@ -183,7 +171,6 @@ local function Build()
 		})
 	end
 	Check(disp, "lock", L.OPT_LOCK, L.TIP_LOCK) -- the header band drags the window (owner reading 16)
-	Check(disp, "recap", L.OPT_RECAP, L.TIP_RECAP) -- review card at level 10, 20 and 30 (Welle 8)
 	Button(dispLayout, L.BTN_RESET_LABEL, L.BTN_RESET, UI.ResetPositions, L.TIP_BTN_RESET)
 
 	-- Arrow and map
@@ -206,20 +193,9 @@ local function Build()
 	local a11y = Settings.RegisterVerticalLayoutSubcategory(cat, L.PAGE_A11Y)
 	Check(a11y, "textSize", L.OPT_TEXTSIZE, L.TIP_TEXTSIZE)
 
-	-- Sharing on the hidden channel (owner 2026-11-11): the player's choice, on by default
-	local share = Settings.RegisterVerticalLayoutSubcategory(cat, L.PAGE_SHARE)
-	Check(share, "share", L.OPT_SHARE, L.TIP_SHARE)
-
 	Credits(cat)
 	Settings.RegisterAddOnCategory(cat)
 end
-
--- The hidden channel follows the option "share" at once (Collector/Exchange.lua).
-UI.OnChange("share", SET, function(_, _, value)
-	if ns.Exchange and ns.Exchange.SetChannel then
-		ns.Exchange.SetChannel(value ~= false)
-	end
-end)
 
 -- "Anzeigeumfang" sets several options at once (brain chapter 18 pattern D).
 local applying = false

@@ -85,6 +85,12 @@ local function CreateWindow()
 	f.title = f:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 	f.title:SetPoint("TOPLEFT", 14, -12)
 
+	-- What to press, in large letters above the text (export only).
+	f.prompt = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+	f.prompt:SetPoint("TOPLEFT", 14, -38)
+	f.prompt:SetWidth(530)
+	f.prompt:SetJustifyH("LEFT")
+
 	-- Where the text belongs (error report only): one line and the Discord link in a box below it.
 	f.where = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	f.where:SetPoint("TOPLEFT", 14, -38)
@@ -128,6 +134,9 @@ local function CreateWindow()
 				f.onCopy = nil
 				ns.Guard.Call("copy", fn)
 			end
+			if f.closeOnCopy then
+				f:Hide()
+			end
 		end
 	end)
 	scroll:SetScrollChild(box)
@@ -147,7 +156,8 @@ local function CreateWindow()
 end
 
 -- opts: { hint = extra status text, onCopy = fn called once after Ctrl+C, where = line above the Discord
--- link box (without it the window has no link) }. Not in combat.
+-- link box (without it the window has no link), prompt = large line above the text, closeOnCopy = close
+-- the window after Ctrl+C }. Not in combat.
 function ns.ShowCopy(title, text, opts)
 	if InCombatLockdown() then
 		print(L.MSG_AFTER_COMBAT)
@@ -155,21 +165,29 @@ function ns.ShowCopy(title, text, opts)
 	end
 	opts = opts or {}
 	win = win or CreateWindow()
-	win.text, win.onCopy = text, opts.onCopy
+	win.text, win.onCopy, win.closeOnCopy = text, opts.onCopy, opts.closeOnCopy
 	win.title:SetText(title)
 	win.scroll:ClearAllPoints()
-	if opts.where then
+	if opts.prompt then
+		win.prompt:SetText(opts.prompt)
+		win.prompt:Show()
+		win.where:Hide()
+		win.link:Hide()
+		win.scroll:SetPoint("TOPLEFT", win.prompt, "BOTTOMLEFT", -2, -10)
+	elseif opts.where then
+		win.prompt:Hide()
 		win.where:SetText(opts.where)
 		win.where:Show()
 		win.link:Show()
 		win.scroll:SetPoint("TOPLEFT", win.link, "BOTTOMLEFT", -2, -8)
 	else
+		win.prompt:Hide()
 		win.where:Hide()
 		win.link:Hide()
 		win.scroll:SetPoint("TOPLEFT", 12, -40)
 	end
 	win.scroll:SetPoint("BOTTOMRIGHT", -32, 44)
-	local status = L.COPY_STATUS:format(#text)
+	local status = (opts.prompt and L.COPY_COUNT or L.COPY_STATUS):format(#text)
 	if opts.hint then
 		status = status .. " " .. opts.hint
 	end

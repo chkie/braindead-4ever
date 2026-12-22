@@ -109,13 +109,13 @@ local function Own(fn, q)
 	return r == true
 end
 
--- What the option asks for now: "keep" also before the first start, while paused, without a route.
+-- What the option asks for now: "keep" also while paused and without a route.
 function QW.Mode()
 	local m = UI.Get("tracker")
 	if m ~= "route" and m ~= "hide" then
 		return "keep"
 	end
-	if UI.Paused() or not UI.DB().setupDone then
+	if UI.Paused() then
 		return "keep"
 	end
 	if m == "route" and (C.Missing() or next(C.RouteQuests()) == nil) then
@@ -286,7 +286,7 @@ end
 
 local function Init()
 	Char()
-	for _, key in ipairs({ "tracker", "paused", "style" }) do
+	for _, key in ipairs({ "tracker", "paused" }) do
 		UI.OnChange(key, QW, QW.Queue)
 	end
 	C.Register("StepChanged", QW, QW.Queue)

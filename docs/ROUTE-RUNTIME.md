@@ -2,20 +2,16 @@
 
 The logic behind the step window: which step is current, how the addon sees that a step is done, checking, skipping with follow-up quests, going back, undo, abandoned quests and the XP balance. The step window (Welle 5, `Braindead4Ever/UI/`) reads this interface only through the adapter `UI/Connect.lua`; this document is that interface.
 
-Status: built and tested offline (busted, Lua 5.1); not run in a client yet. Last update: 2026-11-01 (Welle 4: prerequisites from player data, explorer mode, dungeon hint, time forecast; Welle 5: window binding; Welle 5b: `Route.Quests`, riddle, area, forecast tooltip; Welle 7: replanning; Welle 9, 2026-11-03: hardcore-safe mode, `Route.TopLevel`; 2026-11-04: `Route.DialogQuests`, `Route.QuestDanger` for the optional automation).
+Status: built and tested offline (busted, Lua 5.1); not run in a client yet. Last update: 2026-12-20 (Welle 4: prerequisites from player data; Welle 5: window binding; Welle 5b: `Route.Quests`; Welle 7: replanning; Welle 9, 2026-11-03: `Route.TopLevel`; 2026-11-04: `Route.DialogQuests` for the optional automation; 2026-12-20: runtime for route data in format 2, §Format 2; the explorer mode, the dungeon hint, the hardcore-safe mode, the time forecast and the run times are not part of version 1).
 
 | File | What it does |
 | --- | --- |
 | `Braindead4Ever/Routes/XP.lua` | Experience rules: Classic level table, kill XP (Forever rule for creatures below the character), quest XP by level difference, XP needed for a level, kills for a shortfall. Pure Lua; `tools/routekit/xp.py` computes the same (shared cases `tools/tests/fixtures/xp_cases.json`). |
 | `Braindead4Ever/Routes/Prereq.lua` | Prerequisites from player observations (Welle 4): the rule shared with `tools/routekit/prereq.py`. Pure Lua. |
-| `Braindead4Ever/Routes/Discover.lua` | Explorer mode rules (Welle 4): hint levels, riddle and rumor sentences, the area hint. Pure Lua. |
-| `Braindead4Ever/Routes/Dungeon.lua` | Dungeon hint (Welle 4). Pure Lua over the runtime and the compiled dungeon tables. |
-| `Braindead4Ever/Routes/Forecast.lua` | Time forecast (Welle 4). Pure Lua. |
-| `Braindead4Ever/Routes/Hardcore.lua` | Hardcore-safe mode (Welle 9): which quests of a step are too high or elite. Pure Lua. |
 | `Braindead4Ever/Routes/Runtime.lua` | The rules below. Pure Lua: the client state comes in through a world table, so the tests run the same code. |
+| `Braindead4Ever/Routes/Runtime2.lua` | The rules for route data in format 2 (§Format 2). Pure Lua with the same kind of world table. |
 | `Braindead4Ever/Routes/Replan.lua` | Replanning (Welle 7): over the plan, switch points with alternative modules, reorder in the block. Adds methods to the runtime; pure Lua. |
 | `Braindead4Ever/Routes/Guide.lua` | Module `route`: picks the route, feeds game events in, saves progress, offers `ns.Route`. |
-| `Braindead4Ever/Routes/Explore.lua` | Module `explore`: own finds, finds of other players, the catalog; offers `ns.Explore`. |
 
 ## Module `route`
 
@@ -31,7 +27,7 @@ Quest events come in bursts, so the module evaluates at most once per 0.1 s. Aft
 
 ```lua
 BraindeadForeverCharDB.route = {
-  mode = "speed",                      -- "speed" | "explorer"; each mode keeps its own progress
+  mode = "speed",                      -- the one mode
   speed = {
     v = 1, race = 1, class = 1,        -- a different race or class starts over
     anchor = "a-speed-start-elwynn/c33", -- current step key, "_end" after the last step
@@ -40,25 +36,16 @@ BraindeadForeverCharDB.route = {
     roots = { [questID] = "<key>" },   -- quests the player skipped, and from which step
     pending = nil,                     -- quest ID of an abandon question without answer
     undo = { ... },                    -- up to 20 snapshots of the fields above
-    split = { m = "<module>", secs = 0, clean = true, full = true, xp = 0, guided = 0 }, -- current module run
-    dungeons = { [instanceID] = true },                -- dungeon hints the player skipped
     earlier = { questID, ... },        -- Welle 7: quests the anchor rule passed though not done (route order)
     offers = { ["over:<key>"] = "y" | "n", ["switch:<key>"] = "y" | "n" }, -- replanning questions answered
     alts = { ["<module>"] = "<alternative module>" },  -- modules chosen at switch points
     orders = { ["<segment id>"] = "<step id>,<step id>,..." }, -- reordered blocks (§Replanning)
   },
-  rate = { secs = 0, xp = 0 },         -- own XP rate from active play, last 2 hours (time forecast)
-  lvl = { l = 5, full = true, secs = 0, xp = 0, guided = 0, n = 0, d = 0 }, -- current level section
 }
-BraindeadForeverCharDB.explore = { level = 0, style = "self", found = { ["rare:100"] = "1429;2700;8800" },
-                           asked = { ["treasure:3642"] = 3 } }
 BraindeadForeverDB.prereq = { obs = { [questID] = { [token] = "link;unlock;done;missing" } }, ref = { [questID] = "c1.c2" } }
-BraindeadForeverDB.explore = { heard = { ["rare:62"] = "1429;4231;6512;2" } }  -- map;x;y;reports (1 or 2)
 ```
 
-The player's statistics (Welle 8) live in `BraindeadForeverCharDB.stats` and `BraindeadForeverDB.stats` ([RUN-STATS.md](RUN-STATS.md)); the route hands them every gap of active play, each level-up with its level section and each module run (`Routes/RunStats.lua`).
-
-`BraindeadForeverDB.prereq` and `BraindeadForeverDB.explore` are account-wide: what other players reported is true for every character. Own finds and the hint level belong to the character.
+`BraindeadForeverDB.prereq` is account-wide. The fields `explorer`, `rate` and `lvl` of the route, `split` and `dungeons` of a mode and the tables `stats` and `explore` that version 0.9 saved are dropped at the login.
 
 A step key is `<module>/<step id>`; step IDs are chosen by the route author and never renumbered (docs/ROUTE-FORMAT.md). Quest state is never saved: it comes from the server each time.
 
@@ -109,24 +96,17 @@ A step is **done** when every counted element is done or the player checked it, 
 | `Route.AbandonPreview()` | follow-up quests of the quest an open abandon question is about, or nil |
 | `Route.LastAction()` | the action the next `Undo` takes back: `{ kind, key, quest }` with kind `check`, `skip`, `back`, `reaccept`, `skipquest`; `{ kind = "unknown" }` for undo entries saved before; nil without one |
 | `Route.Module(key)` | compiled module (read only) of a module key or a step key, for the "provisional" symbol and the origin tooltip |
-| `Route.Mode()`, `Route.SetMode(mode)` | `"speed"` or `"explorer"`; switching rebuilds the route |
+| `Route.FlightOrigin(key)` | format 2: flight point the flight step `key` starts from (RT:FlightOrigin: nearest point on the continent of the step's last `goto` without `via`, at most 30 yards away), or nil |
+| `Route.Mode()` | `"speed"` |
 | `Route.RegisterCallback(event, owner, fn)`, `Route.UnregisterCallback(event, owner)` | `fn(owner, ...)`, one per owner and event |
 | `Route.LastGain()` | `{ xp, level, at }` of the last XP gain (probe check `xp.kill`) |
 | `Route.ChainState(questID)` | `"known"`, `"observed"`, `"none"` or `"incomplete"` (§Prerequisites from player data); nil without a route |
-| `Route.DungeonHint()` | list of dungeon hints (§Dungeon hint), `{}` when none |
-| `Route.SkipDungeon(instanceID, show?)` | hides a dungeon hint (`show = true` shows it again); the route does not change; true if done |
-| `Route.Forecast()` | time forecast (§Time forecast) |
 | `Route.Quests()` | set `{ [questID] = true }` of the route's quests without the skipped ones and their follow-up quests (Welle 5b, Blizzard's quest tracker) |
-| `Route.Observe(...)`, `Route.ObserveFind(find)`, `Route.Candidates(questID)`, `Route.Wants(questID)` | used by the collector and the exchange, not by the window |
+| `Route.Observe(...)`, `Route.Candidates(questID)`, `Route.Wants(questID)` | used by the collector, not by the window |
 | `Route.Offer()` | open replanning question (§Replanning), or nil |
 | `Route.AnswerOffer(yes)` | answers it: true takes it, false keeps the route; the question does not come again; true if answered |
 | `Route.Earlier()` | quest IDs the route passed on entry although they were neither done nor in the log, in route order; `{}` when none |
-| `Route.Skipped()` | Welle 8: number of quests the route leaves out now (skipped and their follow-ups), for "Your run" ([RUN-STATS.md](RUN-STATS.md)); nil without a route |
-| `Route.LevelSection()` | Welle 8: the current level section `{ l, full, secs, xp, guided, n, d }` (read only) |
-| `Route.ModuleKey(number)` | Welle 8: key of the module with this module number (`Proto.ModuleNumber`), nil when the faction has none |
-| `Route.Danger(info)` | hardcore-safe mode (§Hardcore-safe mode): `{ quest, elite = true }`, `{ quest, gap, level }` or nil |
 | `Route.DialogQuests()` | optional automation (`Braindead4Ever/UI/Auto.lua`): `{ accept = { [questID] = true }, turnin = { [questID] = true } }` of the current step and the next `Route.DIALOG_AHEAD` = 3 open steps, without skipped quests and their follow-up quests and without passed steps; nil without a route |
-| `Route.QuestDanger(questID)` | the hardcore-safe rule (§Hardcore-safe mode) for one quest: `{ quest, elite = true }`, `{ quest, gap, level }` or nil; the automation takes no such quest in the hardcore-safe mode |
 | `Route.TopLevel()` | highest level the route data reaches (top of the highest module band), nil without a route; the step window names it at the end of the route |
 | `Route.Runtime()` | the runtime object, for diagnostics and tests only |
 
@@ -161,7 +141,7 @@ Step info: `{ index, total, key, module, id, lv, ret, kind, label, quests, step,
 }
 ```
 
-Quest XP: the client's `GetQuestLogRewardXP` while the quest is in the log, else the route data (full XP from Polestar) with the Classic reduction (full up to quest level + 5, then 80, 60, 40, 20, 10 %). Kill XP: `level * 5 + 45` for a creature at the character's level. A creature below the character gives `(creature level * 5 + 45) * (1 - difference / zero difference)` in Forever, not the Classic `level * 5 + 45` as base (beta measurement level 10 against 5: 40 XP rested, Classic Era 54; closed as "Not A Bug" in forever-bugs #138).
+Quest XP: the client's `GetQuestLogRewardXP` while the quest is in the log, else the route data (full XP of the facts, `docs/ROUTE-FORMAT.md` merge rule 6) with the Classic reduction (full up to quest level + 5, then 80, 60, 40, 20, 10 %). Kill XP: `level * 5 + 45` for a creature at the character's level. A creature below the character gives `(creature level * 5 + 45) * (1 - difference / zero difference)` in Forever, not the Classic `level * 5 + 45` as base (beta measurement level 10 against 5: 40 XP rested, Classic Era 54; closed as "Not A Bug" in forever-bugs #138).
 
 ## Assumptions to measure in Forever
 
@@ -169,7 +149,7 @@ Quest XP: the client's `GetQuestLogRewardXP` while the quest is in the log, else
 | --- | --- | --- |
 | XP per level as in Classic (1 to 60: 4,084,700) | `xp.curve` | `/bd4 probe run`: client `UnitXPMax` against the table |
 | Kill XP as in Classic for creatures at or above the character, the Forever rule (forever-bugs #138) below; Forever has no level scaling (chapter 14 §2) | `xp.kill` | kill a creature solo, keep it targeted, `/bd4 probe check xp.kill` |
-| Quest XP: Polestar value with the Classic reduction | `xp.quest` | with a route quest in the log: `/bd4 probe run` |
+| Quest XP: value of the facts with the Classic reduction | `xp.quest` | with a route quest in the log: `/bd4 probe run` |
 | Planned levels | none | AP 10 simulation and our measurements |
 
 Until these checks pass in the Forever client, every number of the balance is shown as an estimate.
@@ -178,7 +158,7 @@ Until these checks pass in the Forever client, every number of the balance is sh
 
 No source states prerequisites for most new Forever quests of levels 21 to 30 (Polestar 0 of 112). The compiled data lists every quest whose prerequisites are not secured as `unsure`; players fill the gaps while they play.
 
-**What the collector observes** (`Collector/Collect.lua`). At every quest accept: the quest turned in directly before at the same giver, at most 120 s earlier (`link`); whether that giver listed its offers before the turn-in without the quest (`unlock`); the quests turned in this session and the known candidates the player has done (`done`); known candidates he has not done (`missing`). When an NPC lists its offers (`GOSSIP_SHOW`, `QUEST_GREETING`), once per quest and session for quests that are `unsure` or have candidates: `done` and `missing`. Each observation carries a token, a hash of the random install ID and the quest: one player counts once per quest, two observations of different quests cannot be linked. Records `accept` (fields 13 to 17) and `offer` go into the export; the observation goes to the route at once and through the exchange (kind `p`, no position) to other players when the quest is `unsure` or has candidates.
+**What the collector observes** (`Collector/Collect.lua`). At every quest accept: the quest turned in directly before at the same giver, at most 120 s earlier (`link`); whether that giver listed its offers before the turn-in without the quest (`unlock`); the quests turned in this session and the known candidates the player has done (`done`); known candidates he has not done (`missing`). When an NPC lists its offers (`GOSSIP_SHOW`, `QUEST_GREETING`), once per quest and session for quests that are `unsure` or have candidates: `done` and `missing`. Each observation carries a token, a hash of the random install ID and the quest: one player counts once per quest, two observations of different quests cannot be linked. Records `accept` (fields 13 to 17) and `offer` go into the export; the observation goes to the route at once. Nothing goes to other players, so in the game only the own observations count; the exports bring the observations of many players together in `tools/routekit/prereq.py`.
 
 **Rule** (same in `Routes/Prereq.lua` and `tools/routekit/prereq.py`, cases in `tools/tests/fixtures/prereq_cases.json`; chosen values): candidate c is a prerequisite (`observed`) when no observer has c in `missing`, at least 2 observers link it, at least 1 saw the unlock and at least 3 have done it. A quest has none (`observed-none`) after at least 5 observers when no candidate done by at least max(3, half of the observers) is left unrefuted and no unrefuted candidate has 2 links. Measured with simulated runs (`tools/tests/test_own_data.py`): co-occurrence alone gave 69 wrong prerequisites, the link without the unlock 2, the full rule none.
 
@@ -186,108 +166,9 @@ No source states prerequisites for most new Forever quests of levels 21 to 30 (P
 
 **Measured share for the new quests of levels 21 to 30** (113 quests, both factions): secured 37 before Welle 4, 42 with the ATT prerequisites, 111 to 113 after simulated runs of 12 players per faction (three seeds) without a wrong prerequisite. The simulation plays the prerequisites the sources state as truth; the real share comes with real players.
 
-## Explorer mode
-
-Interface `ns.Explore` (module `explore`, not core). Rules in `Routes/Discover.lua`.
-
-| Function | Returns |
-| --- | --- |
-| `Explore.Level()`, `Explore.SetLevel(n)` | hint level 0 to 3; default by route mode (speed 3, explorer 0) until the player sets one |
-| `Explore.Styles()` | `{ { key = "arrow", mode = "speed", level = 3 }, { key = "hints", mode = "explorer", level = 1 }, { key = "self", mode = "explorer", level = 0 } }`, the three cards of the first start |
-| `Explore.Style()`, `Explore.SetStyle(key)` | chosen style or nil (not asked yet); setting one sets route mode and level |
-| `Explore.List(uiMapID?)` | visible finds on one map or everywhere, sorted by key |
-| `Explore.Ask(key, 2 or 3)` | the player asks for the area or the point of one find he sees; false at level 0 |
-| `Explore.RegisterCallback("FindsChanged", owner, fn)`, `Explore.UnregisterCallback(event, owner)` | `fn(owner, key?)` after a new find, a level or style change, a request |
-
-Entry of `List`:
-
-```lua
-{
-  key = "rare:100", kind = "rare", id = 100,   -- kind: quest, treasure, book, rare, flightpath, place
-  map = 1429,                                  -- uiMapID
-  source = "data",                             -- "own" | "players" | "data" (catalog, ATT)
-  status = "unconfirmed",                      -- "own" | "confirmed" | "unconfirmed"
-  show = "riddle",                             -- "point" | "area" | "riddle" | "rumor"
-  points = { { 2760, 8840 } },                 -- show = "point": map coordinates, hundredths of a percent
-  area = { x = 2825, y = 8766, rx = 288, ry = 432 }, -- show = "area": ellipse that holds the point
-  text = "A rare creature roams in the south-west of Elwynn Forest.", -- riddle or rumor; nil without zone name
-  part = "sw",                                 -- riddle: part of the zone (n, ne, e, se, s, sw, w, nw, c)
-}
-```
-
-| Level | Own finds | Catalog | Finds of other players |
-| --- | --- | --- | --- |
-| 0 | point | hidden | hidden, also on request |
-| 1 | point | riddle (type, zone, part of the zone) | rumor (type and zone) |
-| 2 | point | area | area |
-| 3 | point | point | point |
-
-A request (`Ask`) raises one visible find to area or point. Nothing counts what remains. The area is a circle of 100 yards (map size from `C_Map.GetMapWorldSize`, else 3 % of the map) whose centre is moved by up to half the radius, so it holds the point without showing it. Sentences come only from `L.RIDDLE_<kind>`, `L.WHERE_<part>` and `L.RUMOR_<kind>` filled with the zone name from the client (`C_Map.GetMapInfo`) and the part of the zone from the coordinates; without a zone name there is no text.
-
-Sources: the catalog (`finds`, ATT, unbestätigt); own finds from the collector (quest givers of quests the data does not know, catalog treasures and books when looted, books read, rares, flight masters); finds of other players from the exchange. A second independent player confirms a find; a report on a catalog find confirms it and replaces its position. Looted objects the catalog does not know are no discovery (ore and herbs cannot be told apart yet); no source feeds `place` yet.
-
-## Dungeon hint
-
-`Route.DungeonHint()` returns a list, sorted by the step where the first quest is picked up:
-
-```lua
-{
-  id = 63, area = 1581,                  -- instance ID; area ID for the name (C_Map.GetAreaInfo)
-  min = 10, lo = 15, hi = 24,            -- instance minimum level and the band of the hint
-  entrance = { 1436, 1539.7, -11327.3 }, -- uiMapID, world west, north; nil if unknown
-  quests = {
-    { q = 166, level = 22, xp = 3975, map = 1436, wx = 1045, wy = -10509,
-      state = "take",                    -- "take" (giver on the way) | "log" (already in the log)
-      step = "a-explorer-core-01-1436/t109", yards = 0 },  -- route step that passes the giver closest
-  },
-  first = 170,                           -- step index of the first pickup
-  gain = 3975, need = 0, balance = -3975, justified = false,
-}
-```
-
-**Rules.** A dungeon is suggested when the character's level lies in `lo..hi` and at least one of its quests can be taken on the way: the giver is within 1200 yards of a goto point of the route (same continent, `maps` table) from the current step on while the planned level stays in the band, the character has the quest's minimum level, race and class fit, and its prerequisites are handed in or handed in by the route before that step. Measured against the route data: givers on the route lie within 310 yards, capitals next to a route 306 to 1084 yards away (Thunder Bluff, Orgrimmar, Undercity), Stormwind from Westfall 1443 yards and more. Quests in the log count, handed-in ones not. The hint is optional: `Route.SkipDungeon(id)` hides it and changes nothing else.
-
-**Speed mode.** Only when the XP balance justifies it. `need` = XP the route lacks up to the next zone (`Balance().zone.shortfall`); `gain` = quest XP of the listed quests (Forever rule already in the data: the part above a normal quest of the same level is halved; then the Classic reduction by level difference); `balance` = min(gain, need) − max(0, gain − need). Shown when balance > 0. Explorer mode shows every fitting dungeon. Kill XP inside the dungeon (+20 % in Forever) is not counted.
-
-Known data limits: the Deadmines quests at Sentinel Hill need the Defias chain (155) and the Orgrimmar quests of Ragefire Chasm need 5727; no route takes these chains, so the hint names them only after the player did them.
-
-## Hardcore-safe mode
-
-Welle 9 (requirement A18). Setting "Hardcore-safe" on the page "Play style": on Hardcore realms (default, `C_GameRules.IsHardcoreActive`), always, never. It uses only data that exists and invents no danger values:
-
-- **Level gap:** for the quests the current step sends the player to (accept, complete; not the turn-in), the quest level of the route data (`quests`, 0 = unknown, never a warning) against the character's level. More than `Hardcore.GAP` = 2 levels above warns ("Careful: quest 3 levels above you"). The 2 is a chosen value, not measured: Blizzard colors a quest orange from 3 levels above the player and red from 5 (`DifficultyUtil.GetRelativeDifficultyColor`, wow-ui-source forever).
-- **Elite:** a quest the client marks elite (`C_QuestLog.IsEliteQuest`, Forever only) warns ("Careful: elite quest") before the level. The routes hold no quest that Polestar types as elite or group, dungeon, raid or PvP (`type` in `data/facts`, checked in `spec/route_hardcore_spec.lua`: 0 of 959 route quests on 2026-11-03), so this catches what the data missed.
-- **Dungeon hint:** the optional dungeon step does not show.
-
-The warning is a gold line under the step, also in the mini view; the route itself does not change (skipping stays the player's choice).
-
-## Time forecast
-
-`Route.Forecast()`:
-
-```lua
-{
-  state = "ready",        -- "ready" | "collecting" | "done" (route finished)
-  seconds = 41200,        -- to the end of the route; only when ready
-  level = 30,             -- planned level at the end of the route
-  runs = 7,               -- fewest real runs among the modules ahead
-  plan = { module = "a-speed-core-01-1436", delta = 240 },  -- delta > 0: ahead of the median
-  minRuns = 5,
-  nextLevel = { state = "ready", seconds = 1800, perHour = 12000 },  -- own XP rate
-}
-```
-
-**Route part.** From the median of real module runs (compiled `times`, built by `tools/routekit/observe.py` from `split` records). Every module ahead needs at least 5 runs, else `state = "collecting"` and no numbers: show `L.STATUS_COLLECTING`. The current module counts with the share of its steps still ahead. `plan` compares a clean run of the current module with the median.
-
-**Level part.** Time to the next level from the player's own XP per second of active play (at least 10 minutes, the last 2 hours weigh). Until then `nextLevel.state = "collecting"`.
-
-**Measuring.** Active play: the time between two game events the route module handles, each gap counted up to 5 minutes. A module run is clean when it starts at the module's first step and every step up to its end is done (not skipped, not passed by the route); a clean run goes to the collector as `split` (module, seconds, mode). All thresholds are chosen values.
-
-**Run sections for the exchange** ([RUN-TIMES.md](RUN-TIMES.md)). Every module run from its first step past its last goes to the collector as a run section (`Collector.RecordRun`, kind `m`) with the share of its steps done; every level from one level-up to the next as kind `l`, with the share of the steps the route passed in that level that were done. `full` marks a run that started at the module's first step or a level that started at a level-up (or at level 1 without XP); only those count. `guided` holds the active seconds with the route, the step window on and no guidance pause; under half of the section's seconds the section counts as free play (mode `f`).
-
 ## Replanning (Welle 7)
 
-Owner guideline 7: "three levels ground, the route checks again". Method and sources: brain chapter 21 §6 (three stages after the addons RestedXP, Journey and Polestar #86), budget chapter 12. The route is optimized offline; in the client only stage 1 computes, stage 2 chooses between variants built offline, and every zone change is the player's choice. Every threshold below is a chosen value, to be measured in the client.
+Owner guideline 7: "three levels ground, the route checks again". The route is optimized offline; in the client only stage 1 computes, stage 2 chooses between variants built offline, and every zone change is the player's choice. Every threshold below is a chosen value, to be measured in the client.
 
 | Value | Chosen | Where |
 | --- | --- | --- |
@@ -322,9 +203,55 @@ The work runs as a coroutine, one slice of at most 2 ms per frame (`debugprofile
 
 Not built here (waits for the owner's decision on full zones, chapter 21 §6.3 to §6.5): stall detection with the offer "do this objective later", the spread over equally fast variants per character.
 
+## Flight time
+
+Module `flighttime` (`Routes/FlightTime.lua`, version 1). The text of a flight step ends with the flight time
+("Fly to the next flight point (flight time 3 min)"), rounded like the other times of the step window. A trip
+costs the sum of its legs, or its measured seconds when the whole trip with these stops was measured
+(docs/ROUTE-FORMAT.md §Service NPCs and flights).
+
+- **Start:** `Route.FlightOrigin(key)`. The places of the version 1 flight steps lie at most 5.2 yards from their
+  flight point (measured 2026-12-21).
+- **Before the flight map opens:** the quickest way over the legs of `ns.FlightFacts` (seconds measured or
+  model value). A leg without seconds costs the straight distance times `secondsPerYard` when both points have
+  a position on the same continent.
+- **With the map open (`TAXIMAP_OPENED`):** for every flight point of `Route.Flights()` the map shows as
+  reachable, the way the game flies (`GetNumRoutes`, `TaxiGetNodeSlot`, as Blizzard_FlightMap draws it) and its
+  seconds, kept for the session per flight point and start. It depends on the flight points the character
+  knows and wins over the quickest way.
+- **Frequent Flier** (legacy tree `LEGACY_TREE_ADVENTURE_ID`, node 110300, rank at least 1): divided by 1.2 (the
+  flight mount flies 20 % faster, spell 1225490).
+- Without a start or a way the text stays as before.
+- **Countdown during a flight:** no event names the flight point chosen on the map; a secure post-hook on
+  `TakeTaxiNode` reads it with its name from `C_TaxiMap.GetAllTaxiNodes` and the seconds of the way the game flies
+  there (as above, Frequent Flier included). The flight starts when `UnitOnTaxi` holds 1 second after
+  `PLAYER_CONTROL_LOST` and the choice lies at most 10 seconds back; it ends with `PLAYER_CONTROL_GAINED`. Meanwhile
+  a line above the status line, also in the mini view, reads "Flight to Sun Rock, Stonetalon Mountains: 2:13 left",
+  "…: landing any moment" at 0, without seconds only "Flight to …" (`SF.FlightLine`, every 0.5 seconds). The clock
+  runs from the choice, as the recorded flight times do. After a reload in the air there is no line.
+
+## Legacy points
+
+Module `legacy` (`UI/Legacy.lua`, version 1). While the character has free legacy points, a gold line under the
+XP line names the legacy talent to buy next ("Buy Talented in the Legacy window (unspent points: 2)"). The addon
+never buys and never opens Blizzard's legacy window.
+
+- **Points:** free points from `C_Traits.GetTreeCurrencyInfo` of the adventure tree (currency
+  `LEGACY_POINTS_TRAIT_CURRENCY_ID`), read like Blizzard_LegacySystemUtil.lua. N counts all points: the free
+  ones and the ranks bought in all three trees (`ranksPurchased` of every node of `C_Traits.GetTreeNodes`; every
+  rank costs one point).
+- **Order:** from N = 6 Talented (node 110298), before it Well Rested (110301) only until Talented can be bought;
+  from N = 14 Wanderlust (110296) to rank 4, Guidebook (110304) to 3 and Frequent Flier (110300); then Wanderlust
+  to 5 and Faster Than Death (110315, progression tree) to 2.
+- **Choice:** the first talent of the order below its rank that can be bought now: `canPurchaseRank` of the node
+  and a free point, as Blizzard's talent buttons check it. The name comes from the client (override name of
+  the definition, else the spell name).
+- **Updates:** `TRAIT_TREE_CURRENCY_INFO_UPDATED`, `TRAIT_CONFIG_UPDATED` and `TRAIT_NODE_CHANGED` refresh the
+  line. Without free points, without the legacy system or without a talent to buy there is no line.
+
 ## Not built here
 
-Arrival detection for steps with only a `goto` (the route data has none); guidance inside dungeons (after 1.0). Hint steps (`train`, `sethome`, `hs`, `fp`, `travel fly`) are detected as above; the route data of this version has none yet.
+Arrival detection for steps with only a `goto` in format 1 (format 2 has it, §Format 2); guidance inside dungeons (after 1.0). Hint steps (`train`, `sethome`, `hs`, `fp`, `travel fly`) are detected as above; the route data of this version has none yet.
 
 ## Window binding (Welle 5)
 
@@ -337,16 +264,135 @@ The windows (`Braindead4Ever/UI/`) read the logic only through the adapter `UI/C
 | `Route.Pending`, `AbandonPreview`, `ResolveAbandon` | abandoned quest: fail symbol and the two buttons |
 | `Route.Module` | clock symbol for provisional sections and its tooltip |
 | step info `chain = "incomplete"` | a line "Follow-up quests: collecting data" in the step's origin tooltip |
-| `Route.DungeonHint`, `SkipDungeon` | the first hint as an optional step among the next steps, behind the step where its first giver is passed; right-click skips it; none in the hardcore-safe mode |
-| `Route.Danger` | hardcore-safe mode: gold warning line under the current step |
 | `Route.TopLevel` | status line at the end of the route: "Routes from level 30 on follow with updates" while the data ends below the level cap |
-| `Explore.Styles`, `SetStyle`, `Level`, `SetLevel` | first start and settings page "Play style"; style and hint level are kept account-wide on the settings page and handed to `ns.Explore` at login and on every change |
-| `Explore.List`, `FindsChanged` | a new rumor (`show = "rumor"`) once in the step window with "Show location"; finds with `show = "point"` on the world map (own finds with the check) |
-| `Explore.Ask(key, 3)` | "Show location": waypoint pin and arrow goal for this one find |
-| `Route.Forecast`, step info `lv`, `Balance().level` | tooltip of the XP line (Welle 5b): planned level at this step and the character's deviation, then route end, the section against the median and the next level; "collecting data" while a part has too few runs |
+| step info `lv`, `Balance().level` | tooltip of the XP line (Welle 5b): planned level at this step and the character's deviation |
 | `Route.Quests` | option "Blizzard's quest tracker" (Welle 5b): with "only quests of the route" the tracker follows the route's quests in the log |
 | `Route.Offer`, `AnswerOffer`, `OfferChanged` | Welle 7: the replanning question as a banner with two buttons ("Adjust" or "Go there", "Keep route"); no new question in a fight; after "Adjust" the status line counts the quests left out |
 | `Route.Earlier` | Welle 7: "N quests skipped earlier" with the first five names in the tooltip of the XP line |
-| `Route.DialogQuests`, `Route.QuestDanger` | optional automation (requirement A74): which quests a dialog may accept and hand in, and which the hardcore-safe mode leaves to the player |
+| `Route.DialogQuests` | optional automation (requirement A74): which quests a dialog may accept and hand in |
 
-Since Welle 5b also: `show = "riddle"` of the player's zone as the line "Hint: …" in the step window (one at a time, the next after a completed step) and `show = "area"` as a circle on the world map with the tooltip "Area".
+## Format 2
+
+Route data with `format = 2` (version 1: Horde, levels 1 to 60) runs in `Routes/Runtime2.lua`; `Guide.lua` builds it instead of `Runtime.lua` and keeps one route (`speed`). The rules of the sections above apply to format 1 only. Format 2 has no replanning, no list `later`, no question after an abandoned quest, no dungeon hint and no time forecast: quest parts fall away by themselves, and the dungeon question comes at the dungeon.
+
+**Saved progress.** `BraindeadForeverCharDB.route.speed` with `v = 2`; a state of format 1, or of another race or class, starts at the entry.
+
+```lua
+speed = {
+  v = 2, race = 2, class = 1,
+  anchor = "<module>/<step id>",          -- current step, "_end" after the last one
+  marks = { ["<key>"] = "c" | "s" | "e" }, -- checked, skipped, event seen
+  open = { ["<key>"] = true | false | "<key>" }, -- companions: shown, ended, held for the step named
+  dungeon = { ["<area>" or "<area>.<part>"] = true | false }, -- answers of the dungeon question
+  picked = { ["<key>"] = n },             -- answers at a menu
+  kept = { [questID] = true },            -- quests kept at an abandon hint
+  flights = { [node] = true | false },    -- flight points the open flight map showed known or unknown
+  dropped = { [questID] = true },         -- quests that fell away at the entry (rule E1)
+  entry = "<module>",                     -- module of the entry: no level notice in it (rule E2)
+  arrive = true,                          -- the arrival after the entry is still due (rule E3)
+  arriveOff = "<key>",                    -- step to which the player declined the arrival
+  undo = { ... },                         -- up to 20 snapshots of the fields above
+}
+```
+
+**Filters.** `Routes.Steps` resolves the filter alternatives of modules, steps and elements for race and class. A condition with its own filter applies only to the characters it names; for the others it holds.
+
+**Conditions.** A condition the client cannot answer (function missing, or no value) holds, `when` and `unless` alike: a missing client function never hides a step. Every client function below is in Blizzard's UI source of Forever (1.60.1).
+
+| Condition | Value from |
+| --- | --- |
+| `quest log`, `done`, `complete`, `open` | `C_QuestLog` (in the log, flagged completed, `IsComplete`); `open`: neither in the log nor handed in |
+| `level` | `UnitLevel`; with points, `UnitXP` at the same level |
+| `zone` | `C_Map.GetBestMapForUnit` and its parent maps (`C_Map.GetMapInfo`) |
+| `area` | the area's name (`C_Map.GetAreaInfo`) equals the subzone, minimap, real or zone text |
+| `item` | `C_Item.GetItemCount` |
+| `gear` | `GetInventoryItemID`, `GetInventoryItemQuality` for the quality; an empty slot counts as 0; dps and armor stay unknown (the stat keys of `C_Item.GetItemStats` are not in Blizzard's source) |
+| `money` | `GetMoney` |
+| `cooldown` | `C_Container.GetItemCooldown`, `C_Spell.GetSpellCooldown`; the global cooldown counts as 0 |
+| `aura` | `C_UnitAuras.GetPlayerAuraBySpellID` |
+| `home` | `GetBindLocation` equals the area's name |
+| `skill` | rank from `C_SkillInfo.GetSkillLineInfoByID`, 0 without the skill line |
+| `rep` | `reaction` from `C_Reputation.GetFactionDataByID` |
+| `spell` | `C_SpellBook.IsSpellKnown`, else `IsPlayerSpell` |
+| `flight` | what the open flight map last showed (`flights`, Current or Reachable counts as known); before that `C_TaxiMap.GetTaxiNodesForMap` on the player's continent (`isUndiscovered`); a point on another continent is unknown, so it counts as known |
+| `dungeon`, `picked` | the player's answer |
+| `rules`, `realm`, `play`, `phase` | fixed values of version 1: auction house on; self-found, group version, hardcore rules and hardcore realm off; phases 4, 4 to 6 and 6 hold (Forever has all content), a range below 4 does not |
+
+**Current step.** The route is one line. From the saved anchor it moves forward over every step that is done, skipped or falls away. A step is decided at its place: when the route reaches it and one of its conditions does not hold, or all of its quest parts fall away, it is passed and stays behind. While it is current it is checked again at every evaluation, so an accept behind a turn-in of the same step shows up once the turn-in is done. The client evaluates at most once per 0.1 s after quest, bag, zone, spell, money, equipment, skill, reputation, aura and cooldown events.
+
+**Quest parts.**
+
+- An accept falls away when the quest is in the log or handed in, and while a prerequisite group of the quest facts has no quest handed in, if the route hands in a quest of that group at or before the accept. Where the facts name a quest the route does later or never, the order of the route stands.
+- A turn-in, an objective and an abandon fall away when the quest is not in the log. A quest the route never accepts (over every module of the faction, so a quest another class accepts is not one of them) begins at its turn-in, item or object and falls away only once it is handed in.
+- A `collect … for=<quest>` stays while the quest is in the log, and also before the accept while the route still accepts the quest at or after the step (an item bought or gathered before the quest). It falls away once the quest is handed in, or when the route accepts it no more ahead or the quest is locked by a prerequisite the character passed. A `collect` for a quest the route never accepts nor hands in counts like one without a quest.
+- A step with quest parts falls away when all of them do and no other counted element is left. `turnin nowait` never holds the step; the quest automation hands it in when the quest is complete.
+- An item that starts a quest the same step accepts (`collect <item> for=<quest>` and `accept <quest>`) counts as collected once the quest is taken: the game takes the item at the accept.
+
+**When an element is done** (format 2; the elements of format 1 as above)
+
+| Element | Done when |
+| --- | --- |
+| `complete <quest>.<n>` | the objective is finished (`C_QuestLog.GetQuestObjectives`), the quest is complete or handed in |
+| `learn` | the spell is known |
+| `skill`, `rep` | rank or standing reached |
+| `area` | the character is in the area |
+| `xp <level>+<points>` | level reached, at the same level the points |
+| `destroy` | none of the item left in the bags |
+| `equip` | the item is in the slot |
+| `bank take`, `bank put` | the items are in the bags, or none of them is |
+| `choose` | answered; without other counted elements it is the only one |
+| `fp <node>` | the open flight map showed the point as known, or the event was seen (Forever reports every node as discovered, so `GetTaxiNodesForMap` does not count) |
+| `hs` | the cast was seen and the character left the place of the cast: 100 yards, another instance or map, or 15 seconds passed (`RT.HS_MOVED`, `RT.HS_WAIT`; the cast ends before the move, so the steps after it are decided where it lands) |
+| `sethome <area>` | the hearthstone is bound there, or the event was seen |
+| `fly <node>` | the landing was seen (`PLAYER_CONTROL_GAINED` after `UnitOnTaxi`), or the character stands within 60 yards of the flight point (a `/reload` in the air misses the landing) |
+
+An event (`hs`, `sethome`, `fp`, `train`, the landing) marks every shown step that names it, the current step and its companions; if none does, the first of the next 3 open steps that names it. `fly` and `fp` with a flight point only take the event of that point. In a step with `fp` and `fly` the flight point does not finish the flight; the landing does. At the end of the route an event marks nothing.
+
+**Steps without counted elements.** Such a step is done when the character reaches its last `goto` that is not `via`, within its radius (`r`, default 10 yards). Without such a `goto` the player checks it; a hidden step without one counts as done, and an `opt` step without counted elements runs beside the next step of the module and never holds the route. The position has no event: while the current step or a shown companion waits for its goal or a landing, the module checks the position once per second outside a fight.
+
+**Companions** (`until=`, `pin`, `opt` without counted elements). From where the route reaches them they run beside the current step and never hold it. One ends when its own counted elements are done, every one of them fell away or, with none, the character reached its goal; when its `until=` target is finished; with `until=end` when the route leaves the module. A companion that ended stays ended while the route is in its module, also when its parts open again.
+
+- A target that fell away hands its end on: the companion stays until the next step the character does.
+- A companion the route opened whose span is already over stays with the step the route stopped at, so the window shows it once.
+- A companion the route passed because a companion beside it had not done its quest part yet comes back once that part is done and its own span still runs.
+- Companions that name each other as targets end by their own parts.
+- `after=<id>` waits until that step is finished. `pin` steps come first among the companions. `hidden` steps are not shown but count: their events, goals and quests work as for shown steps.
+
+**Dungeon question.** The first step with a dungeon condition without an answer, whose other conditions hold and whose parts do not all fall away, stops the route with a question (`Current().question = { kind = "dungeon", key, area, part, step }`). The key is the area ID, `<area>.<part>` for dungeons that share an area. The answer is saved per dungeon; changing it applies from the current step on.
+
+**Level notice.** The planned level of a step runs evenly through its module's level band (`lo + (hi - lo) * position / steps`). A character 3 levels or more under it falls behind the route, 3 or more over it runs ahead (`RT.GAP_BEHIND`, `RT.GAP_AHEAD`). `Current().levelGap = { kind = "behind" | "ahead", level, planned, module }` comes once per module and direction (`Route.LevelGapSeen(module, kind)`, saved in `gap`); none where the route plans less than level 10, at level 60, in a dungeon's steps and in the module of the entry (rule E2, owner 22.12.2026: the first start shows the route without a notice). The dungeon question carries the gap as `question.gap = { kind, levels }`.
+
+**Menu and jumps.** A `choose` answer is saved per step. `jump` forward passes the steps between; a jump back inside the module (`when picked`) opens the steps from its target again and clears the answers given there.
+
+**Entry.** At the first start with format 2 the route begins at the later of two steps: the first step of the first module whose level band reaches the character's level, and the first turn-in of the quest handed in furthest along the route (only in modules planned at most 1 level above the character). At login with a saved state and at a level-up the second rule is checked again; the entry only moves forward.
+
+**Quests that fall away at the entry** (rule E1, owner 22.12.2026). At the entry every quest the route accepts at the entry step or later falls away when the character has neither taken nor handed it in, its level is known and the game shows it grey at the character's level (`XP.QuestGray`: level - floor(level / 10) - 5 up to 39, level - floor(level / 5) - 1 from 40; matches every quest colour Efficient Games recorded in Forever, levels 4 to 60). Class quests stay: every accept of the quest in the faction's route, in every module and variant, has a class filter, and together they name at most 6 classes (`RT.CLASS_BOUND`; filters that leave a class out name 7 or 8). A quest the route splits by class, one step for the shaman and one for the other classes, is no class quest. A quest stays when a quest that stays needs it: a prerequisite group of the quest facts, or a quest a `when quest done` or `when quest log` condition of its accept step names. The list is saved in `dropped` and made anew at every entry; a step whose quest parts all fall away passes by the rules above.
+
+**Arrival** (rule E3, owner 22.12.2026). After the entry, and whenever the current step lies on another continent, the window shows the way there as long as a flight or a ride is quicker than walking. `Current()` then has the key `"_anreise"` and `arrival = { kind = "fly" | "cross", map, node }`; its step is a `goto` to the flight master or the departure and a travel line ("fly to", "travel from here to"). The goal is the place of the current step, at the entry also of the next open step with a place within 5 steps (`RT.ARRIVAL_LOOK`). A step by which the route changes the place from wherever the character stands (`hs`, `deathskip`, a teleport `cast`: Moonglade, Undercity, Thunder Bluff, Orgrimmar, `RT.TELEPORTS`) keeps its way, as the current step and while it is open as a companion beside it; a death skip only on the continent of its step (its goal, else the current step's), since dying elsewhere leads to another graveyard.
+
+- The net comes from the route alone: flight points of the `fp` and `fly` steps of every module, flight times from the measured legs (`ns.FlightFacts.legs`), rides from the steps with a travel element. A ride lands where the route's way back departs, else at the first `goto` after it on the other continent or in the target zone (a waypoint too). On one continent a zone change is a ride only when it lands 4,000 yards or more from where it departs (`RT.RIDE_MIN`; measured over the Horde route: the zeppelin from Tirisfal Glades to Stranglethorn 14,241 yards, zone changes on foot at most 2,488). Up to two crossings between continents (Eastern Kingdoms, Kalimdor, the Skyborne's island).
+- The arrival takes the way with the shortest total time: a flight from one of the 3 nearest usable flight masters (`RT.ARRIVAL_ORIGINS`) to any point, or a ride, each followed by the walk to the goal; it must save 60 seconds over walking (`RT.ARRIVAL_GAIN`). Values chosen: walk 7 yards a second, 11.2 from level 40 (a mount), 45 seconds per flight for take-off and landing, 300 seconds per ride.
+- Only the open flight map says which points the character knows (in Forever `GetTaxiNodesForMap` reports every node as discovered). Before it opens every point counts as usable; a point it shows as unknown drops out, and the arrival is planned again.
+- The arrival waits while a question is open and in an instance. It ends when walking is quickest; `Check` or `Skip` during the arrival ends it for that step (`arriveOff`).
+
+**Player actions.**
+
+| Action | Effect |
+| --- | --- |
+| `Check` | marks the step done (not a `nocheck` step) |
+| `Skip` | marks the step skipped; its quests fall away or come back by the quest rules alone |
+| `Back` | reopens the nearest earlier step that is open by the game state (a mark of the player or a step the route passed) |
+| `Undo` | the state before the last check, skip, back, dungeon answer or menu answer |
+
+**Abandon steps.** An abandon is a work step when the route accepts the same quest again later, else a hint (`info.hintAbandon`): skipping it keeps the quest, and its later turn-ins come only when it is complete. Quests accepted in a step with the hint `gruppe-spaeter` that the game shows grey (`C_QuestLog.IsQuestTrivial`) while they are in the log and not complete come as `Current().trivial`; the window offers to abandon them.
+
+**Interface.** `Route.Format()` (1 or 2), `Route.Text(key)` (text of a hint or menu answer in the client's language, English as fallback), `Route.AnswerDungeon(yes, key)`, `Route.Choose(n, key)`, `Route.LevelGapSeen(module, kind)`. `Route.Current()` adds `companions`, `question`, `levelGap`, `trivial`, `choose = { keys, picked }`, `gear` (an equipment step) and `hintAbandon`. `Route.DialogQuests()` takes the current step, its companions and the next 3 open steps, without parts that fall away. `Route.Flights()` gives the landing point of the arrival while one runs, else the flight points of the open `fly` elements of the current step and then of its companions (hidden ones too), none while a question waits; the flight automation takes the first one the open flight map shows as reachable (format 1 gives none). `Route.Services()` gives the merchant and the innkeeper the automation may act for: `vendor` from the current step, its companions and the steps right before it that have no counted part and were done by arriving at their goal or fell away (at most 3; a merchant step without a counted part ends within 10 yards of its goal, before the merchant window opens), with the NPC of the `vendor` element, else the step's `target` NPCs, else any merchant; `home` with area, area name and `target` NPCs for the open `sethome` element of the current step or a companion, until that hearthstone is set; `bank` with what (1 take, 2 put), items and step key for the open `bank` element of the current step or a companion; none while a question waits (format 1 gives none). `Route.Quests()` gives every quest of the route. Replanning and the abandon question give nothing.
+
+**Window.**
+
+- The step window shows the companions under the current step, each with its own check box, the menu answers as buttons, a line for grey group quests, the dungeon question as a banner with "with" and "without" and the level notice as a banner until the next completed step (none new in a fight).
+- Arrow and map follow the waypoints of the step in order. A point within its radius passes; the latest waypoint within its radius counts, so a shortcut skips the points before it. A round trip (`loop`) starts again at its first point. A round trip at a quest giver who walks a path (the step names the NPC as `target` or `scan`, takes or hands in a quest and has no `kill`, `collect`, `use` or `complete`) is a patrol: the arrow turns at the last waypoint and walks back to the first, then forward again, as the NPC does; a path that already ends on one of its earlier points loses that last point and turns at its far end; on the way back the lowest waypoint within its radius counts (`Nav.Follow`, direction per step in `Nav.dir`). Points in map percent go through `C_Map.GetWorldPosFromMapPos` and are left out while the client cannot place them.
+- `pin` and `line` of the current step and its companions appear on the world map; the steps ahead show their goal.
+- A step with `danger <level>` passes hostile creatures up to that level near its waypoints. When the level lies 5 or more above the character (where Blizzard shows a creature in red, `DifficultyUtil.GetRelativeDifficultyColor`), the step window shows a red line under the step: "Enemies up to level X roam here. Follow the arrow, it leads you past them." In a step with `complete`, `kill`, `collect` or `use` the waypoints lead to the task, so the line only names the level. The character's level is `UnitEffectiveLevel`, as in Blizzard's colour (`SF.DangerLine`; not in the mini view, only for the current step).
+- With map pins on, the minimap shows the waypoints still ahead of the current step as gold dots (Blizzard's `levelup-dot-gold`), the next one larger, joined by a dashed gold line from the player (`MapPins.WayDraw`, every 0.1 s, turned with `rotateMinimap`). The line is cut at 0.9 of the minimap radius; dots beyond it are hidden, the next one floats on the edge. A reached point goes; a round trip shows all its points from the next one on, a patrol the way to its turn and back.
+- Up to three item buttons, one per item the character has in the bags: Blizzard's quest items of the step's quests first, then `use` items, the current step before its companions, each item once. Equipment steps and the hearthstone get none. The key binding uses the first button.

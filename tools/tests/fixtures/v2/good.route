@@ -1,0 +1,108 @@
+-- Format 2 fixture: every construct of docs/ROUTE-FORMAT.md §Format 2 once (made-up quest IDs).
+#module  t2-speed-core-01-1420
+#kind    core
+#faction Horde
+#mode    speed
+#levels  22-24
+#label   vorläufig
+#version 1
+#sources route=0000000
+#format  2
+#src     route unbestätigt
+
+@s1 lv=22 until=next
+  travel 1411
+  when quest log 900001
+  unless zone 1458                          | src=route status=unbestätigt
+@s2 lv=22 opt << race=TAUREN or race=ORC,TROLL class=SHAMAN or class=HUNTER
+  goto 1420 240.75,1877.57 r=20 via
+  goto 1458 244.51,1598.73 r=15
+  accept any 900001,900002
+  complete 900003.1
+  turnin 900004 reward=2
+  turnin 900005 nowait
+  turnin any 900006,900007
+  collect 17031 1 for=900003.1
+  danger 14
+  when quest done all:900008,900009
+  when quest complete 900010
+  when quest open 900011,900012 << class=MAGE
+@s3 lv=23 after=s1 loop pin
+  goto 1452 28.07%,35.29% r=40 via
+  goto 1419 -3334.75,-11191.55 r=70 via
+  kill 5990
+  scan 6000
+  line 1440 46.12,81.25 46.09,80.54 46.16,79.66
+  pin 1419 -3016.5,-11413.99
+  pin 2482 69.9%,70.6%
+  when level <25
+  when level >=22
+  when item 4831 >=1
+  when gear 16 dps <21.0
+  when gear 7 armor <76
+  when gear 16 quality <7
+  when money <30195
+  when cooldown item 6948 >0
+  unless cooldown spell 8690 >0
+  when aura 7178
+  when home 1638
+  when skill 762 <75
+  when rep 576 <neutral
+  when dungeon 209
+  unless dungeon 209
+  when rules hardcore
+  when realm hardcore
+  when play auction
+  when play selffound
+  when phase 4-6
+  when phase 3
+  when area 159
+  when play group
+@s4 lv=24 hidden nocheck group=3 until=t2-speed-core-02-1424/s1
+  area 159
+  area 209 inside
+  fly 384
+  fp 384
+  fp
+  sethome 378
+  sethome
+  learn 3563
+  xp 24+29000
+  xp 24
+  skill 129 115
+  rep 92 friendly
+  abandon 900013
+  destroy 3499
+  equip 4794 9
+  bank take 2725,2728
+  bank put 4306
+  stable
+  deathskip
+  use 7768
+  use 2799 for=900014
+  cast 10723
+  vendor
+  vendor 8177
+  dialog
+  dialog npc=215655 choices=1,1,1
+  dialog option=138939
+  target 12920
+  timer 30
+  hint s4-trainer
+  link "https://example.invalid/video"
+@s6 lv=24 opt
+  when level >=28
+  jump s5
+@s5 lv=24 solo
+  accept 900015
+  note "Ein Hinweis zum Schritt"
+@s7 lv=24 group until=end
+  when spell 3567
+  unless spell 783 << class=DRUID
+  unless flight 10
+  hs
+@s8 lv=24
+  choose s8-ja s8-nein
+@s9 lv=24 hidden
+  when picked s8 2
+  jump s5

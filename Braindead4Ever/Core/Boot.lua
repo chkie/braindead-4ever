@@ -52,6 +52,15 @@ local function Boot()
 	BraindeadForeverDB = type(BraindeadForeverDB) == "table" and BraindeadForeverDB or {}
 	local db = Merge(BraindeadForeverDB, DEFAULTS)
 	ns.db = db
+	-- The play statistics, the explorer mode and the exchange of 0.9 saved data and switches here; nothing
+	-- reads them any more.
+	db.stats, db.explore = nil, nil
+	for _, name in ipairs({ "exchange", "explore", "stats", "statspage", "setup" }) do
+		db.flags[name] = nil
+	end
+	if type(BraindeadForeverCharDB) == "table" then
+		BraindeadForeverCharDB.stats, BraindeadForeverCharDB.explore = nil, nil
+	end
 	local b = db.boot
 	-- New version: lift an automatic safe mode (the hotfix must be allowed to run).
 	if b.version ~= ns.version then
@@ -126,9 +135,6 @@ SlashCmdList.BRAINDEADFOREVER = function(msg)
 		print(L.MSG_SAFE_MODE_SET:format(L.TITLE, OnOff(db.safeMode)))
 	elseif cmd == "flag" and ns.Modules.defs[a] and ns.Modules.defs[a].mandatory then
 		print(L.MSG_FLAG_MANDATORY:format(L.TITLE, a))
-		if a == "exchange" then
-			print(L.MSG_FLAG_SHARE) -- the hidden channel has its own switch (owner 2026-11-11)
-		end
 	elseif cmd == "flag" and a ~= "" then
 		-- nil = default (on). Trap: "x and nil or false" is always false in Lua.
 		if b == "off" then

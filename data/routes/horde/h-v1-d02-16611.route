@@ -1,0 +1,422 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- Source form of Braindead4Ever/Routes/Data_*.lua (python3 -m tools.routekit compile).
+-- Contains data from EG Link (CC BY 4.0, Efficient Games); see NOTICE.
+#module  h-v1-d02-16611
+#kind    core
+#faction Horde
+#mode    speed
+#levels  22-22
+#label   vorläufig
+#version 1
+#sources eglink=1.60.1.71542
+#format  2
+#src     route unbestätigt
+
+@s1 until=next
+  when dungeon 16611
+  travel 1420
+@s2
+  when dungeon 16611
+  goto 1420 74.2,2022.7
+  accept 356
+  target 1495
+@s3 loop
+  when dungeon 16611
+  goto 1420 -324.55,2000.48 r=0
+  goto 1420 -324.55,2000.48 r=50 via
+  goto 1420 -330.88,2040.84 r=50 via
+  goto 1420 -359.34,2073.38 r=50 via
+  goto 1420 -421.25,2070.07 r=50 via
+  goto 1420 -464.63,2070.37 r=50 via
+  goto 1420 -516.14,2017.05 r=50 via
+  goto 1420 -466.44,1986.02 r=50 via
+  goto 1420 -436.61,1951.67 r=50 via
+  goto 1420 -355.28,1970.35 r=50 via
+  complete 356.1
+  kill 1529 | src=route,eglink status=unbestätigt
+  complete 356.2
+  kill 1532 | src=route,eglink status=unbestätigt
+@s4
+  when dungeon 16611
+  goto 1420 73.8,2022.3
+  turnin 356
+  target 1495
+  accept 99156
+@s5
+  when dungeon 16611
+  goto 1420 -765.2,2518.7
+  complete 99156.1
+  kill 276020 | src=route,eglink status=unbestätigt
+@s6
+  when dungeon 16611
+  goto 1420 74.2,2022.4
+  turnin 99156
+  target 1495
+@s7
+  when dungeon 16611
+  when quest done 99156
+  goto 1420 84.9,2023.5
+  accept 92422
+  target 251001
+@s8 until=s13
+  when dungeon 16611
+  accept 92401
+@s9 until=s13
+  when dungeon 16611
+  goto 1420 240.75,1877.57
+  travel 1458
+@s10 until=s13
+  when dungeon 16611
+  goto 1458 239.14,1749.54 r=35 via
+  goto 1458 255.64,1724.7 r=35 via
+  goto 1458 240.68,1706.97 r=10 via
+  goto 1458 241.06,1660.12 r=10 via
+  goto 1458 257.08,1623.38 r=10 via
+  goto 1458 244.51,1598.73 r=15 via
+  goto 1458 266.3,1567.2 r=20
+@s11 << race=ORC or race=TAUREN or race=TROLL or race=SKYBORNE_H
+  when dungeon 16611
+  goto 1458 266.3,1567.2
+  fp 11 | src=route,plan status=unbestätigt
+  target 4551
+@s12 until=s13
+  when dungeon 16611
+  goto 1458 374.41,1464.82 r=10 via
+  goto 1458 429.48,1409.26 r=10 via
+  goto 1458 438.4,1376.62 r=10 via
+  goto 1458 429.39,1340.83 r=10 via
+  goto 1458 402.81,1315.17 r=10 via
+  goto 1458 365.3,1304.41 r=10
+@s13
+  when dungeon 16611
+  goto 1458 316,1304.8
+  accept 92421
+  target 266484
+@s14 until=next
+  when dungeon 16611
+  travel 1421
+@s15
+  when dungeon 16611
+  goto 1421 1579.6,461.7
+  accept 92401
+  target 250686
+@s16
+  when dungeon 16611
+  goto 1421 1652.82,522.31
+  accept 447
+  target 1937 | src=route,eglink status=unbestätigt
+@s17 until=next
+  when dungeon 16611
+  complete 447.1
+  kill 1778 | src=route,eglink status=unbestätigt
+  kill 1797 | src=route,eglink status=unbestätigt
+  scan 12432 | src=route,eglink status=unbestätigt
+  scan 203139 | src=route,eglink status=unbestätigt
+@s18 loop
+  when dungeon 16611
+  when quest log 447
+  goto 1421 1924.14,1269.07 r=0
+  goto 1421 1885.5,1218.95 r=50 via
+  goto 1421 1951.86,1218.39 r=50 via
+  goto 1421 1981.68,1209.15 r=50 via
+  goto 1421 2022.42,1183.95 r=50 via
+  goto 1421 2016.12,1239.39 r=50 via
+  goto 1421 1977.48,1260.67 r=50 via
+  goto 1421 1944.3,1279.43 r=50 via
+  goto 1421 1924.14,1269.07 r=50 via
+  complete 447.2
+  kill 1780 | src=route,eglink status=unbestätigt
+@s19 loop
+  when dungeon 16611
+  when quest log 447
+  goto 1421 1702.8,1060.47 r=0
+  goto 1421 1712.46,1116.75 r=50 via
+  goto 1421 1702.8,1060.47 r=50 via
+  goto 1421 1670.88,1001.11 r=50 via
+  goto 1421 1573.86,971.15 r=50 via
+  goto 1421 1514.64,921.31 r=50 via
+  complete 447.1
+  kill 1778 | src=route,eglink status=unbestätigt
+  kill 1797 | src=route,eglink status=unbestätigt
+  scan 203139 | src=route,eglink status=unbestätigt
+  scan 12432 | src=route,eglink status=unbestätigt
+@s20 until=next
+  when dungeon 16611
+  travel 1458
+@s21
+  when dungeon 16611
+  goto 1458 404.63,1434.67
+  turnin 447
+  accept 450
+  target 2055 | src=route,eglink status=unbestätigt
+@s22 until=next
+  when dungeon 16611
+  travel 1421
+@s23
+  when dungeon 16611
+  when quest log 450
+  goto 1421 42.98%,73.22%
+  complete 450.1
+  kill 2106 | src=route,eglink status=unbestätigt
+@s24
+  when dungeon 16611
+  goto 1421 1649.4,522.5
+  turnin 450
+  accept 451
+  target 1937
+@s25 until=s27
+  when dungeon 16611
+  complete 451.3
+  kill 1957 | src=route,eglink status=unbestätigt
+  kill 1958 | src=route,eglink status=unbestätigt
+  kill 1768 | src=route,eglink status=unbestätigt
+  kill 1767 | src=route,eglink status=unbestätigt
+  kill 1909 | src=route,eglink status=unbestätigt
+  kill 1908 | src=route,eglink status=unbestätigt
+@s26 loop
+  when dungeon 16611
+  goto 1421 499.3,645 r=0
+  goto 1421 499.3,645 r=35 via
+  goto 1421 300.3,724.8 r=35 via
+  complete 451.1
+  kill 1953 | src=route,eglink status=unbestätigt
+  kill 1954 | src=route,eglink status=unbestätigt
+@s27 loop
+  when dungeon 16611
+  goto 1421 214,871.7 r=0
+  goto 1421 214,871.7 r=35 via
+  goto 1421 134.8,932.1 r=35 via
+  goto 1421 287.1,1117.3 r=35 via
+  complete 451.2
+  kill 1955 | src=route,eglink status=unbestätigt
+  kill 1956 | src=route,eglink status=unbestätigt
+@s28 loop
+  when dungeon 16611
+  goto 1421 694.6,1323.8 r=0
+  goto 1421 694.6,1323.8 r=30 via
+  goto 1421 964.9,1167.9 r=30 via
+  goto 1421 1061.1,1032 r=30 via
+  goto 1421 1089,884.9 r=30 via
+  complete 451.3
+  kill 1957 | src=route,eglink status=unbestätigt
+  kill 1958 | src=route,eglink status=unbestätigt
+  kill 1768 | src=route,eglink status=unbestätigt
+  kill 1767 | src=route,eglink status=unbestätigt
+  kill 1909 | src=route,eglink status=unbestätigt
+  kill 1908 | src=route,eglink status=unbestätigt
+@s29 until=s32
+  when dungeon 16611
+  travel 1458
+@s30
+  when dungeon 16611
+  when quest complete 451
+  goto 1458 404.5,1434.7
+  target 2055
+  turnin 451
+@s31
+  when dungeon 16611
+  when quest done 451
+  goto 1458 344,1423.8 r=50 via
+  goto 1458 373.2,1362.1 r=50 via
+  goto 1458 428.4,1417.7
+  accept 95216
+  target 11835
+@s32
+  when dungeon 16611
+  goto 1458 188.4,1804.5
+  area 16611
+@s33 until=s37
+  when dungeon 16611
+  when quest log 92421
+  complete 92421.1
+  kill 250618
+  kill 250656
+  kill 255109
+  kill 255964
+@s34 until=s39
+  when dungeon 16611
+  when quest open 95204
+  unless quest log 95204
+  collect 275521 1 for=95204
+  accept 95204
+  use 275521
+@s35
+  when dungeon 16611
+  when quest log 95216
+  complete 95216.1
+  kill 250483
+@s36
+  when dungeon 16611
+  when quest open 97288
+  unless quest log 97288
+  collect 280438 1 for=97288
+  accept 97288
+  use 280438
+  kill 250660
+@s37
+  when dungeon 16611
+  when quest log 92422
+  complete 92422.1
+  kill 250657
+  target 250842
+@s38
+  when dungeon 16611
+  when quest log 92401
+  complete 92401.1
+  target 250842
+@s39
+  when dungeon 16611
+  when quest log 92421
+  complete 92421.1
+  kill 250618
+  kill 250656
+  kill 255109
+  kill 255964
+@s40
+  when dungeon 16611
+  when quest open 95204
+  unless quest log 95204
+  collect 275521 1 for=95204
+  accept 95204
+  use 275521
+@s41
+  when dungeon 16611
+  goto 1458 188.4,1804.5
+  travel 1458
+@s42
+  when dungeon 16611
+  when quest complete 92422
+  goto 1420 84.9,2023.5
+  turnin 92422
+  target 251001
+@s43
+  when dungeon 16611
+  goto 1420 240.75,1877.57
+  travel 1458
+@s44
+  when dungeon 16611
+  goto 1458 239.14,1749.54 r=35 via
+  goto 1458 255.64,1724.7 r=35 via
+  goto 1458 240.68,1706.97 r=10 via
+  goto 1458 241.06,1660.12 r=10 via
+  goto 1458 257.08,1623.38 r=10 via
+  goto 1458 244.51,1598.73 r=15 via
+  goto 1458 266.3,1567.2 r=20
+@s45
+  when dungeon 16611
+  goto 1458 241.7,1633.2
+  collect 281246 1 for=97291.1
+  target 4554
+@s46
+  when dungeon 16611
+  when quest log 95204
+  goto 1458 172.1,1667.8
+  turnin 95204
+  target 7825
+@s47
+  when dungeon 16611
+  goto 1458 151.5,1550.2
+  collect 8923 1 for=97291.3
+  target 4585
+@s48
+  when dungeon 16611
+  when quest complete 95216
+  goto 1458 344,1423.8 r=15 via
+  goto 1458 373.2,1362.1 r=15 via
+  goto 1458 428.4,1417.7
+  turnin 95216
+  target 11835
+@s49
+  when dungeon 16611
+  when quest log 97288
+  goto 1458 404.8,1434.5
+  turnin 97288
+  accept 97289
+  target 2055
+@s50 opt
+  when dungeon 16611
+  when quest done 97288
+  goto 1458 404.8,1434.5
+  accept 97289
+  target 2055
+@s51
+  when dungeon 16611
+  when quest log 97289
+  goto 1458 433.3,1482.6
+  turnin 97289
+  accept 97290
+  target 271613
+@s52 opt
+  when dungeon 16611
+  when quest done 97289
+  goto 1458 433.3,1482.6
+  accept 97290
+  target 271613
+@s53
+  when dungeon 16611
+  when quest log 97290
+  goto 1458 404.8,1434.5
+  turnin 97290
+  accept 97291
+  target 2055
+@s54 opt
+  when dungeon 16611
+  when quest done 97290
+  goto 1458 404.8,1434.5
+  accept 97291
+  target 2055
+@s55
+  when dungeon 16611
+  goto 1458 356.7,1563.5
+  collect 281300 1 for=97291.2
+  target 4614 | src=route,eglink status=unbestätigt
+@s56
+  when dungeon 16611
+  when quest log 97291
+  goto 1458 404.8,1434.5
+  turnin 97291
+  accept 97292
+  target 2055
+@s57 opt
+  when dungeon 16611
+  when quest done 97291
+  goto 1458 404.8,1434.5
+  accept 97292
+  target 2055
+@s58
+  when dungeon 16611
+  when quest log 97292
+  goto 1458 444.3,1421.5 r=10 via
+  goto 1458 455.4,1442.5 r=10 via
+  goto 1458 438.8,1468.7
+  use 281327
+  complete 97292.1
+@s59
+  when dungeon 16611
+  when quest complete 97292
+  goto 1458 404.8,1434.5
+  turnin 97292
+  target 2055
+@s60
+  when dungeon 16611
+  when quest complete 92421
+  goto 1458 377.1,1461.7 r=15 via
+  goto 1458 431.5,1407.8 r=10 via
+  goto 1458 429.2,1340.4 r=10 via
+  goto 1458 368.6,1305 r=10 via
+  goto 1458 315.6,1304.8
+  turnin 92421
+  target 266484
+@s61 until=next
+  when dungeon 16611
+  when quest complete 92401
+  when zone 1458
+  goto 1458 266.3,1567.2
+  fly 10 | src=route,plan status=unbestätigt
+  target 4551
+@s62
+  when dungeon 16611
+  when quest complete 92401
+  goto 1421 1579.6,461.7
+  turnin 92401
+  target 250686

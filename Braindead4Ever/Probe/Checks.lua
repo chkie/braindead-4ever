@@ -436,149 +436,6 @@ local CHECKS = {
 		end,
 	},
 
-	-- In-game exchange (M11) --------------------------------------------------------------------------
-	{
-		id = "comm.prefix",
-		kind = "test",
-		name = "RegisterAddonMessagePrefix",
-		run = function()
-			local r = C_ChatInfo.RegisterAddonMessagePrefix(Probe.PREFIX)
-			local RR = Enum.RegisterAddonMessagePrefixResult
-			return r == RR.Success or r == RR.DuplicatePrefix, "result " .. tostring(r)
-		end,
-	},
-	{ id = "comm.lockdown", kind = "func", name = "C_ChatInfo.InChatMessagingLockdown" },
-	{ id = "comm.outgoing", kind = "func", name = "C_ChatInfo.AreOutgoingAddonChatMessagesRestricted" },
-	{ id = "comm.trial", kind = "func", name = "IsTrialAccount" },
-	{ id = "comm.veteran", kind = "func", name = "IsVeteranTrialAccount" },
-	{ id = "comm.join", kind = "exists", name = "JoinTemporaryChannel" },
-	{ id = "comm.filter", kind = "exists", name = "ChatFrameUtil.AddMessageEventFilter" },
-	{
-		id = "comm.channel",
-		kind = "test",
-		name = "exchange channel",
-		run = function()
-			local X = ns.Exchange
-			local c = X and X.channel
-			if not c then
-				return false, "exchange not loaded"
-			end
-			local id = U.Num((GetChannelName(X.CHANNELS[c.slot])))
-			return c.state == "on", ("state %s, name %s, number %s"):format(c.state, X.CHANNELS[c.slot], tostring(id))
-		end,
-	},
-	{
-		-- Forever names are "Firstname Lastname"; only the format is reported, never the name.
-		id = "comm.nameformat",
-		kind = "test",
-		name = "GetUnitName player",
-		run = function()
-			local n = U.Str((GetUnitName("player")))
-			if not n then
-				return false, "no name or secret"
-			end
-			return true, n:find(" ", 1, true) and "with surname separator" or "single name"
-		end,
-	},
-	{
-		id = "comm.stats",
-		kind = "test",
-		name = "exchange counters",
-		run = function()
-			local X = ns.Exchange
-			if not X then
-				return false, "exchange not loaded"
-			end
-			local s, results = X.stats, {}
-			for k, v in pairs(s.results) do
-				results[#results + 1] = k .. "=" .. v
-			end
-			table.sort(results)
-			return true,
-				("offered %d sent %d received %d confirmed %d dropped %d bad %d flagged %d queue %d results %s lines %s"):format(
-					s.offered,
-					s.sent,
-					s.received,
-					s.confirmed,
-					s.dropped,
-					s.bad,
-					s.flagged or 0,
-					#X.queue,
-					table.concat(results, ","),
-					X.stats.lines
-							and ("queued %d sent %d back %d heard %d dropped %d lost %d waiting %d%s"):format(
-								X.stats.lines.queued,
-								X.stats.lines.sent,
-								X.stats.lines.back,
-								X.stats.lines.heard,
-								X.stats.lines.dropped,
-								X.stats.lines.lost,
-								#X.lines.queue,
-								X.lines.off and " off" or (X.lines.nokeys and " nokeys" or "")
-							)
-						or "-"
-				)
-		end,
-	},
-	{
-		-- 12 messages in a row on the best target: the 11th should come back as AddonMessageThrottle (3)
-		-- if Forever uses the default bucket. The loopback counter shows what came back.
-		id = "comm.burst",
-		kind = "test",
-		name = "SendAddonMessage burst",
-		manual = true,
-		run = function()
-			C_ChatInfo.RegisterAddonMessagePrefix(Probe.PREFIX)
-			local dist, target
-			if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
-				dist = "INSTANCE_CHAT"
-			elseif IsInGroup() then
-				dist = "PARTY"
-			elseif IsInGuild() then
-				dist = "GUILD"
-			elseif ns.Exchange and ns.Exchange.channel.state == "on" then
-				dist = "CHANNEL"
-				target = tostring(GetChannelName(ns.Exchange.CHANNELS[ns.Exchange.channel.slot]))
-			end
-			if not dist then
-				return false, "no group, guild or channel"
-			end
-			local codes = {}
-			for i = 1, 12 do
-				codes[i] = tostring(C_ChatInfo.SendAddonMessage(Probe.PREFIX, "burst;" .. i, dist, target))
-			end
-			return true, ("%s: %s, loopback so far %d"):format(dist, table.concat(codes, ","), Probe.loopback or 0)
-		end,
-	},
-	{
-		-- One chat line on the hidden channel (Collector/Exchange.lua, chat lines): the version notice,
-		-- sent at once from the key press that runs the slash command. Run it twice: the second result
-		-- shows whether the server sent the first line back ("back").
-		id = "comm.line",
-		kind = "test",
-		name = "chat line on the channel",
-		manual = true,
-		run = function()
-			local X = ns.Exchange
-			if not X or X.channel.state ~= "on" then
-				return false, "no channel"
-			end
-			-- a developer copy has no version of its own: 0.0.0 marked as a test build tells nobody of
-			-- a newer version
-			local msg = X.versionMsg or ns.Proto.Format("a", 0, 0, 0, 1)
-			local L = X.stats.lines
-			local before = ("before: sent %d back %d dropped %d"):format(L.sent, L.back, L.dropped)
-			X.QueueLine(msg)
-			table.insert(X.lines.queue, 1, table.remove(X.lines.queue)) -- ahead of waiting lines
-			X.lines.nextAt = 0
-			local went = X.SendLine()
-			return went,
-				("%s, now %s%s"):format(before, went and "sent" or "not sent", X.lines.off and ", lines off" or "")
-		end,
-	},
-	{ id = "comm.restrictev", kind = "event", name = "ADDON_RESTRICTION_STATE_CHANGED" },
-	{ id = "comm.noticeev", kind = "event", name = "CHAT_MSG_CHANNEL_NOTICE" },
-
 	-- Export (AP 4) -----------------------------------------------------------------------------------
 	{
 		id = "enc.json",
@@ -672,7 +529,6 @@ local CHECKS = {
 	{ id = "ui.settings", kind = "exists", name = "Settings.RegisterVerticalLayoutCategory" },
 	{ id = "ui.opensettings", kind = "exists", name = "Settings.OpenToCategory" },
 	{ id = "ui.editmode", kind = "value", name = "EditModeManagerFrame" },
-	{ id = "ui.helptip", kind = "exists", name = "HelpTip.Show" },
 	{ id = "ui.compartment", kind = "value", name = "AddonCompartmentFrame" },
 	{ id = "ui.textsize", kind = "value", name = "TextSizeManager" },
 	{ id = "ui.gamepad", kind = "func", name = "C_GamePad.IsEnabled" },
@@ -693,9 +549,7 @@ local CHECKS = {
 	{ id = "atlas.barbg", kind = "atlas", name = "Legacy-Progressbar-BG" },
 	{ id = "atlas.barfill", kind = "atlas", name = "Legacy-Progressbar-Fill" },
 	{ id = "atlas.indicator", kind = "atlas", name = "ui-hud-minimap-addon-indicator" },
-	-- Welle 5b: area of hint level 2, size grip and scroll list of the step window, quest tracker
-	{ id = "atlas.area", kind = "atlas", name = "UI-prey-Scoutingmap-ring" },
-	{ id = "atlas.areafill", kind = "atlas", name = "common-mask-circle" },
+	-- Welle 5b: size grip and scroll list of the step window, quest tracker
 	{ id = "ui.resize", kind = "value", name = "PanelResizeButtonMixin" },
 	{ id = "ui.scrollbox", kind = "exists", name = "ScrollUtil.InitScrollBoxWithScrollBar" },
 	{ id = "ui.tracker", kind = "value", name = "ObjectiveTrackerFrame" },
@@ -704,20 +558,15 @@ local CHECKS = {
 	{ id = "font.small", kind = "value", name = "GameFontNormalSmall" },
 	{ id = "font.med3", kind = "value", name = "GameFontNormalMed3" },
 	{ id = "font.highlight", kind = "value", name = "GameFontHighlight" },
-	-- Welle 5d: outline fonts of the arrow text, the arrow gives way to dialogs, the usage hint waits
-	-- behind Blizzard's settings
+	-- Welle 5d: outline fonts of the arrow text, the arrow gives way to dialogs
 	{ id = "font.outline", kind = "value", name = "GameFontHighlightOutline" },
 	{ id = "font.normaloutline", kind = "value", name = "GameFontNormalOutline" },
 	{ id = "ui.popupshown", kind = "exists", name = "StaticPopup_ForEachShownDialog" },
-	{ id = "ui.helptiphide", kind = "exists", name = "HelpTip.Hide" },
-	{ id = "ui.settingspanel", kind = "value", name = "SettingsPanel" },
 	{ id = "color.normal", kind = "value", name = "NORMAL_FONT_COLOR" },
 	{ id = "color.highlight", kind = "value", name = "HIGHLIGHT_FONT_COLOR" },
 	{ id = "color.tracker", kind = "value", name = "OBJECTIVE_TRACKER_COLOR" },
 	{ id = "color.dimred", kind = "value", name = "DIM_RED_FONT_COLOR" },
 	{ id = "sound.complete", kind = "value", name = "SOUNDKIT.IG_QUEST_LIST_COMPLETE" },
-	{ id = "sound.option", kind = "value", name = "SOUNDKIT.UI_EXPERIENCE_PRESET_OPTION_CLICK" },
-	{ id = "sound.select", kind = "value", name = "SOUNDKIT.UI_EXPERIENCE_PRESET_SELECT_CLICK" },
 	{ id = "cvar.contrast", kind = "cvar", name = "questTextContrast" },
 	{ id = "cvar.colorblind", kind = "cvar", name = "colorblindMode" },
 	{ id = "cvar.fontscale", kind = "cvar", name = "userFontScale" },
@@ -735,10 +584,6 @@ local CHECKS = {
 	{ id = "auto.greeting", kind = "func", name = "GetNumAvailableQuests", when = "QUEST_GREETING" },
 	{ id = "group.ingroup", kind = "func", name = "IsInGroup" },
 	{ id = "group.members", kind = "func", name = "GetNumGroupMembers" },
-	{ id = "time.xp", kind = "func", name = "UnitXP", args = Player },
-	{ id = "time.xpmax", kind = "func", name = "UnitXPMax", args = Player },
-	{ id = "time.rested", kind = "func", name = "GetXPExhaustion" },
-	{ id = "time.played", kind = "event", name = "TIME_PLAYED_MSG" },
 
 	-- XP balance (owner wish 9): the Classic rules in Routes/XP.lua are assumptions for Forever ------
 	{

@@ -25,14 +25,14 @@ of the Ace3 libraries used as well as that of the covered work.
 -- whole window (black, 70 % since Welle 5d), header band and content on the same width and edges (owner
 -- reading 1),
 -- 300 units wide, fonts 15/13/12 (owner reading 2). States: normal, origin tooltip, done (check, glow,
--- sound), mini, combat (60 %), usage hint (HelpTip), right-click menu, status line, route falls short,
--- skip with follow-ups (StaticPopup), quest abandoned, optional dungeon step, rumor line; check box;
--- XP line. Reads the logic only through ns.Connect.
+-- sound), mini, combat (60 %), right-click menu, status line, route falls short, skip with follow-ups
+-- (StaticPopup), quest abandoned, dungeon question, level notice; check box; XP line. Reads the logic
+-- only through ns.Connect.
 -- Size (owner reading 14): a grip at the bottom right (Blizzard's PanelResizeButtonTemplate) drags the
 -- width (260 to 500) and the height; the height sets how many next steps are visible (0 to 10, the
 -- option "steps ahead" follows), the next LIST_MAX steps sit in a Blizzard ScrollBox and the rest
 -- scrolls. Not while fighting.
-local ADDON, ns = ...
+local _, ns = ...
 local L, UI, T, C, ST, Nav = ns.L, ns.UI, ns.Theme, ns.Connect, ns.StepText, ns.Nav
 local M, Guard = ns.Modules, ns.Guard
 
@@ -48,9 +48,8 @@ local SF = {
 	-- Smaller than ROW_GAP, so nothing of the next row shows.
 	DESCENT = 4,
 	-- Next steps are dimmed (rule R4). Contrast on white ground behind 70 % black (WCAG formula, Welle 5d
-	-- M1): white at 0.6 gives 4.3:1, at 0.7 5.2:1; the dungeon step at 0.78 gives 6.0:1.
+	-- M1): white at 0.6 gives 4.3:1, at 0.7 5.2:1.
 	NEXT_ALPHA = 0.7,
-	DUNGEON_ALPHA = 0.78,
 	ROW_GAP = 6,
 	ROW_PAN = 20, -- one mouse wheel notch scrolls about one line
 	HEADER = 36,
@@ -84,7 +83,7 @@ ns.StepFrame = SF
 
 local W -- the window
 SF.below, SF.listTop, SF.rowTops, SF.rowBottoms = 0, 0, {}, {}
-local view = {} -- what is shown: info, mode, target, rumor, message
+local view = {} -- what is shown: info, mode, target, message
 local lastCount = {} -- step key -> needed count, for the final "8/8" of a done step
 
 local function TextX()
@@ -183,27 +182,21 @@ local function Build()
 	W.title:SetMaxLines(1)
 	W.title:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 
-	-- Banner: abandoned quest or rumor, with buttons (UIPanelButtonTemplate)
+	-- Banner: abandoned quest, a question or the level notice, with buttons (UIPanelButtonTemplate)
 	W.banner = FS(W, "line")
 	W.banner:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
-	-- Hint level 1: the riddle of the zone as its own line in the look of the rumor line (Welle 5b)
-	W.riddle = FS(W, "line")
-	W.riddle:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 	W.btnReaccept = Button(W, L.REACCEPT, function()
 		C.ResolveAbandon("reaccept")
 	end)
 	W.btnSkipChain = Button(W, L.SKIP_FOLLOW, function()
 		SF.AskSkip()
 	end)
-	W.btnShow = Button(W, L.SHOW_LOCATION, function()
-		SF.RevealRumor()
-	end)
 	-- Replanning (Welle 7): "over the plan" and the switch point, yes and no
 	W.btnYes = Button(W, L.ADJUST, function()
-		SF.AnswerOffer(true)
+		SF.AnswerBanner(true)
 	end)
 	W.btnNo = Button(W, L.KEEP_ROUTE, function()
-		SF.AnswerOffer(false)
+		SF.AnswerBanner(false)
 	end)
 
 	-- Current step: check box in place of the nub, text, counter, detail
@@ -263,10 +256,13 @@ local function Build()
 	W.step = FS(W, "step")
 	W.detail = FS(W, "line")
 	W.detail:SetTextColor(T.Tracker("Normal"))
-	-- hardcore-safe mode (Welle 9, M3): elite quest or quest too far above the character, gold like the
-	-- banner; also in the mini view
-	W.warn = FS(W, "line")
-	W.warn:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
+	-- Format 2 (docs/ROUTE-RUNTIME.md): the answers of a menu step as buttons, a gold line for group
+	-- quests the game shows grey, and the companion steps with their own check box below the current
+	-- step (pinned ones first, in the runtime's order). Buttons and rows are made when first needed.
+	W.choose = {}
+	W.trivial = FS(W, "line")
+	W.trivial:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
+	W.comp = {}
 
 	-- Next steps, dimmed, at most two lines each (T19); an optional step carries a gold tag line.
 	-- They sit in a scroll list (owner reading 14); rows are made when first needed (SF.Row).
@@ -294,8 +290,17 @@ local function Build()
 			ns.Menu.Open(W)
 		end
 	end)
+	-- hostile creatures near the waypoints well above the character (docs/ROUTE-RUNTIME.md §Format 2, danger)
+	W.danger = FS(W, "small")
+	W.danger:SetTextColor(T.RGB(RED_FONT_COLOR))
 	W.reach = FS(W, "small")
 	W.reach:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
+	-- the legacy talent to buy next while points are free (UI/Legacy.lua)
+	W.legacy = FS(W, "small")
+	W.legacy:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
+	-- during a flight: where to and the time left (Routes/FlightTime.lua), also in the mini view
+	W.flight = FS(W, "small")
+	W.flight:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 	W.status = FS(W, "status")
 	W.status:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 
@@ -330,10 +335,9 @@ function SF.CanDrag()
 	return y / scale >= top - SF.HEADER
 end
 
--- Does Blizzard's quest tracker show? Not with "hidden", unless the module that hides it is off or
--- the first start is still open (the option starts after it, UI/QuestWatch.lua QW.Mode).
+-- Does Blizzard's quest tracker show? Not with "hidden", unless the module that hides it is off.
 function SF.TrackerShown()
-	if UI.Get("tracker") ~= "hide" or not UI.DB().setupDone then
+	if UI.Get("tracker") ~= "hide" then
 		return true
 	end
 	local state = M.state.questwatch
@@ -477,19 +481,8 @@ function SF.Row(i)
 	row = {}
 	row.bullet = FS(parent, "line")
 	row.bullet:SetText(L.BULLET)
-	row.tag = FS(parent, "small")
-	row.tag:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 	row.text = FS(parent, "line")
 	row.text:SetTextColor(T.RGB(HIGHLIGHT_FONT_COLOR))
-	row.hit = CreateFrame("Frame", nil, parent)
-	row.hit:SetAllPoints(row.text)
-	row.hit:EnableMouse(true)
-	row.hit:Hide()
-	row.hit:SetScript("OnMouseUp", function(_, button)
-		if button == "RightButton" then
-			SF.DungeonMenu(row)
-		end
-	end)
 	W.next[i] = row
 	return row
 end
@@ -552,6 +545,45 @@ local function ItemFollow(top)
 end
 SF.ItemFollow = ItemFollow
 
+-- Room of a row for its quest item buttons; key = step key of the row.
+local function ItemRoomFor(key)
+	local qi = ns.QuestItem
+	return qi and qi.RoomFor and M.IsActive("questitem") and qi.RoomFor(key) or 0
+end
+
+-- Answer button n of a menu step (format 2).
+function SF.ChooseButton(i)
+	local b = W.choose[i]
+	if not b then
+		b = Button(W, "", function()
+			SF.Choose(b.n, b.key)
+		end)
+		W.choose[i] = b
+	end
+	return b
+end
+
+-- Row of a companion step: its own check box and its text with the counter.
+function SF.CompRow(i)
+	local row = W.comp[i]
+	if row then
+		return row
+	end
+	row = {}
+	row.box = CreateFrame("Button", nil, W)
+	row.box:SetSize(SF.ICON, SF.ICON)
+	row.box.tex = row.box:CreateTexture(nil, "ARTWORK")
+	row.box.tex:SetAllPoints()
+	T.SetAtlas(row.box.tex, "box")
+	row.box:SetScript("OnClick", function()
+		Guard.Call("window", SF.CheckCompanion, row.key)
+	end)
+	row.text = FS(W, "line")
+	row.text:SetTextColor(T.RGB(HIGHLIGHT_FONT_COLOR))
+	W.comp[i] = row
+	return row
+end
+
 -- Anchors every visible part from top to bottom and sizes the window to its content.
 function SF.Layout()
 	local mini = UI.DB().mini == true
@@ -576,7 +608,7 @@ function SF.Layout()
 		Place(W.banner, x, y)
 		y = y + Height(W.banner) + 7
 		local bx, rowH = x, 0
-		for _, b in ipairs({ W.btnReaccept, W.btnSkipChain, W.btnShow, W.btnYes, W.btnNo }) do
+		for _, b in ipairs({ W.btnReaccept, W.btnSkipChain, W.btnYes, W.btnNo }) do
 			if b:IsShown() then
 				local bw = FitButton(b)
 				if bx > x and bx + bw > total - SF.RIGHT then
@@ -594,12 +626,6 @@ function SF.Layout()
 	else
 		W.icon:SetPoint("CENTER", W.box, "CENTER")
 	end
-	if W.riddle:IsShown() and not mini then
-		W.riddle:SetWidth(width)
-		Place(W.riddle, x, y)
-		y = y + Height(W.riddle) + 8
-	end
-	W.riddle:SetAlpha(mini and 0 or 1)
 
 	-- current step; the quest item button (M8) stands at its right
 	local curTop = y
@@ -614,11 +640,27 @@ function SF.Layout()
 		Place(W.detail, x, y + 4)
 		y = y + 4 + Height(W.detail)
 	end
-	if W.warn:IsShown() then
-		W.warn:SetWidth(width - room)
-		Place(W.warn, x, y + 4)
-		y = y + 4 + Height(W.warn)
+	-- menu answers (format 2): buttons in rows like the banner's
+	local bx, rowH = x, 0
+	for _, b in ipairs(W.choose) do
+		if b:IsShown() then
+			local bw = FitButton(b)
+			if bx == x then
+				y = y + 6
+			elseif bx + bw > total - SF.RIGHT - room then
+				bx, y = x, y + rowH + 6
+			end
+			Place(b, bx, y)
+			bx, rowH = bx + bw + 6, 22
+		end
 	end
+	y = y + rowH
+	if W.trivial:IsShown() and not mini then
+		W.trivial:SetWidth(width - room)
+		Place(W.trivial, x, y + 4)
+		y = y + 4 + Height(W.trivial)
+	end
+	W.trivial:SetAlpha(mini and 0 or 1)
 	if room > 0 then
 		y = math.max(y, curTop + ns.QuestItem.SIZE + 4) -- the next steps start below the button
 	end
@@ -630,6 +672,27 @@ function SF.Layout()
 	W.glow:SetPoint("LEFT", W, "TOPLEFT", 0, -(curTop + 10))
 	W.glow:SetPoint("RIGHT", W, "TOPRIGHT", 0, -(curTop + 10))
 
+	-- companion steps (format 2): a check box and the text, like the current step; quest item buttons
+	-- stand at the right of their row
+	local itemTops = { [view.info and view.info.key or ""] = curTop }
+	for _, row in ipairs(W.comp) do
+		if row.text:IsShown() then
+			y = y + SF.ROW_GAP + 4
+			local top = y
+			local r = ItemRoomFor(row.key)
+			row.text:SetWidth(width - r)
+			Place(row.text, x, y)
+			row.box:ClearAllPoints()
+			row.box:SetPoint("TOPLEFT", W, "TOPLEFT", SF.LEFT, -(y + 1))
+			y = y + Height(row.text)
+			if r > 0 then
+				y = math.max(y, top + ns.QuestItem.SIZE + 4)
+			end
+			itemTops[row.key] = top
+		end
+	end
+	SF.itemTops = itemTops
+
 	-- next steps in the scroll list; tops and bottoms of each row inside the list
 	local nx = SF.LEFT + SF.INDENT
 	local nwidth = total - nx - SF.BULLET - SF.RIGHT
@@ -640,11 +703,6 @@ function SF.Layout()
 			ly = ly + (#tops > 0 and SF.ROW_GAP or 0)
 			tops[#tops + 1] = ly
 			PlaceIn(row.bullet, nx, ly)
-			if row.tag:IsShown() then
-				row.tag:SetWidth(nwidth)
-				PlaceIn(row.tag, nx + SF.BULLET, ly)
-				ly = ly + Height(row.tag)
-			end
 			row.text:SetWidth(nwidth)
 			PlaceIn(row.text, nx + SF.BULLET, ly)
 			ly = ly + Height(row.text)
@@ -701,10 +759,25 @@ function SF.Layout()
 		W.rule:Hide()
 		W.xpHit:Hide()
 	end
+	if W.danger:IsShown() and not mini then
+		W.danger:SetWidth(lwidth)
+		Place(W.danger, lx, y + 4)
+		y = y + 4 + Height(W.danger)
+	end
 	if W.reach:IsShown() and not mini then
 		W.reach:SetWidth(lwidth)
 		Place(W.reach, lx, y + 4)
 		y = y + 4 + Height(W.reach)
+	end
+	if W.legacy:IsShown() and not mini then
+		W.legacy:SetWidth(lwidth)
+		Place(W.legacy, lx, y + 4)
+		y = y + 4 + Height(W.legacy)
+	end
+	if W.flight:IsShown() then
+		W.flight:SetWidth(lwidth)
+		Place(W.flight, lx, y + 6)
+		y = y + 6 + Height(W.flight)
 	end
 	if W.status:IsShown() then
 		W.status:SetWidth(lwidth)
@@ -714,11 +787,12 @@ function SF.Layout()
 	-- mini view hides details, next steps, XP and the route note (design v2 "Mini-Modus")
 	W.detail:SetAlpha(mini and 0 or 1)
 	W.xp:SetAlpha(mini and 0 or 1)
+	W.danger:SetAlpha(mini and 0 or 1)
 	W.reach:SetAlpha(mini and 0 or 1)
+	W.legacy:SetAlpha(mini and 0 or 1)
 	for _, row in ipairs(W.next) do
-		row.text:SetAlpha(mini and 0 or row.alpha or SF.NEXT_ALPHA)
-		row.tag:SetAlpha(mini and 0 or 1)
-		row.bullet:SetAlpha(mini and 0 or row.alpha or SF.NEXT_ALPHA)
+		row.text:SetAlpha(mini and 0 or SF.NEXT_ALPHA)
+		row.bullet:SetAlpha(mini and 0 or SF.NEXT_ALPHA)
 	end
 	local height = y + 12
 	-- what lies below the list: a height drag changes only the list
@@ -735,6 +809,11 @@ function SF.Layout()
 		SF.grip:SetShown(not mini)
 	end
 	ItemFollow(curTop)
+end
+
+-- Tops of the rows the quest item buttons stand at, by step key (the current step and its companions).
+function SF.ItemTops()
+	return SF.itemTops or {}
 end
 
 -- Looks: background, scale, combat dim, mini toggle -----------------------------------------------
@@ -864,11 +943,6 @@ end
 -- Content ---------------------------------------------------------------------------------------------
 
 local function StatusMessage()
-	local newer = C.NewerVersion()
-	if newer then
-		view.versionShown = true
-		return L.STATUS_NEW_VERSION:format(newer)
-	end
 	if ns.db and ns.db.safeMode then
 		return L.STATUS_SAFE
 	end
@@ -943,10 +1017,9 @@ local function RenderBanner(info)
 	local pending = C.Pending()
 	W.btnReaccept:Hide()
 	W.btnSkipChain:Hide()
-	W.btnShow:Hide()
 	W.btnYes:Hide()
 	W.btnNo:Hide()
-	view.rumor = nil
+	view.question = nil
 	if pending then
 		local follow = C.AbandonPreview() or {}
 		local n = #follow
@@ -955,6 +1028,17 @@ local function RenderBanner(info)
 		W.btnReaccept:Show()
 		W.btnSkipChain:SetText(n > 0 and L.SKIP_FOLLOW or L.SKIP)
 		W.btnSkipChain:Show()
+		return true
+	end
+	-- Dungeon question (format 2): the route waits for the answer, so it shows also in a fight.
+	local question = info and info.question
+	view.question = question
+	if question and question.kind == "dungeon" then
+		SetLine(W.banner, ST.DungeonAsk(question, ST.Area(question.area) or LFG_TYPE_DUNGEON or "Dungeon"))
+		W.btnYes:SetText(L.DUNGEON_WITH)
+		W.btnNo:SetText(L.DUNGEON_WITHOUT)
+		W.btnYes:Show()
+		W.btnNo:Show()
 		return true
 	end
 	-- Replanning question (Welle 7): a new one never appears in a fight; one shown before stays.
@@ -973,41 +1057,16 @@ local function RenderBanner(info)
 		return true
 	end
 	view.offerId = nil
-	local rumor = view.rumorShown or (not UI.Fighting() and C.Rumor())
-	if rumor and info then
-		view.rumorShown, view.rumor = rumor, rumor
-		SetLine(W.banner, L.RUMOR:format(rumor.text or ""))
-		W.btnShow:Show()
+	-- Level notice (format 2): once per module and direction, none new in a fight; it goes after the next
+	-- completed step.
+	local gap = view.gapShown or (info and not UI.Fighting() and info.levelGap) or nil
+	if gap and info then
+		view.gapShown = gap
+		SetLine(W.banner, ST.LevelGap(gap))
 		return true
 	end
 	SetLine(W.banner, nil)
 	return false
-end
-
--- Riddle line: not with an open abandon question, no new one in a fight; it goes after the next
--- completed step like the rumor.
-local function RenderRiddle(info, pending)
-	local riddle = info and not pending and (view.riddleShown or (not UI.Fighting() and C.Riddle())) or nil
-	view.riddleShown = riddle or view.riddleShown
-	SetLine(W.riddle, riddle and riddle.text and L.RIDDLE_LINE:format(riddle.text) or nil)
-end
-
--- Dungeon hint (owner wish 11) as an optional step: "The Deadmines: accept “…”", tagged with Blizzard's
--- OPTIONAL and LFG_TYPE_DUNGEON and the level band. It sits behind the step where its first giver is
--- passed, or on top when that is now; right-click on it skips it like any step.
-local function DungeonRow(hint)
-	local titles = {}
-	for _, q in ipairs(hint.quests or {}) do
-		if q.state == "take" then
-			titles[#titles + 1] = ST.Quest(q.q)
-		end
-	end
-	local name = ST.Area(hint.area) or (LFG_TYPE_DUNGEON or "Dungeon")
-	return {
-		dungeon = hint,
-		tag = L.OPT_TAG:format(OPTIONAL or "Optional", LFG_TYPE_DUNGEON or "Dungeon", hint.lo or 0, hint.hi or 0),
-		text = #titles > 0 and L.DUNGEON_TAKE:format(name, ST.List(titles)) or name,
-	}
 end
 
 -- Rows of the scroll list: the next LIST_MAX steps while any are shown (or the window is being sized).
@@ -1017,22 +1076,11 @@ function SF.NextRows(info)
 	if not info or ahead <= 0 then
 		return rows
 	end
-	local list = C.Upcoming(ahead)
-	local hint = view.dungeon
-	local placed = hint == nil
-	if hint and (hint.first or 0) <= info.index then
-		rows[1] = DungeonRow(hint)
-		placed = true
-	end
-	for _, n in ipairs(list) do
+	for _, n in ipairs(C.Upcoming(ahead)) do
 		if #rows >= ahead then
 			break
 		end
 		rows[#rows + 1] = { info = n, text = (ST.Step(n, false)) }
-		if not placed and n.index >= (hint.first or 0) and #rows < ahead then
-			rows[#rows + 1] = DungeonRow(hint)
-			placed = true
-		end
 	end
 	return rows
 end
@@ -1042,47 +1090,62 @@ local function RenderNext(info)
 	for i = 1, math.max(#rows, #W.next) do
 		local r = rows[i]
 		local row = r and SF.Row(i) or W.next[i]
-		row.dungeon = r and r.dungeon
-		if r and r.dungeon then
-			SetLine(row.tag, r.tag)
-			row.alpha = SF.DUNGEON_ALPHA
-			row.text:SetMaxLines(4)
-		else
-			SetLine(row.tag, nil)
-			row.alpha = SF.NEXT_ALPHA
-			row.text:SetMaxLines(2)
-		end
+		row.text:SetMaxLines(2)
 		SetLine(row.text, r and r.text or nil)
-		row.hit:SetShown(row.dungeon ~= nil)
 	end
 end
 
--- Right-click on the optional dungeon step: skip it like a step (the route does not change).
-function SF.DungeonMenu(row)
-	local hint = row.dungeon
-	if not (hint and MenuUtil and MenuUtil.CreateContextMenu) then
-		return
+-- Menu answers of the current step (format 2) while none is given; nil hides them.
+function SF.RenderChoose(info)
+	local c = info and info.choose
+	local keys = c and not c.picked and c.keys or {}
+	for i = 1, math.max(#keys, #W.choose) do
+		local key = keys[i]
+		local b = key and SF.ChooseButton(i) or W.choose[i]
+		if key then
+			b:SetText(ST.Text(key) or tostring(i))
+			b.n, b.key = i, info.key
+			b:Show()
+		else
+			b:Hide()
+		end
 	end
-	MenuUtil.CreateContextMenu(row.hit, function(_, root)
-		root:CreateTitle(L.TITLE)
-		root:CreateButton(L.MENU_SKIP, function()
-			C.SkipDungeon(hint.id)
-			SF.Invalidate()
-			SF.Refresh()
-		end)
-	end)
+end
+
+-- Line for group quests that turned grey (case 2): "<titles> is grey now: abandon it …", nil without.
+function SF.TrivialLine(list)
+	if not list or #list == 0 then
+		return nil
+	end
+	local names = {}
+	for _, q in ipairs(list) do
+		names[#names + 1] = ST.Quest(q)
+	end
+	return (#list == 1 and L.TRIVIAL_1 or L.TRIVIAL_N):format(ST.List(names))
+end
+
+-- Companion steps of the current step (format 2): one row each; a step the player may not check has no box.
+function SF.RenderCompanions(info)
+	local list = info and info.companions or {}
+	for i = 1, math.max(#list, #W.comp) do
+		local c = list[i]
+		local row = c and SF.CompRow(i) or W.comp[i]
+		if c then
+			local text, have, need = ST.Step(c, true)
+			row.key, row.info = c.key, c
+			row.text:SetText(text .. Counter(have, need, false))
+			row.text:Show()
+			row.box:SetShown(not c.nocheck)
+		else
+			row.key, row.info = nil, nil
+			row.text:SetText("")
+			row.text:Hide()
+			row.box:Hide()
+		end
+	end
 end
 
 -- Draws a step. mode: "open" (default) or "done" (the check feedback before the next step).
--- Text of the hardcore warning (UI/Connect.lua C.Danger), or nil.
-function SF.Warning(danger)
-	if not danger then
-		return nil
-	elseif danger.elite then
-		return L.WARN_ELITE
-	end
-	return L.WARN_GAP:format(danger.gap)
-end
 
 function SF.Render(info, mode)
 	if not W then
@@ -1097,7 +1160,6 @@ function SF.Render(info, mode)
 	W.clock:SetShown(info ~= nil and (info.label or (module and module.label)) == "vorläufig")
 
 	RenderBanner(mode ~= "done" and info or nil)
-	RenderRiddle(mode ~= "done" and info or nil, pending)
 
 	-- The fail symbol stands at the step when the step is about the abandoned quest, else in front of
 	-- the abandon note (Welle 5d, M9).
@@ -1126,7 +1188,8 @@ function SF.Render(info, mode)
 		local dist = view.target and Nav.Vector(view.target)
 		view.dist = dist and math.floor(dist + 0.5)
 		SetLine(W.detail, ST.Detail(view.target, dist, view.zone))
-		SetLine(W.warn, mode ~= "done" and SF.Warning(C.Danger(info)) or nil)
+		SF.RenderChoose(mode ~= "done" and info or nil)
+		SetLine(W.trivial, mode ~= "done" and SF.TrivialLine(info.trivial) or nil)
 		-- icon: check box (open), check (done), fail (abandoned)
 		W.box:SetShown(mode ~= "done" and not pending)
 		W.tick:Hide()
@@ -1144,7 +1207,8 @@ function SF.Render(info, mode)
 		W.step:SetText("")
 		W.step:Hide()
 		SetLine(W.detail, nil)
-		SetLine(W.warn, nil)
+		SF.RenderChoose(nil)
+		SetLine(W.trivial, nil)
 		W.box:Hide()
 		W.icon:Hide()
 		W.tick:Hide()
@@ -1152,19 +1216,72 @@ function SF.Render(info, mode)
 		view.target = nil
 	end
 
+	SF.RenderCompanions(info)
 	RenderNext(mode ~= "done" and info or nil)
 	local b = info and view.balance
 	SetLine(W.xp, info and ST.XP(b) or nil)
+	SetLine(W.danger, mode ~= "done" and info and SF.DangerLine(info) or nil)
 	SetLine(W.reach, info and ST.Reach(b) or nil)
+	SetLine(W.legacy, info and SF.LegacyLine() or nil)
+	view.flight = SF.FlightLine()
+	SetLine(W.flight, view.flight)
 	SetLine(W.status, StatusMessage())
 	SF.Layout()
 end
 
--- XP balance and dungeon hint cost a walk over the route: recomputed only when the step, the route or
--- the XP changes (Routes/Guide.lua: "call on StepChanged and XPBalance"), not on every quest log update.
+-- During a flight: where to and the time left as m:ss ("landing any moment" at 0), or only where to without a
+-- value; nil on the ground.
+function SF.FlightLine()
+	local f = ns.FlightTime and ns.FlightTime.Flying()
+	if not f then
+		return nil
+	end
+	local head = f.name and L.FLIGHT_TO:format(f.name) or L.FLIGHT
+	if not f.left then
+		return head
+	end
+	local s = math.ceil(f.left)
+	if s <= 0 then
+		return head .. ": " .. L.FLIGHT_LANDING
+	end
+	return head .. ": " .. L.FLIGHT_LEFT:format(("%d:%02d"):format(math.floor(s / 60), s % 60))
+end
+
+-- Levels above the character from which the step window warns: where Blizzard shows a creature in red
+-- (DifficultyUtil.GetRelativeDifficultyColor, "impossible"); the line is red as well.
+SF.DANGER_FROM = 5
+
+-- Parts of a step that lead to the creatures instead of past them: their waypoints are laid for the task.
+local TASK
+-- The warning of a step whose waypoints pass hostile creatures 5 or more levels above the character, or nil.
+-- A walk promises that the arrow leads past them; a step with a task only names the level.
+function SF.DangerLine(info)
+	local V = ns.Routes.VERB
+	TASK = TASK or { [V.COMPLETE] = true, [V.KILL] = true, [V.COLLECT] = true, [V.USE] = true }
+	local top, task
+	for _, el in ipairs(info.step or {}) do
+		if el[1] == V.DANGER and (el[2] or 0) > (top or 0) then
+			top = el[2]
+		end
+		task = task or TASK[el[1]]
+	end
+	local own = top and ((UnitEffectiveLevel and UnitEffectiveLevel("player")) or UnitLevel("player"))
+	if not (own and top - own >= SF.DANGER_FROM) then
+		return nil
+	end
+	return (task and L.DANGER_TASK or L.DANGER):format(top)
+end
+
+-- The legacy talent to buy next (UI/Legacy.lua), or nil.
+function SF.LegacyLine()
+	local n = M.IsActive("legacy") and ns.Legacy and ns.Legacy.Next()
+	return n and L.LEGACY_NEXT:format(n.name, n.free) or nil
+end
+
+-- The XP balance costs a walk over the route: recomputed only when the step, the route or the XP
+-- changes (Routes/Guide.lua: "call on StepChanged and XPBalance"), not on every quest log update.
 function SF.Invalidate(balance)
 	view.balance = balance or C.Balance()
-	view.dungeon = C.Dungeon()
 end
 
 -- light = only the window's texts (quest log counts, titles loaded): the map pins and the arrow goal
@@ -1243,16 +1360,9 @@ function SF.OnStepChanged(_, cur, prev)
 	view.message = nil
 	SF.Invalidate()
 	if prev and C.StepState(prev.key) == "done" then
-		if view.rumorShown then -- a rumor goes after the next completed step (design v2, view 4)
-			C.RumorDone(view.rumorShown.id)
-		end
-		if view.riddleShown then -- the riddle too; the next riddle of the zone follows
-			C.RiddleDone(view.riddleShown.id)
-		end
-		view.rumorShown, view.riddleShown = nil, nil
-		if view.versionShown then -- the version notice goes after the next completed step, once per session
-			C.NewerVersionDone()
-			view.versionShown = nil
+		if view.gapShown then -- the level notice is seen; it comes again only in another module
+			C.LevelGapSeen(view.gapShown.module, view.gapShown.kind)
+			view.gapShown = nil
 		end
 		SF.PlayDone(prev)
 		return
@@ -1271,6 +1381,28 @@ function SF.CheckCurrent()
 	end
 	W.tick:Show()
 	return C.Check()
+end
+
+-- Check box of a companion step.
+function SF.CheckCompanion(key)
+	if not key or C.Pending() or view.playing then
+		return false
+	end
+	return C.Check(key)
+end
+
+-- Yes and no of the banner: the dungeon question of format 2, else the replanning question.
+function SF.AnswerBanner(yes)
+	local q = view.question
+	if q and q.kind == "dungeon" then
+		return C.AnswerDungeon(yes == true, q.key)
+	end
+	return SF.AnswerOffer(yes)
+end
+
+-- Answer n of a menu step.
+function SF.Choose(n, key)
+	return C.Choose(n, key)
 end
 
 function SF.Undo()
@@ -1380,21 +1512,6 @@ function SF.AnswerOffer(yes)
 	return ok
 end
 
-function SF.RevealRumor()
-	local r = view.rumor
-	if not r then
-		return false
-	end
-	local t = C.Reveal(r.id)
-	if t and ns.Arrow then
-		ns.Arrow.SetExtra(t)
-	end
-	if ns.MapPins then
-		ns.MapPins.Reveal(t)
-	end
-	return t ~= nil
-end
-
 -- Tooltips ------------------------------------------------------------------------------------------
 
 function SF.ShowOriginTip(owner)
@@ -1421,7 +1538,7 @@ function SF.ShowXPTip(owner)
 	if not info then
 		return
 	end
-	local title, lines = ST.XPTip(info, view.balance, C.Forecast(), C.Earlier())
+	local title, lines = ST.XPTip(info, view.balance, C.Earlier())
 	GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
 	GameTooltip:SetText(title, T.RGB(HIGHLIGHT_FONT_COLOR))
 	for _, line in ipairs(lines) do
@@ -1445,84 +1562,6 @@ function SF.ShowProvisionalTip(owner)
 	GameTooltip:Show()
 end
 
--- Usage hint once per account after the setup, never in combat (concept §2.4, rule O5). Without a
--- HelpTip (help switched off, gamepad UI, kiosk) the sentence goes once into the status line.
--- The hint waits while Blizzard's settings or the first start are open; it lay over the slider "Size"
--- and on the corner of the first start (Welle 5d, M13). Only "Got It" counts as seen: a hide for a
--- window in front (HelpTip:Hide closes without acknowledging when acknowledgeOnHide is off, HelpTip.lua
--- HelpTipTemplateMixin:Close, live and forever) brings it back afterwards.
-function SF.HintBlocked()
-	local panel = _G.SettingsPanel
-	if panel and panel.IsShown and panel:IsShown() then
-		return true
-	end
-	local setup = ns.Setup and ns.Setup.frame
-	return setup ~= nil and setup:IsShown() == true
-end
-
-function SF.SuspendHint()
-	if W and HelpTip and HelpTip.IsShowing and HelpTip:IsShowing(W, L.HELP_RIGHTCLICK) then
-		HelpTip:Hide(W, L.HELP_RIGHTCLICK)
-		view.hintWaiting = true
-	end
-end
-
-function SF.ResumeHint()
-	if view.hintWaiting and not SF.HintBlocked() then
-		view.hintWaiting = nil
-		SF.ShowHintOnce()
-	end
-end
-
--- Blizzard's settings window: hide the hint while it is open, show it again after. HookScript runs
--- after Blizzard's own handler.
-function SF.WatchSettings()
-	local panel = _G.SettingsPanel
-	if SF.watching or not (panel and panel.HookScript) then
-		return
-	end
-	SF.watching = true
-	panel:HookScript("OnShow", function()
-		Guard.Call("window", SF.SuspendHint)
-	end)
-	panel:HookScript("OnHide", function()
-		Guard.Call("window", SF.ResumeHint)
-	end)
-end
-
-function SF.ShowHintOnce()
-	local db = UI.DB()
-	db.hintsSeen = type(db.hintsSeen) == "table" and db.hintsSeen or {}
-	if db.hintsSeen.rightclick then
-		return
-	end
-	UI.OutOfCombat("hint-rightclick", function()
-		if db.hintsSeen.rightclick or not W then
-			return
-		end
-		if SF.HintBlocked() then
-			view.hintWaiting = true
-			return
-		end
-		local shown = HelpTip
-			and HelpTip.Show
-			and HelpTip:Show(W, {
-				text = L.HELP_RIGHTCLICK,
-				buttonStyle = HelpTip.ButtonStyle and HelpTip.ButtonStyle.GotIt,
-				targetPoint = HelpTip.Point and HelpTip.Point.LeftEdgeCenter,
-				system = ADDON,
-				onAcknowledgeCallback = function()
-					db.hintsSeen.rightclick = true
-				end,
-			})
-		if not shown then
-			db.hintsSeen.rightclick = true
-			view.message = L.HELP_RIGHTCLICK
-			SF.Refresh()
-		end
-	end)
-end
-
 -- Distance in the detail line, at most every DETAIL_EVERY seconds and only when the number changed.
 local acc = 0
 function SF.Tick(elapsed)
@@ -1531,6 +1570,17 @@ function SF.Tick(elapsed)
 		return
 	end
 	acc = 0
+	if view.flight then
+		local line = SF.FlightLine()
+		if line ~= view.flight then
+			view.flight = line
+			SetLine(W.flight, line)
+			SF.Layout()
+		end
+	end
+	if view.mode ~= "done" and view.info and Nav.Follow(view.info) then
+		SF.Retarget() -- a waypoint passed: the arrow and the map go on to the next point
+	end
 	local t = view.target
 	if not t or view.mode == "done" then
 		return
@@ -1546,6 +1596,24 @@ function SF.Tick(elapsed)
 	if yd ~= view.dist then
 		view.dist = yd
 		W.detail:SetText(ST.Detail(t, dist, view.zone))
+	end
+end
+
+-- New target of the current step (next waypoint): arrow, TomTom, map pins and the detail line follow.
+function SF.Retarget()
+	view.target = Nav.Target(view.info)
+	local dist = view.target and Nav.Vector(view.target)
+	view.dist = dist and math.floor(dist + 0.5)
+	SetLine(W.detail, ST.Detail(view.target, dist, view.zone))
+	SF.Layout()
+	if ns.Arrow then
+		ns.Arrow.SetTarget(view.target, view.info)
+	end
+	if ns.TomTom then
+		ns.TomTom.SetTarget(view.target, view.info)
+	end
+	if ns.MapPins then
+		ns.MapPins.Refresh()
 	end
 end
 
@@ -1595,20 +1663,13 @@ local function Init()
 	C.Register("OfferChanged", SF, function()
 		SF.Refresh()
 	end)
-	C.OnFinds(SF, function()
-		SF.Queue()
-	end)
 	for _, key in ipairs({ "bgAlpha", "scale", "dim", "combat" }) do
 		UI.OnChange(key, SF, SF.ApplyLook)
 	end
-	for _, key in ipairs({ "ahead", "width", "paused", "style", "hint" }) do
+	for _, key in ipairs({ "ahead", "width", "paused" }) do
 		UI.OnChange(key, SF, SF.Refresh)
 	end
 	UI.OnChange("combat", OnFight, OnFight)
-	UI.OnChange("hardcore", SF, function() -- warning and dungeon step follow the mode at once
-		SF.Invalidate()
-		SF.Refresh()
-	end)
 	-- default place: Blizzard's tracker shown or not, window scale and width, after Edit Mode
 	for _, key in ipairs({ "tracker", "scale", "width", "editing" }) do
 		UI.OnChange(key, SF.PlaceDefault, SF.PlaceDefault)
@@ -1617,7 +1678,6 @@ local function Init()
 		T.ApplyFontScale()
 		SF.Refresh()
 	end)
-	SF.WatchSettings()
 	if EventRegistry and EventRegistry.RegisterCallback then
 		EventRegistry:RegisterCallback("TextSizeManager.OnTextScaleUpdated", function()
 			T.ApplyFontScale()
@@ -1650,7 +1710,6 @@ M.Define("window", {
 			"C_Item.GetItemNameByID",
 			"MenuUtil.CreateContextMenu",
 			"StaticPopup_Show",
-			"HelpTip.Show",
 			"PlaySound",
 			"BreakUpLargeNumbers",
 			"UnitPosition",
@@ -1671,7 +1730,6 @@ M.Define("window", {
 	init = Init,
 	events = {
 		PLAYER_LOGIN = function()
-			C.ApplyStyle()
 			SF.Invalidate()
 			SF.Refresh()
 		end,

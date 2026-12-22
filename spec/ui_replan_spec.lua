@@ -204,7 +204,7 @@ describe("Replanning in the step window", function()
 		assert.is_true(shown(W.btnNo))
 		W.btnYes:Click()
 		assert.is_true(answered())
-		assert.are.equal("2 quests left out: their turn-in would give less than 80 % XP.", W.status.text)
+		assert.are.equal("2 quests left out: their turn-in would give less than 80% of their full XP.", W.status.text)
 		assert.is_false(shown(W.btnYes))
 	end)
 
@@ -277,6 +277,9 @@ describe("Replanning in the step window", function()
 		)
 		-- "ihre" means the quest's: lower case, so it never reads as the polite "Ihre" (screenshot round 3);
 		-- a no-break space keeps "80" and "%" on one line
-		assert.are.equal("1 Quest ausgelassen, weil ihre Abgabe weniger als 80\194\160% EP brächte.", ST.Adjusted(1))
+		assert.are.equal(
+			"1 Quest ausgelassen, weil ihre Abgabe weniger als 80\194\160% der vollen EP brächte.",
+			ST.Adjusted(1)
+		)
 	end)
 end)

@@ -212,3 +212,41 @@ RETRIEVING_DATA = "Retrieving data"
 UNKNOWNOBJECT = "Unknown"
 ---@type string
 UNKNOWN = "Unknown"
+
+---Skill lines of Forever (Blizzard_APIDocumentationGenerated/SkillInfoDocumentation.lua, 1.60.1 build 71542);
+---not in the Retail annotations.
+C_SkillInfo = {}
+
+---@class SkillLineAttributes
+---@field skillID number
+---@field name string
+---@field rank number
+---@field maxRank number
+
+---@param ID number
+---@return SkillLineAttributes?
+function C_SkillInfo.GetSkillLineInfoByID(ID) end
+
+---Chat message filters (Blizzard_ChatFrameBase/Shared/ChatFrameFilters.lua, forever). A filter that returns
+---true hides the message in that chat frame.
+ChatFrameUtil = {}
+
+---@param event string
+---@param filter fun(chatFrame: table, event: string, ...: any): boolean?, ...
+function ChatFrameUtil.AddMessageEventFilter(event, filter) end
+
+---Button column of the first chat window and its chat menu button (Blizzard_ChatFrameBase/Mainline/
+---FloatingChatFrame.xml, forever).
+---@type table<string, any>
+ChatFrame1ButtonFrame = {}
+
+---@type table<string, any>
+ChatFrameMenuButton = {}
+
+---Slot of a flight point on the way to `slot` (Blizzard_FlightMap/FM_FlightPathDataProvider.lua, forever): the
+---start of leg `leg` when `isSource`, else its end.
+---@param slot number
+---@param leg number
+---@param isSource boolean
+---@return number?
+function TaxiGetNodeSlot(slot, leg, isSource) end
