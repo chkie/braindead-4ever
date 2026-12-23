@@ -282,6 +282,22 @@ describe("Step lines of the elements of format 2", function()
 		assert.are.equal(L.STEP_AREA:format("Mulgore"), line({ 32, 215, SRC, 0 }))
 		assert.are.equal(L.STEP_TIMER:format(30), line({ 29, 30, SRC, 0 }))
 		assert.are.equal(L.STEP_FLY, line({ 33, 10, SRC, 0 }))
+		-- flight points by name where the client lists them (owner 23.12.2026: "flieg nach Ashenvale" in Ashenvale)
+		local names = { [10] = "Splintertree Post, Ashenvale", [11] = "Orgrimmar, Durotar" }
+		ns.Route.FlightName = function(node)
+			return names[node]
+		end
+		assert.are.equal(L.STEP_FLY_TO:format("Splintertree Post"), line({ 33, 10, SRC, 0 }))
+		assert.are.equal(L.STEP_FLY, line({ 33, 12, SRC, 0 }))
+		local function arrive(origin)
+			local step = { { 5, 1454, 10, 10, 10, SRC, 0, 1 }, { 6, 2, 1440, SRC, 0, arrive = "fly" } }
+			local info = { key = "x", step = step, arrival = { kind = "fly", map = 1440, node = 10, origin = origin } }
+			return (ns.StepText.Step(info, false))
+		end
+		assert.is_truthy(arrive(11):find(L.ARRIVE_FLY_FROM:format("Orgrimmar", "Splintertree Post"), 1, true))
+		assert.is_truthy(arrive(99):find(L.ARRIVE_FLY_TO:format("Splintertree Post"), 1, true))
+		names = {}
+		assert.is_falsy(arrive(11):find("Splintertree", 1, true))
 		assert.are.equal(L.STEP_XP_PTS:format(12, 3000), line({ 11, 12, SRC, 0, pts = 3000 }))
 		-- path, pin and link have no line of their own; a step of only those says nothing
 		assert.are.equal("", line({ 27, MAP, { 40, 40, 45, 45 }, SRC, 0 }))

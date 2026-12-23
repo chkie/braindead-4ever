@@ -309,12 +309,19 @@ function ST.Phrase2(el)
 	elseif v == V.AREA then
 		return L.STEP_AREA:format(ST.Area(el[2]) or L.ZONE_FALLBACK)
 	elseif v == V.FLY then
-		return L.STEP_FLY
+		local to = ST.FlightPoint(el[2])
+		return to and L.STEP_FLY_TO:format(to) or L.STEP_FLY
 	elseif v == V.SKILL then
 		return L.STEP_SKILL:format(ST.SkillLine(el[2]), el[3] or 0)
 	elseif v == V.REP then
 		return L.STEP_REP:format(ST.Faction(el[2]), ST.Standing(el[3]))
 	end
+end
+
+-- Short name of a flight point ("Orgrimmar" of "Orgrimmar, Durotar"), nil when the client cannot tell.
+function ST.FlightPoint(node)
+	local name = node and ns.Route and ns.Route.FlightName and ns.Route.FlightName(node)
+	return name and (name:match("^(.-),") or name) or nil
 end
 
 -- Text of a step and the counter of its first open objective: text, done, needed, questID.
@@ -329,7 +336,7 @@ function ST.Step(info, withObjective)
 		npc = named
 		if el[1] == V.FLY and ns.FlightTime then
 			local secs = ns.FlightTime.Seconds(info.key, el[2])
-			text = secs and L.STEP_FLY_TIME:format(ST.Duration(secs)) or text
+			text = secs and L.STEP_FLY_TIME:format(text, ST.Duration(secs)) or text
 		end
 		if text then
 			parts[#parts + 1] = text
@@ -350,10 +357,53 @@ function ST.Step(info, withObjective)
 		parts[1] = fallback
 	end
 	local text = table.concat(parts, L.JOIN)
-	if info.arrival then
-		text = L.ARRIVE_HEAD:format(ST.MapName(info.arrival.map) or L.ZONE_FALLBACK, text)
+	local a = info.arrival
+	if a then
+		-- name both flight points where the client lists them (owner 23.12.2026: "flieg nach Ashenvale" in Ashenvale)
+		local from, to = ST.FlightPoint(a.origin), ST.FlightPoint(a.node)
+		if a.kind == "fly" and from and to then
+			text = L.ARRIVE_FLY_FROM:format(from, to)
+		elseif a.kind == "fly" and to then
+			text = L.ARRIVE_FLY_TO:format(to)
+		end
+		text = L.ARRIVE_HEAD:format(ST.MapName(a.map) or L.ZONE_FALLBACK, text)
 	end
 	return text, have, need, quest
+end
+
+-- Short title of a step for the arrow and TomTom (owner 23.12.2026: under the arrow only a short hint): the place
+-- of an arrival, else the NPC of the first open accept, turn-in, vendor, talk or target, else the first quest of the
+-- step, else the goal of a travel; "" without one, then the arrow shows only the distance.
+function ST.Short(info)
+	local step = info and (info.shown or info.step)
+	if not step then
+		return ""
+	end
+	local a = info.arrival
+	if a then
+		return ST.FlightPoint(a.node) or ST.MapName(a.map) or ""
+	end
+	local quest, zone
+	for _, el in ipairs(step) do
+		local v = el[1]
+		local npc
+		if v == V.ACCEPT or v == V.TURNIN then
+			npc = Npc(v == V.ACCEPT and "Giver" or "TurnIn", el[2])
+			quest = quest or ST.Quest(el[2])
+		elseif v == V.VENDOR or v == V.DIALOG or v == V.TARGET then
+			npc = ST.NpcName(el[2])
+		elseif v == V.COMPLETE and not quest then
+			quest = ST.Quest(el[2])
+		elseif v == V.TRAVEL and not zone then
+			zone = ST.MapName(el[3])
+		elseif v == V.FLY and not zone then
+			zone = ST.FlightPoint(el[2])
+		end
+		if npc then
+			return npc
+		end
+	end
+	return quest or zone or ""
 end
 
 -- Zone name of the header: the step's zone, else the player's map.

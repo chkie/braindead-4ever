@@ -74,6 +74,7 @@ local driver -- frame whose OnUpdate runs the replanning job one slice per frame
 local lastXP, lastMax
 local onTaxi = false -- on a flight since PLAYER_CONTROL_LOST (landing marks a `travel fly` step)
 local discovered -- flight points of the player's continent { [node] = known }, false: none, nil: ask again
+local nodeNames = {} -- names of the flight points the client listed { [node] = "Orgrimmar, Durotar" }
 
 -- Name of an area (AreaTable ID) from the client, nil when it cannot tell.
 local function AreaName(area)
@@ -118,6 +119,36 @@ local function Fire(event, ...)
 end
 
 -- World: the client state the runtime reads. Every value goes through Num/Str (secret values).
+-- Whether the character discovered the flight point; nil for a point of another continent.
+local function FlightKnown(node)
+	if discovered == nil then
+		discovered = false
+		local map = Num(C_Map.GetBestMapForUnit("player"))
+		for _ = 1, 8 do
+			local info = map and api.GetMapInfo and api.GetMapInfo(map)
+			if type(info) ~= "table" or Num(info.mapType) == Route.CONTINENT then
+				break
+			end
+			map = Num(info.parentMapID)
+		end
+		local list = map and api.GetTaxiNodesForMap and api.GetTaxiNodesForMap(map)
+		if type(list) == "table" then
+			discovered = {}
+			for _, n in ipairs(list) do
+				local id = Num(n.nodeID)
+				if id then
+					discovered[id] = n.isUndiscovered ~= true
+					nodeNames[id] = Str(n.name) or nodeNames[id]
+				end
+			end
+		end
+	end
+	if not discovered then
+		return nil
+	end
+	return discovered[node]
+end
+
 local world = {
 	IsFlagged = function(q)
 		return turnedIn[q] == true or C_QuestLog.IsQuestFlaggedCompleted(q) == true
@@ -305,33 +336,15 @@ local world = {
 		local data = api.GetFactionDataByID and api.GetFactionDataByID(faction)
 		return type(data) == "table" and Num(data.reaction) or nil
 	end,
-	-- Whether the character discovered the flight point; nil for a point of another continent.
 	FlightKnown = function(node)
-		if discovered == nil then
-			discovered = false
-			local map = Num(C_Map.GetBestMapForUnit("player"))
-			for _ = 1, 8 do
-				local info = map and api.GetMapInfo and api.GetMapInfo(map)
-				if type(info) ~= "table" or Num(info.mapType) == Route.CONTINENT then
-					break
-				end
-				map = Num(info.parentMapID)
-			end
-			local list = map and api.GetTaxiNodesForMap and api.GetTaxiNodesForMap(map)
-			if type(list) == "table" then
-				discovered = {}
-				for _, n in ipairs(list) do
-					local id = Num(n.nodeID)
-					if id then
-						discovered[id] = n.isUndiscovered ~= true
-					end
-				end
-			end
+		return FlightKnown(node)
+	end,
+	-- Name of a flight point of the player's continent as the client lists it, nil when it cannot tell.
+	FlightName = function(node)
+		if not nodeNames[node] and discovered == nil then
+			FlightKnown(node)
 		end
-		if not discovered then
-			return nil
-		end
-		return discovered[node]
+		return nodeNames[node]
 	end,
 	-- World position (west, north, instance) of a map position in percent, as UnitPosition gives it.
 	ToWorld = function(map, x, y)
@@ -967,6 +980,11 @@ local function TrackXP()
 		end
 	end
 	lastXP, lastMax = xp, max
+end
+
+-- Flight point names for the step text (UI/StepText.lua).
+function Route.FlightName(node)
+	return node and world.FlightName(node) or nil
 end
 
 local events = {

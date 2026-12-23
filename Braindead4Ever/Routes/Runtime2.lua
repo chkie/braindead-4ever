@@ -2480,7 +2480,7 @@ function RT:ArrivalInfo(a)
 		kind = "other",
 		quests = {},
 		step = a.view,
-		arrival = { kind = a.kind, map = a.goalMap, node = a.node },
+		arrival = { kind = a.kind, map = a.goalMap, node = a.node, origin = a.origin },
 		companions = {},
 		trivial = {},
 	}

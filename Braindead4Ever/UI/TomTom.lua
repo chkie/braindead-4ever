@@ -88,7 +88,7 @@ function TT.SetTarget(t, info)
 	if not M.IsActive("tomtom") then
 		return
 	end
-	local title = t and (t.title or (info and ns.StepText.Step(info, false))) or nil
+	local title = t and (t.title or (info and ns.StepText.Short(info))) or nil
 	wanted = t and { target = t, title = title } or false
 	Queue()
 end

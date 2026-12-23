@@ -168,7 +168,7 @@ local function SetTargetNow(t, info)
 	end
 	target = t
 	if t then
-		t.title = t.title or (info and ns.StepText.Step(info, false)) or ""
+		t.title = t.title or (info and ns.StepText.Short(info)) or ""
 	end
 	arrivedAt, arrived, shownYd, angle, dist = nil, false, nil, nil, nil
 	compAcc, textAcc = A.COMPUTE_EVERY, A.TEXT_EVERY

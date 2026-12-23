@@ -1708,7 +1708,7 @@ describe("Runtime2 arrival (rule E3)", function()
 		local rt = far({ 0, 50, 0 })
 		local c = rt:Current()
 		assert.are.equal("_anreise", c.key)
-		assert.are.same({ kind = "fly", map = 1429, node = 2 }, c.arrival)
+		assert.are.same({ kind = "fly", map = 1429, node = 2, origin = 1 }, c.arrival)
 		assert.are.equal(2, c.step[2][2]) -- travel by air
 		assert.are.equal(0, c.step[1][3]) -- to flight point 1
 		assert.are.same({ 2 }, rt:Flights())

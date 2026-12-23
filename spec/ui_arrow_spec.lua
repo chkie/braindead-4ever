@@ -52,7 +52,7 @@ describe("Arrow", function()
 		assert.are.equal("Interface\\AddOns\\Braindead4Ever\\Media\\arrow-outline", F.outline.file)
 		assert.are.same({ 0, 0, 0, 1 }, F.outline.vertex)
 		assert.is_false(F.mouse) -- not clickable outside Edit Mode
-		assert.are.equal("Accept “A Threat Within”", F.title.text)
+		assert.are.equal("“A Threat Within”", F.title.text)
 		assert.are.equal(1, F.title.maxLines)
 		assert.are.equal(220, F.title.w)
 	end)
