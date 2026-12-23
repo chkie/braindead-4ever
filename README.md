@@ -2,7 +2,7 @@
 
 Braindead 4ever is a free leveling guide addon for World of Warcraft: Forever. Its working title was Pathmark.
 
-**Status:** on [CurseForge](https://www.curseforge.com/wow/addons/braindead-4ever) since WoW: Forever launched on November 5, 2026. Version 1.0: Horde routes for levels 1 to 60, Alliance routes for levels 1 to 30. Alliance routes from level 30 up will follow in later updates. What changed in each version is in [CHANGELOG.md](CHANGELOG.md), along with the known issues.
+**Status:** on [CurseForge](https://www.curseforge.com/wow/addons/braindead-4ever) since WoW: Forever launched on November 5, 2026. Version 1.0 is in beta: Horde routes for levels 1 to 60, Alliance routes for levels 1 to 30. Alliance routes from level 30 up will follow in later updates. What changed in each version is in [CHANGELOG.md](CHANGELOG.md), along with the known issues.
 
 ## What it is for
 

@@ -8,9 +8,9 @@ After renamed or deleted files add:
 Keep "Known issues" current. Hotfix steps: CONTRIBUTING.md, "Hotfix".
 -->
 
-## 1.0.0 (2026-12-22)
+## 1.0.0-beta.1 (2026-12-23)
 
-Version 1.0 brings a new Horde route from level 1 to 60 and drops the 0.9 features that don't help you level faster. The Alliance keeps the 0.9 routes for levels 1 to 30.
+A beta of version 1.0. It brings a new Horde route from level 1 to 60 and drops the 0.9 features that don't help you level faster. The Alliance keeps the 0.9 routes for levels 1 to 30.
 
 Route
 - One Horde route from level 1 to 60 for every Horde race and class. Steps meant for other classes or races don't show.
@@ -140,5 +140,5 @@ Quest data
 
 ## Known issues
 
-- I haven't played version 1.0 in the Forever client yet. If a feature fails, it turns itself off and the rest keeps working; if the addon fails to start twice, safe mode keeps the core running. Please report it with "Report a problem".
+- I haven't played version 1.0 in the Forever client yet. This beta is meant to catch problems that only show up in the game. If a feature fails, it turns itself off and the rest keeps working; if the addon fails to start twice, safe mode keeps the core running. Please report it with "Report a problem".
 - The Alliance routes are still the ones from 0.9, covering levels 1 to 30. They are computed from open data and marked as provisional.
