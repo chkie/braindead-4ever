@@ -2607,3 +2607,96 @@ describe("Runtime2 rule F9 over the Horde route (Discord 23.12.2026)", function(
 		assert.are.equal("complete 192.1", parts(c.companions[2]))
 	end)
 end)
+
+-- Rule F9, review B1 (23.12.2026): `collect X for=q` brings a step back only when X is an item objective of q at
+-- Blizzard; ammunition, water and runes the route ties to a nearby quest are marked `supply` by the compiler and stay
+-- behind. A character in the state of each counterexample: only q in the log and open, the bags as given, the anchor
+-- at the turn-in. Each case fails on the code and on the data before the correction.
+describe("Runtime2 rule F9: supplies stay behind (review B1)", function()
+	local ns
+	local function real(race, class, anchor, q, opts)
+		opts = opts or {}
+		if not ns then
+			wow.reset({})
+			ns = wow.loadFiles({
+				"Braindead4Ever/Routes/Routes.lua",
+				"Braindead4Ever/Routes/XP.lua",
+				"Braindead4Ever/Routes/Runtime2.lua",
+				"Braindead4Ever/Routes/Data_Horde.lua",
+			})
+		end
+		local R = ns.Routes
+		local data = R.Load("Horde")
+		local w = newWorld()
+		w.level, w.map, w.items = opts.level, opts.map, opts.items or {}
+		w.log[q] = {}
+		local rt = ns.Runtime2.New(R.Steps("Horde", "speed", race, class), data.quests, w.api, { anchor = anchor }, {
+			race = race,
+			class = class,
+			modules = data.modules,
+			all = data.modules,
+			maps = data.maps,
+		})
+		rt:Evaluate()
+		return rt
+	end
+	local function keys(rt)
+		local out = {}
+		for _, k in ipairs(rt:Companions(true)) do
+			out[#out + 1] = rt.steps[k].key
+		end
+		return table.concat(out, ",")
+	end
+	local M = "h-v1-08-1434/"
+
+	it("Orc Hunter at s49 with 700 arrows and 190 open: the arrow leads to the panthers (s40), not to s35", function()
+		local rt = real(2, 3, M .. "s49", 190, { level = 32, map = 1434, items = { [3030] = 700 } })
+		local c = rt:Current()
+		assert.are.equal(M .. "s49", c.key)
+		assert.are.equal(M .. "s40", keys(rt)) -- s35 buys 1800 arrows "for" 190, whose objective is creature 683
+		assert.are.equal(M .. "s40", c.lead.key)
+	end)
+
+	it("Orc Hunter at 19-1446/s90 with 300 arrows and 10 open: the arrow leads to s81, not to s69", function()
+		local rt = real(2, 3, "h-v1-19-1446/s90", 10, { level = 46, map = 1446, items = { [11285] = 300 } })
+		local c = rt:Current()
+		assert.are.equal("h-v1-19-1446/s90", c.key)
+		assert.are.equal("h-v1-19-1446/s81", keys(rt)) -- the objective of 10 is item 8593, not the arrows of s69
+		assert.are.equal("h-v1-19-1446/s81", c.lead.key)
+	end)
+
+	it("Undead Priest at s06-1420/s13 without water and 383 open: no water step comes back", function()
+		local rt = real(5, 5, "h-v1-s06-1420/s13", 383, { level = 5, map = 1420 })
+		local c = rt:Current()
+		assert.are.equal("h-v1-s06-1420/s13", c.key)
+		assert.are.equal("", keys(rt)) -- s05-1420 s11, s30, s31 buy water "for" 383, whose objective is item 2885
+		assert.is_nil(c.lead)
+		assert.is_nil(rt:Services().vendor) -- nor does the merchant automation act for them
+	end)
+
+	it("good case: Orc Warrior at s49 without arrows and 190 open, the arrow leads to s40", function()
+		local rt = real(2, 1, M .. "s49", 190, { level = 32, map = 1434 })
+		local c = rt:Current()
+		assert.are.equal(M .. "s40", keys(rt))
+		assert.are.equal(M .. "s40", c.lead.key)
+	end)
+
+	it("the compiler marks the arrows of s35 as a supply of 190 and keeps an item objective a goal", function()
+		local function collect(rt, key, item)
+			local s = rt.steps[assert(rt.index[key], key)]
+			for _, el in ipairs(s.els) do
+				if el[1] == ns.Routes.VERB.COLLECT and el[2] == item then
+					return s, el
+				end
+			end
+		end
+		local hunter = real(2, 3, M .. "s49", 190, { level = 32, map = 1434 })
+		local s, el = collect(hunter, M .. "s35", 3030)
+		assert.is_true(el.supply)
+		assert.is_nil(hunter:GoalQuest(s, el))
+		local warrior = real(2, 1, M .. "s49", 190, { level = 32, map = 1434 })
+		s, el = collect(warrior, M .. "s42", 3357) -- the warrior's self-found step: item 3357, objective of 1712
+		assert.is_nil(el.supply)
+		assert.are.equal(1712, warrior:GoalQuest(s, el))
+	end)
+end)

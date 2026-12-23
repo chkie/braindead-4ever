@@ -107,8 +107,29 @@ def _filter_ids(f):
     return _ids(f.races, f.classes)
 
 
-def _element2(el):
-    """An element of a format 2 module: { code, arguments..., sources, status [, roots] } plus named fields."""
+def item_goals(records):
+    """{quest: set of item IDs} of the item objectives Blizzard's quest cache gives (EG Link quest facts,
+    data/sources/eglink/quests.jsonl), for every quest the cache describes (its record has a `type`)."""
+    return {r["q"]: {o["id"] for o in r.get("obj") or () if o.get("k") == "item" and "id" in o}
+            for r in records if "type" in r}
+
+
+def _supply(st, el, goals):
+    """Whether `collect <item> <n> for=<quest>` of step st only supplies the quest (ammunition, water, a rune, a
+    weapon the route ties to a quest near it) and is no objective of it (rule F9, docs/ROUTE-RUNTIME.md): the item is
+    no item objective of the quest at Blizzard; for a quest Blizzard's data does not describe, the step has a
+    merchant part. Nothing is marked without goals."""
+    if goals is None or el.verb != "collect" or "q" not in el.args:
+        return False
+    items = goals.get(el.args["q"])
+    if items is None:
+        return any(e.verb == "vendor" for e in st.elements)
+    return el.args["item"] not in items
+
+
+def _element2(el, supply=False):
+    """An element of a format 2 module: { code, arguments..., sources, status [, roots] } plus named fields;
+    supply: the collect for a quest is no objective of it (_supply)."""
     v, a = el.verb, el.args
     vals, named = [VERB_CODE2[v]], []
     if v in ("accept", "turnin") and "qs" in a:
@@ -186,6 +207,8 @@ def _element2(el):
         named.append("quest = %d" % a["q"])
         if "obj" in a:
             named.append("obj = %d" % a["obj"])
+        if supply:
+            named.append("supply = true")
     if v == "goto" and a.get("via"):
         named.append("via = true")
     if v == "fp" and "node" in a:
@@ -245,7 +268,7 @@ def _cond2(c):
     return "{ " + ", ".join(out) + " }"
 
 
-def _step2(st):
+def _step2(st, goals=None):
     head = ["id = %s" % _lua_str(st.id)]
     if st.lv is not None:
         head.append("lv = %d" % st.lv)
@@ -264,7 +287,7 @@ def _step2(st):
         head.append("ret = %s" % _lua_str(st.ret))
     if st.conds:
         head.append("when = { %s }" % ", ".join(_cond2(c) for c in st.conds))
-    return "\t\t\t\t{ %s, %s }," % (", ".join(head), ", ".join(_element2(el) for el in st.elements))
+    return "\t\t\t\t{ %s, %s }," % (", ".join(head), ", ".join(_element2(el, _supply(st, el, goals)) for el in st.elements))
 
 
 def _texts(table):
@@ -293,7 +316,7 @@ def _ready(m, facts):
     return None
 
 
-def _module(m, facts=None):
+def _module(m, facts=None, goals=None):
     lv = m.levels()
     lines = ["\t\t[%s] = {" % _lua_str(m.key)]
     lines.append(
@@ -309,7 +332,7 @@ def _module(m, facts=None):
         lines.append("\t\t\toptional = { %s = { %s } }," % (kind, ", ".join(str(q) for q in ids)))
     lines.append("\t\t\tsteps = {")
     if m.format == 2:
-        lines += [_step2(st) for st in m.steps]
+        lines += [_step2(st, goals) for st in m.steps]
         lines.append("\t\t\t},")
         lines.append("\t\t},")
         return lines
@@ -541,7 +564,8 @@ def _maps(fmods, dquest_maps, frames):
 
 
 def compile_faction(faction, mods, comp, facts=None, extra=None):
-    """extra: dungeons, finds, times, chains, frames and (format 2) texts {key: {locale: text}} of the faction."""
+    """extra: dungeons, finds, times, chains, frames, (format 2) texts {key: {locale: text}} of the faction and goals
+    (item_goals: the item objectives of Blizzard's quest data, which mark collect elements that only supply a quest)."""
     fmods = sorted((m for m in mods.values() if m.faction == faction), key=lambda m: m.key)
     fmt = 2 if any(m.format == 2 for m in fmods) else FORMAT
     sources = sorted({m.header.get("sources", "") for m in fmods})
@@ -563,7 +587,7 @@ def compile_faction(faction, mods, comp, facts=None, extra=None):
         "\tmodules = {",
     ]
     for m in fmods:
-        out += _module(m, facts)
+        out += _module(m, facts, (extra or {}).get("goals"))
     out.append("\t},")
     out += _compose(comp)
     chains = {r["q"]: r["pre"] for r in (extra or {}).get("chains") or []}
@@ -689,6 +713,7 @@ def _write(target_dir):
         extra[name] = read_jsonl(path) if os.path.exists(path) else []
     frames = repo_path("data", "sources", "polestar", "ui_map.jsonl")
     extra["frames"] = {r["ui_map"]: r["map"] for r in read_jsonl(frames)} if os.path.exists(frames) else {}
+    extra["goals"] = item_goals(read_jsonl(repo_path("data", "sources", "eglink", "quests.jsonl")))
     texts, _ = lint.load_texts()
     written = []
     for faction in (game.ALLIANCE, game.HORDE):

@@ -544,7 +544,7 @@ New elements continue the codes of format 1; extended elements keep their code a
 | accept, turnin `any` | 1, 3 | `{ code, firstQuestID, sources, status, any = { questIDs } }` |
 | complete `.n` | 2 | `{ 2, questID, sources, status, obj = n }` |
 | turnin options | 3 | `reward = n`, `nowait = true` |
-| collect `for` | 4 | `quest = questID`, `obj = n` |
+| collect `for` | 4 | `quest = questID`, `obj = n`; `supply = true` when the item is no item objective of the quest in Blizzard's quest data (`data/sources/eglink/quests.jsonl`) or, for a quest that data does not describe, the step has a `vendor`: the item only supplies the quest (ammunition, water, a rune) |
 | goto `via`, percent | 5 | `via = true`; `pct = true` (wx, wy then hold x, y in percent) |
 | travel without a way | 6 | how 0 |
 | fp, sethome with a value | 9, 8 | `node = n`, `area = n` |

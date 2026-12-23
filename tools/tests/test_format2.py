@@ -389,5 +389,51 @@ class Danger(unittest.TestCase):
             self.assertTrue(msgs(HEAD2 + "@a1\n  goto 1413 -100,-2000 via\n  danger %s\n" % bad), bad)
 
 
+class SupplyMarker(unittest.TestCase):
+    """Rule F9 (Discord 23.12.2026, review B1): `collect X for=q` marks `supply = true` when X is no item objective of
+    q in Blizzard's quest data, or, for a quest that data does not describe, when the step has a vendor. The runtime
+    then brings it back beside an open turn-in of q no more (ammunition for 190 at the arrow merchant)."""
+
+    GOALS = compiler.item_goals([
+        {"q": 900010, "type": 0, "obj": [{"k": "kill", "id": 683, "n": 1}]},
+        {"q": 900011, "type": 0, "obj": [{"k": "item", "id": 8593, "n": 1}, {"k": "object", "id": 77, "n": 2}]},
+        {"q": 900012, "obj": [{"k": "item", "id": 5, "n": 1}]},  # no quest cache record (no type): not described
+    ])
+
+    def els(self, body, goals=GOALS):
+        mod = routefmt.parse(HEAD2 + "@a1\n" + body)
+        self.assertEqual([], mod.errors)
+        st = mod.steps[0]
+        return [compiler._element2(el, compiler._supply(st, el, goals)) for el in st.elements if el.verb == "collect"]
+
+    def test_item_goals_reads_only_items_of_described_quests(self):
+        self.assertEqual({900010: set(), 900011: {8593}}, self.GOALS)
+
+    def test_objective_item_stays_a_goal(self):
+        self.assertEqual(["{ 4, 8593, 1, 32, 0, quest = 900011, obj = 1 }"], self.els("  collect 8593 1 for=900011.1\n"))
+
+    def test_item_that_is_no_objective_is_a_supply(self):
+        # error case: ammunition tied to a quest whose objective is a kill (Hunter, 08-1434 s35 for 190)
+        self.assertEqual(["{ 4, 3030, 1800, 32, 0, quest = 900010, obj = 1, supply = true }"],
+                         self.els("  collect 3030 1800 for=900010.1\n"))
+        # an item of another quest's objective list, or another kind with the same ID, is no objective either
+        self.assertEqual(["{ 4, 77, 1, 32, 0, quest = 900011, supply = true }"], self.els("  collect 77 1 for=900011\n"))
+
+    def test_quest_without_blizzard_data_is_a_supply_only_at_a_vendor(self):
+        self.assertEqual(["{ 4, 159, 10, 32, 0, quest = 900012, obj = 1, supply = true }"],
+                         self.els("  vendor 2115\n  collect 159 10 for=900012.1\n"))
+        self.assertEqual(["{ 4, 159, 10, 32, 0, quest = 900012, obj = 1 }"], self.els("  collect 159 10 for=900012.1\n"))
+
+    def test_without_quest_or_goals_nothing_is_marked(self):
+        self.assertEqual(["{ 4, 3030, 1800, 32, 0 }"], self.els("  vendor 2115\n  collect 3030 1800\n"))
+        self.assertEqual(["{ 4, 3030, 1800, 32, 0, quest = 900010 }"], self.els("  collect 3030 1800 for=900010\n", None))
+
+    def test_compile_faction_marks_from_extra_goals(self):
+        mods = route_of(HEAD2.replace("t-x", "t2-speed-core-01-1420") + "@a1\n  accept 900010\n  collect 3030 1800 for=900010\n")
+        comp = routefmt.parse_compose("#faction Horde\n#mode speed\ncore t2-speed-core-01-1420\n")
+        self.assertIn("quest = 900010, supply = true }", compiler.compile_faction(game.HORDE, mods, comp, {}, {"goals": self.GOALS}))
+        self.assertNotIn("supply", compiler.compile_faction(game.HORDE, mods, comp, {}, {}))
+
+
 if __name__ == "__main__":
     unittest.main()

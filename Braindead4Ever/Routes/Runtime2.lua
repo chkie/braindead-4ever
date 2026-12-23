@@ -738,12 +738,19 @@ function RT:AcceptAhead(q, at)
 	return false
 end
 
--- The quest an element works towards: an objective, or an item for a quest that the item does not start and that the
--- route accepts or hands in; nil for every other element.
+-- The quest an element works towards: an objective, or an item for a quest that the item does not start, that the
+-- route accepts or hands in and that is no mere supply of it (`supply`: ammunition, water, a rune the route ties to a
+-- quest, no item objective of it at Blizzard; set by the compiler); nil for every other element.
 function RT:GoalQuest(s, el)
 	if el[1] == V.COMPLETE then
 		return el[2]
-	elseif el[1] == V.COLLECT and el.quest and not self.collectOnly[el.quest] and not (s.starts and s.starts[el]) then
+	elseif
+		el[1] == V.COLLECT
+		and el.quest
+		and not el.supply
+		and not self.collectOnly[el.quest]
+		and not (s.starts and s.starts[el])
+	then
 		return el.quest
 	end
 	return nil
