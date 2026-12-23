@@ -214,8 +214,9 @@ end
 ST.Npc = Npc
 
 -- Text of one element; prev = the NPC the step named just before, so "turn in to X, accept from X"
--- names X once. Returns text, done, needed, questID, NPC named.
-local function Phrase(el, withObjective, prev)
+-- names X once; who = name of the step's target NPC (innkeeper, flight master, trainer) or nil. Returns text,
+-- done, needed, questID, NPC named.
+local function Phrase(el, withObjective, prev, who)
 	local v = el[1]
 	if v == V.ACCEPT or v == V.TURNIN then
 		local accept = v == V.ACCEPT
@@ -246,11 +247,19 @@ local function Phrase(el, withObjective, prev)
 	elseif v == V.HS then
 		return L.STEP_HS
 	elseif v == V.SETHOME then
-		return L.STEP_SETHOME
+		-- who and where (owner 23.12.2026: "go to the inn, to NPC XY, set your hearthstone there"); the area in
+		-- brackets, because German client names carry their article ("Das Basislager von Grom'gol")
+		local area = ST.Area(el.area)
+		local text = who and L.STEP_SETHOME_AT:format(who) or L.STEP_SETHOME
+		return area and L.STEP_PLACE:format(text, area) or text
 	elseif v == V.FP then
-		return L.STEP_FP
+		local node = ST.FlightPoint(el.node)
+		if who and node then
+			return L.STEP_FP_AT:format(node, who)
+		end
+		return node and L.STEP_FP_NODE:format(node) or L.STEP_FP
 	elseif v == V.TRAIN then
-		return L.STEP_TRAIN
+		return who and L.STEP_TRAIN_AT:format(who) or L.STEP_TRAIN
 	elseif v == V.XP then
 		if el.pts then
 			return L.STEP_XP_PTS:format(el[2], el.pts)
@@ -331,8 +340,14 @@ function ST.Step(info, withObjective)
 		return ""
 	end
 	local parts, have, need, quest, npc = {}, nil, nil, nil, nil
+	local who
+	for _, el in ipairs(info.step or step) do
+		if el[1] == V.TARGET and not who then
+			who = ST.NpcName(el[2])
+		end
+	end
 	for _, el in ipairs(step) do
-		local text, h, n, q, named = Phrase(el, withObjective, npc)
+		local text, h, n, q, named = Phrase(el, withObjective, npc, who)
 		npc = named
 		if el[1] == V.FLY and ns.FlightTime then
 			local secs = ns.FlightTime.Seconds(info.key, el[2])

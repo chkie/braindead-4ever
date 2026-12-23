@@ -47,9 +47,12 @@ of the Ace3 libraries used as well as that of the covered work.
 -- Hearthstone (`autoHome`): at the innkeeper (`target` NPC) of the open hearthstone step, after the quest lines,
 -- it chooses the gossip line with Blizzard's innkeeper symbol (Interface\GossipFrame\BinderGossipIcon, the name
 -- Blizzard's classic gossip frame builds from the option type, FrameXML/GossipFrame.lua 1.13.7) and on
--- CONFIRM_BINDER confirms as Blizzard's dialog does (C_PlayerInteractionManager.ConfirmationInteraction and
--- ClearInteraction, GameDialogDefs.lua, Forever 1.60.1), only when the dialog names the step's area; Blizzard's
--- dialog then hides itself.
+-- CONFIRM_BINDER confirms as Blizzard's dialog does (C_PlayerInteractionManager.ConfirmationInteraction,
+-- GameDialogDefs.lua, Forever 1.60.1), only when the dialog names the step's area. BIND_CHECK seconds later it
+-- reads GetBindLocation: only a hearthstone set to that area ends the innkeeper interaction (ClearInteraction, as
+-- Blizzard's dialog does after its accept). Ending it at once left nothing to click when the game did not take the
+-- confirmation, because Blizzard's dialog hides itself once the interaction is gone (owner 23.12.2026: the window
+-- closed, the hearthstone was not set); now the dialog stays for the player.
 -- Bank (`autoBank`): when the player opens the bank while a bank step is current (Route.Services), it moves
 -- exactly the step's items, from the bags into the character bank or from the character bank into the bags, one
 -- stack every BANK_TICK seconds with C_Container.UseContainerItem as Blizzard's right click does
@@ -73,6 +76,7 @@ local A = {
 	QUIET = 10, -- seconds without a dialog event that end a dialog (chosen value)
 	FLY_DELAY = 0.2, -- seconds after TAXIMAP_OPENED (chosen value): the route has taken the map's events by then
 	BINDER_ICON = "Interface\\GossipFrame\\BinderGossipIcon",
+	BIND_CHECK = 1, -- seconds after the own confirmation before the bind location is read (chosen value)
 	BANK_DELAY = 0.3, -- seconds after BANKFRAME_OPENED before the first move (chosen value)
 	BANK_TICK = 0.2, -- seconds between two moves, so the server locks and frees each stack (chosen value)
 	BAGS = { 0, 1, 2, 3, 4 }, -- Enum.BagIndex Backpack to Bag_4 (BagIndexConstants, Forever)
@@ -269,10 +273,17 @@ function A.ConfirmBinder(areaName)
 	if not Try("bind", home.area) then
 		return HomeWhy("confirm", "retry")
 	end
-	HomeWhy("confirm", "done")
-	local binder = Enum.PlayerInteractionType.Binder
+	local binder, name = Enum.PlayerInteractionType.Binder, home.name
+	HomeWhy("confirm", "wait")
 	C_PlayerInteractionManager.ConfirmationInteraction(binder)
-	C_PlayerInteractionManager.ClearInteraction(binder)
+	C_Timer.After(A.BIND_CHECK, function()
+		if M.Optional("GetBindLocation") and U.Str(GetBindLocation()) == name then
+			HomeWhy("confirm", "done")
+			C_PlayerInteractionManager.ClearInteraction(binder)
+		else
+			HomeWhy("confirm", "ignored") -- Blizzard's dialog stays open for the player
+		end
+	end)
 end
 
 -- One line for /bd4 status: the last reason of each hearthstone stage.

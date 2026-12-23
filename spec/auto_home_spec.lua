@@ -88,6 +88,11 @@ local function login(steps, opts)
 			_G.C_PlayerInteractionManager = {
 				ConfirmationInteraction = function(t)
 					H.confirmed[#H.confirmed + 1] = "confirm:" .. tostring(t)
+					if not opts.ignored then
+						C_Timer.After(0.5, function() -- the server answers a moment later
+							H.bind = AREA_NAME
+						end)
+					end
 				end,
 				ClearInteraction = function(t)
 					H.confirmed[#H.confirmed + 1] = "clear:" .. tostring(t)
@@ -129,9 +134,27 @@ describe("Automation: the hearthstone of the route", function()
 		assert.are.same({ 0 }, W.home.chosen)
 		wow.fire("GOSSIP_CLOSED")
 		wow.fire("CONFIRM_BINDER", AREA_NAME)
+		assert.are.same({ "confirm:20" }, W.home.confirmed)
+		wow.advance(1)
 		assert.are.same({ "confirm:20", "clear:20" }, W.home.confirmed)
 		assert.are.same({}, wow.errors)
 	end)
+
+	it(
+		"error case: the game does not take the confirmation, the interaction stays for Blizzard's dialog (23.12.2026)",
+		function()
+			local _, W = login(HOME_STEPS, { ignored = true })
+			wow.fire("GOSSIP_SHOW")
+			wow.fire("GOSSIP_CLOSED")
+			wow.fire("CONFIRM_BINDER", AREA_NAME)
+			wow.advance(1)
+			assert.are.same({ "confirm:20" }, W.home.confirmed)
+			wow.printed = {}
+			SlashCmdList.BRAINDEADFOREVER("status")
+			assert.matches("confirmation not taken by the game", wow.output(), 1, true)
+			assert.are.same({}, wow.errors)
+		end
+	)
 
 	it("takes the quest of the quest automation at the same NPC first", function()
 		local _, W = login(HOME_STEPS, { auto = true, offers = { B } })
@@ -260,9 +283,11 @@ describe("Automation: the hearthstone of the route", function()
 		login(HOME_STEPS)
 		wow.fire("GOSSIP_SHOW")
 		wow.fire("CONFIRM_BINDER", AREA_NAME)
-		assert.matches("gossip line done, confirmation done", status(), 1, true)
+		assert.matches("gossip line done, confirmation confirmed, result pending", status(), 1, true)
 		wow.fire("GOSSIP_SHOW")
 		assert.matches("gossip line tried just before", status(), 1, true)
+		wow.advance(1)
+		assert.matches("confirmation done", status(), 1, true)
 		local _, W = login(HOME_STEPS, {
 			options = { { gossipOptionID = 2, name = "Goods", icon = VENDOR_ICON, orderIndex = 0 } },
 		})

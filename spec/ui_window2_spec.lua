@@ -244,7 +244,9 @@ describe("Step lines of the elements of format 2", function()
 		local ns = login({ { id = "s1", acc(A) } }, {
 			before = function(W)
 				W.creatures[3150] = "Hin Denburg"
+				W.creatures[3934] = "Innkeeper Boorand"
 				W.areas[215] = "Mulgore"
+				W.areas[380] = "The Crossroads"
 				_G.C_Spell = {
 					GetSpellName = function(id)
 						return id == 33388 and "Apprentice Riding" or nil
@@ -294,6 +296,26 @@ describe("Step lines of the elements of format 2", function()
 			local info = { key = "x", step = step, arrival = { kind = "fly", map = 1440, node = 10, origin = origin } }
 			return (ns.StepText.Step(info, false))
 		end
+		-- innkeeper, flight master and trainer by name and place (owner 23.12.2026: "go to the inn, to NPC XY")
+		local function step(...)
+			return (ns.StepText.Step({ key = "x", step = { ... } }, false))
+		end
+		local inn = { 24, 3934, SRC, 0 }
+		assert.are.equal(
+			L.STEP_PLACE:format(L.STEP_SETHOME_AT:format("Innkeeper Boorand"), "The Crossroads"),
+			step({ 8, SRC, 0, area = 380 }, inn)
+		)
+		assert.are.equal(L.STEP_PLACE:format(L.STEP_SETHOME, "The Crossroads"), step({ 8, SRC, 0, area = 380 }))
+		assert.are.equal(L.STEP_SETHOME, step({ 8, SRC, 0 }))
+		local master = { 24, 3150, SRC, 0 }
+		assert.are.equal(
+			L.STEP_FP_AT:format("Splintertree Post", "Hin Denburg"),
+			step({ 9, SRC, 0, node = 10 }, master)
+		)
+		assert.are.equal(L.STEP_FP_NODE:format("Splintertree Post"), step({ 9, SRC, 0, node = 10 }))
+		assert.are.equal(L.STEP_FP, step({ 9, SRC, 0, node = 12 }))
+		assert.are.equal(L.STEP_TRAIN_AT:format("Hin Denburg"), step({ 10, SRC, 0 }, master))
+		assert.are.equal(L.STEP_TRAIN, step({ 10, SRC, 0 }))
 		assert.is_truthy(arrive(11):find(L.ARRIVE_FLY_FROM:format("Orgrimmar", "Splintertree Post"), 1, true))
 		assert.is_truthy(arrive(99):find(L.ARRIVE_FLY_TO:format("Splintertree Post"), 1, true))
 		names = {}

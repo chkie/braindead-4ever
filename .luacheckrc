@@ -254,6 +254,7 @@ read_globals = {
 	"GetRepairAllCost",
 	"RepairAllItems",
 	"GetMoney",
+	"GetBindLocation",
 	"GetFileIDFromPath",
 	"C_PlayerInteractionManager",
 	-- copy window and chat frames
