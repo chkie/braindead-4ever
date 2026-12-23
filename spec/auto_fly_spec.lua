@@ -89,6 +89,30 @@ local function step(id, opts, ...)
 end
 
 describe("Automation: the flight of the route", function()
+	it("takes the flight when its step becomes current or a fight ends while the map is open", function()
+		-- report of 23.12.2026: the decision ran only when the map opened
+		local ns, W = login({ step("s1", nil, acc(A)), step("s2", nil, fly(NEAR)) })
+		openMap()
+		assert.are.same({}, W.taxi.takes)
+		assert.is_true(ns.Route.Skip(ns.Route.Current().key))
+		assert.are.same({ 2 }, W.taxi.takes)
+		local _, W2 = login({ step("s1", nil, fly(NEAR)), step("s2", nil, acc(A)) })
+		S.combat(true)
+		openMap()
+		assert.are.same({}, W2.taxi.takes)
+		S.combat(false)
+		assert.are.same({ 2 }, W2.taxi.takes)
+		S.combat(true)
+		S.combat(false)
+		assert.are.same({ 2 }, W2.taxi.takes) -- Try: once
+		-- counter case: a closed map is not looked at again
+		local ns3, W3 = login({ step("s1", nil, acc(A)), step("s2", nil, fly(NEAR)) })
+		openMap()
+		wow.fire("TAXIMAP_CLOSED")
+		ns3.Route.Skip(ns3.Route.Current().key)
+		assert.are.same({}, W3.taxi.takes)
+	end)
+
 	it("takes the flight of the current step once the flight map is open", function()
 		local ns, W = login({ step("s1", nil, fly(NEAR)), step("s2", nil, acc(A)) })
 		assert.are.equal("s1", ns.Route.Current().id)

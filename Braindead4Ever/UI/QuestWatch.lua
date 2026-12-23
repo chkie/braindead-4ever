@@ -35,6 +35,12 @@ of the Ace3 libraries used as well as that of the covered work.
 --     come back first. Hide() is not used: Blizzard's container shows itself again whenever a module
 --     has content (Blizzard_ObjectiveTrackerContainer.lua) and a Hide from addon code runs its
 --     managed-frame layout tainted (RealUI tracker rewrite 2026-10-05).
+--   * Blizzard brings the tracker back on its own (report of 23.12.2026: at the inn, during and after a flight).
+--     While "hidden" holds, a post-hook on its SetAlpha and on its OnShow puts the alpha back to 0 one frame later
+--     (C_Timer.After(0), so the own SetAlpha does not loop), after a fight if one runs; zone changes, regained
+--     control after a flight and the end of a fight check it as well. Whether it is hidden is read from its alpha,
+--     not from a flag of our own.
+--   * With the step window off (key binding, module off) the tracker shows: the player is never left without both.
 --   * Every call waits for the end of a fight (UI.OutOfCombat). Whether the calls from addon code cause
 --     taint is unconfirmed (docs/TESTING-RETAIL.md, taintLog 2); a blocked action reported for Braindead 4ever
 --     during a call turns only this module off.
@@ -58,6 +64,8 @@ local last -- watch set after the last pass, nil while nothing is managed
 local busy = false -- true while Braindead 4ever's own call runs
 local lastCall = -math.huge -- GetTime() of Braindead 4ever's last own call
 local queued = false
+local hooked = false -- the hooks on Blizzard's tracker are in place
+local enforcing = false -- a check of the tracker's alpha waits for the next frame
 
 local function Char()
 	if type(BraindeadForeverCharDB) ~= "table" then
@@ -109,19 +117,27 @@ local function Own(fn, q)
 	return r == true
 end
 
--- What the option asks for now: "keep" also while paused and without a route.
+-- What the option asks for now: "keep" also while paused and without a route (both "route" and "hidden": the
+-- step window then shows no step and the tracker stays).
 function QW.Mode()
 	local m = UI.Get("tracker")
 	if m ~= "route" and m ~= "hide" then
 		return "keep"
 	end
-	if UI.Paused() then
+	if UI.Paused() or C.Missing() then
 		return "keep"
 	end
-	if m == "route" and (C.Missing() or next(C.RouteQuests()) == nil) then
-		return "keep" -- no route: nothing to follow, the player's marks stay
+	if m == "route" and next(C.RouteQuests()) == nil then
+		return "keep" -- no quest of the route: nothing to follow, the player's marks stay
 	end
 	return m
+end
+
+-- Whether the step window is out of sight by the player's choice or an error: the key binding "step window
+-- on/off" or the module off. The tracker then shows.
+function QW.WindowGone()
+	local sf = ns.StepFrame
+	return not M.IsActive("window") or (sf ~= nil and sf.hidden == true)
 end
 
 -- Player changes since the last pass. A new mark Blizzard did not set itself is the player's; a mark
@@ -154,26 +170,77 @@ local function Prune()
 	end
 end
 
--- Alpha of Blizzard's tracker: 0 for "hidden", the old value back otherwise.
+-- The tracker's alpha as a number, nil when the client does not tell.
+local function Alpha(f)
+	local a = f.GetAlpha and f:GetAlpha()
+	return (type(a) == "number" and not U.IsSecret(a)) and a or nil
+end
+
+-- Blizzard showed the tracker or changed its alpha: while it is to stay hidden, check it one frame later (the own
+-- SetAlpha(0) comes here too and then finds 0), never in a fight.
+function QW.Watch()
+	if not QW.hidden or enforcing then
+		return
+	end
+	enforcing = true
+	C_Timer.After(0, function()
+		enforcing = false
+		UI.OutOfCombat("questwatch-alpha", QW.Enforce)
+	end)
+end
+
+-- Hidden again if "hidden" still holds and Blizzard brought the tracker back.
+function QW.Enforce()
+	if not (QW.hidden and M.IsActive("questwatch")) then
+		return
+	end
+	if QW.Mode() == "hide" and not QW.WindowGone() then
+		Guard.Call("questwatch", QW.SetTracker, true)
+	end
+end
+
+local function Hook(f)
+	if hooked then
+		return
+	end
+	hooked = true
+	hooksecurefunc(f, "SetAlpha", QW.Watch)
+	if f.HookScript then
+		f:HookScript("OnShow", QW.Watch)
+	end
+end
+
+-- Alpha of Blizzard's tracker: 0 for "hidden", the old value back otherwise. Reads the real alpha each time, so
+-- a tracker Blizzard brought back is hidden again and one already back is left as it is.
 function QW.SetTracker(hide)
 	local f = ObjectiveTrackerFrame
 	if not (f and f.SetAlpha) then
 		return
 	end
-	if hide and not QW.hidden then
-		local a = f.GetAlpha and f:GetAlpha()
-		QW.alpha = (type(a) == "number" and not U.IsSecret(a)) and a or 1
-		f:SetAlpha(0)
+	local a = Alpha(f)
+	if hide then
+		Hook(f)
 		QW.hidden = true
-	elseif not hide and QW.hidden then
-		f:SetAlpha(QW.alpha or 1)
+		if a ~= 0 then
+			if a then
+				QW.alpha = a
+			end
+			f:SetAlpha(0)
+		end
+	elseif QW.hidden then
 		QW.hidden = nil
+		if a == nil or a == 0 then
+			f:SetAlpha(QW.alpha or 1)
+		end
 	end
 end
 
--- The old marks back: the saved list without what the player removed, plus what he set himself.
-function QW.Restore()
-	QW.SetTracker(false)
+-- The old marks back: the saved list without what the player removed, plus what he set himself. keepTracker leaves
+-- the tracker's alpha alone (the pass for "hidden" sets it right after).
+function QW.Restore(keepTracker)
+	if not keepTracker then
+		QW.SetTracker(false)
+	end
 	if not (state and state.saved) then
 		last = nil
 		return false
@@ -217,9 +284,9 @@ function QW.Apply()
 	end
 	if mode == "hide" then
 		-- only the tracker goes: the marks stay, the game keeps setting its own, and the quest areas
-		-- on the minimap follow them (report in #bug-reports, 2026-11-08)
-		QW.Restore()
-		QW.SetTracker(true)
+		-- on the minimap follow them (report in #bug-reports, 2026-11-08); with the step window gone it stays
+		QW.Restore(true)
+		QW.SetTracker(not QW.WindowGone())
 		return
 	end
 	local list, set = QW.Watched()
@@ -311,6 +378,10 @@ M.Define("questwatch", {
 			"PLAYER_LOGOUT",
 			"ADDON_ACTION_BLOCKED",
 			"ADDON_ACTION_FORBIDDEN",
+			"ZONE_CHANGED",
+			"ZONE_CHANGED_NEW_AREA",
+			"PLAYER_CONTROL_GAINED",
+			"PLAYER_REGEN_ENABLED",
 		},
 	},
 	init = Init,
@@ -327,6 +398,11 @@ M.Define("questwatch", {
 			QW.Queue()
 		end,
 		PLAYER_ENTERING_WORLD = QW.Queue,
+		-- the net under the hooks: the inn, a flight's end and a fight's end
+		ZONE_CHANGED = QW.Watch,
+		ZONE_CHANGED_NEW_AREA = QW.Watch,
+		PLAYER_CONTROL_GAINED = QW.Watch,
+		PLAYER_REGEN_ENABLED = QW.Watch,
 		QUEST_ACCEPTED = function(_, _, q)
 			q = U.Num(q)
 			if q then

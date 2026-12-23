@@ -147,4 +147,28 @@ describe("introduction window itself", function()
 		wow.advance(2)
 		assert.equal(ns.L.INTRO_QUIET_MENU, ns.Intro.frame.quiet:GetText())
 	end)
+
+	it("lays out the texts on their real heights, the quiet mode line included (report of 23.12.2026)", function()
+		-- The quiet mode line gets its text only when the window opens; measured before that it had height 0 and
+		-- the bug line and the link box sat on it.
+		local _, d = opened()
+		local function top(region)
+			return select(5, region:GetPoint(1))
+		end
+		local quietHeight = d.quiet:GetStringHeight()
+		assert.is_true(quietHeight > 0)
+		assert.equal(1, #d.bug.points) -- placed once per layout, not stacked
+		assert.equal(quietHeight + 14, top(d.quiet) - top(d.bug))
+		assert.is_true(top(d.link) < top(d.bug) - d.bug:GetStringHeight())
+		assert.equal(44 - top(d.link) + 34, d.h) -- the window ends below the link box
+	end)
+
+	it("counts a text the client cannot measure yet as 14 high (Layout)", function()
+		local ns, d = opened()
+		d.quiet:SetText("") -- the stand-in measures an empty text as 0, as the client does before the text is in
+		assert.equal(0, d.quiet:GetStringHeight())
+		ns.Intro.Layout()
+		assert.equal(1, #d.bug.points)
+		assert.equal(14 + 14, select(5, d.quiet:GetPoint(1)) - select(5, d.bug:GetPoint(1)))
+	end)
 end)

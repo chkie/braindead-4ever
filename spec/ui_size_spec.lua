@@ -135,11 +135,26 @@ describe("Step window size", function()
 		release(ns)
 		assert.are.equal(10, #SF.VisibleRows())
 		assert.is_true(W.listBox.scrollable) -- steps 11 to 20 scroll
-		-- dragged to the top: no next step
+		-- dragged to the top: one next step stays (report of 23.12.2026, the drag never ends at 0)
 		drag(ns, 300, 10)
 		release(ns)
+		assert.are.equal(1, ns.UI.Get("ahead"))
+		assert.are.equal(1, #SF.VisibleRows())
+	end)
+
+	it("the grip never sets steps ahead to 0, the settings page still can", function()
+		-- report of 23.12.2026: the grip dragged to the top set steps ahead to 0 for good, the window then showed
+		-- no preview
+		local ns = S.login()
+		local SF, W = ns.StepFrame, ns.StepFrame.frame
+		drag(ns, 300, 1)
+		assert.are.equal(1, ns.UI.Get("ahead"))
+		release(ns)
+		assert.are.equal(1, ns.UI.Get("ahead"))
+		assert.is_true(shown(W.listBox))
+		assert.are.equal(1, #SF.VisibleRows())
+		_G.Settings.SetValue("BRAINDEADFOREVER_AHEAD", 0)
 		assert.are.equal(0, ns.UI.Get("ahead"))
-		assert.is_false(shown(W.listBox))
 	end)
 
 	it("dragging from 0 steps ahead can show steps again", function()

@@ -335,9 +335,10 @@ function SF.CanDrag()
 	return y / scale >= top - SF.HEADER
 end
 
--- Does Blizzard's quest tracker show? Not with "hidden", unless the module that hides it is off.
+-- Does Blizzard's quest tracker show? Not with "hidden", unless the module that hides it is off or there is no
+-- route (UI/QuestWatch.lua QW.Mode keeps the tracker then).
 function SF.TrackerShown()
-	if UI.Get("tracker") ~= "hide" then
+	if UI.Get("tracker") ~= "hide" or C.Missing() then
 		return true
 	end
 	local state = M.state.questwatch
@@ -904,11 +905,13 @@ function SF.StartSizing()
 end
 
 -- While dragging: the width follows at once, the height decides the steps ahead ("steps ahead" follows).
+-- The drag keeps at least one step ahead: at 0 the window shows no preview and the grip alone cannot tell the
+-- player why (report of 23.12.2026); 0 stays possible on the settings page.
 function SF.OnSized(_, height)
 	if not (W and SF.sizing) then
 		return
 	end
-	local n = SF.RowsFor((height or 0) - (SF.listTop or 0) - (SF.below or 0))
+	local n = math.max(1, SF.RowsFor((height or 0) - (SF.listTop or 0) - (SF.below or 0)))
 	if n ~= SF.Ahead() then
 		UI.Set("ahead", n) -- the settings page and the map pins follow; Refresh lays out again
 	else
@@ -1628,11 +1631,15 @@ function SF.SetMessage(text)
 end
 
 -- Key binding "step window on/off" (UI/Bindings.lua): hides the window only, the arrow and the map pins
--- keep guiding. For this session only, so a /reload always brings the window back.
+-- keep guiding. For this session only, so a /reload always brings the window back. Blizzard's quest tracker
+-- follows (UI/QuestWatch.lua): with the window off it shows, so the player never stands without both.
 SF.hidden = false
 function SF.ToggleWindow()
 	SF.hidden = not SF.hidden
 	SF.Refresh()
+	if ns.QuestWatch and ns.QuestWatch.Queue then
+		ns.QuestWatch.Queue()
+	end
 	return SF.hidden
 end
 

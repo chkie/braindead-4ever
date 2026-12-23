@@ -65,7 +65,8 @@ end
 
 -- spec = { core = bool, mandatory = bool, requires = { funcs = {...}, events = {...} },
 --          optional = { funcs = {...}, events = {...} },
---          init = fn(spec), disable = fn(spec), events = { EVENT = fn(spec, event, ...) } }
+--          init = fn(spec), disable = fn(spec), events = { EVENT = fn(spec, event, ...) },
+--          status = fn(spec) -> one more line for /bd4 status while the module is on, or nil }
 -- core: runs in safe mode. mandatory: part of the addon that the player cannot switch off (data
 -- contribution, owner decision 2026-11-01): flags and a safe mode set by hand do not stop it; the
 -- automatic safe mode after failed starts and the error buffer still do.
@@ -218,6 +219,13 @@ function M.Report()
 	for _, name in ipairs(M.order) do
 		local state = M.state[name]
 		lines[#lines + 1] = ("%-12s %-12s %s"):format(name, L["STATE_" .. state], M.why[name] or "")
+		local status = M.defs[name].status
+		if status and state == "on" then
+			local ok, line = pcall(status, M.defs[name])
+			if ok and type(line) == "string" and line ~= "" then
+				lines[#lines + 1] = line
+			end
+		end
 	end
 	return table.concat(lines, "\n")
 end

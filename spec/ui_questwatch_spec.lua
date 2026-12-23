@@ -75,6 +75,116 @@ describe("Blizzard's quest tracker", function()
 		assert.are.equal(1, _G.ObjectiveTrackerFrame.alpha)
 	end)
 
+	describe("stays hidden when Blizzard brings it back (report of 23.12.2026)", function()
+		-- Blizzard's own change of the tracker: a SetAlpha from its code, or a reset followed by OnShow
+		local function blizzardShows(how)
+			local f = _G.ObjectiveTrackerFrame
+			if how == "alpha" then
+				f:SetAlpha(1)
+			else
+				f.alpha = 1
+				if how == "show" then
+					f.scripts.OnShow(f)
+				end
+			end
+		end
+
+		it("after Blizzard's SetAlpha, one frame later, without a loop", function()
+			login({ saved = {} })
+			local f = _G.ObjectiveTrackerFrame
+			assert.are.equal(0, f.alpha)
+			local inner, calls = f.SetAlpha, {}
+			f.SetAlpha = function(self, a)
+				calls[#calls + 1] = a
+				return inner(self, a)
+			end
+			blizzardShows("alpha")
+			assert.are.equal(1, f.alpha) -- the hook does not set the alpha inside Blizzard's call
+			wow.advance(0)
+			assert.are.equal(0, f.alpha)
+			wow.advance(5)
+			assert.are.same({ 1, 0 }, calls) -- Blizzard's call and one own call, no loop
+		end)
+
+		it("after OnShow, and on zone changes and regained control as a net", function()
+			login({ saved = {} })
+			local f = _G.ObjectiveTrackerFrame
+			blizzardShows("show")
+			wow.advance(0)
+			assert.are.equal(0, f.alpha)
+			for _, event in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA", "PLAYER_CONTROL_GAINED" }) do
+				blizzardShows("reset")
+				wow.fire(event)
+				wow.advance(0)
+				assert.are.equal(0, f.alpha, event)
+			end
+		end)
+
+		it("SetTracker reads the real alpha, not a flag of its own", function()
+			local ns = login({ saved = {} })
+			blizzardShows("reset")
+			ns.QuestWatch.SetTracker(true)
+			assert.are.equal(0, _G.ObjectiveTrackerFrame.alpha)
+			ns.QuestWatch.Apply()
+			assert.are.equal(0, _G.ObjectiveTrackerFrame.alpha)
+		end)
+
+		it("in a fight only after its end", function()
+			login({ saved = {} })
+			local f = _G.ObjectiveTrackerFrame
+			S.combat(true)
+			blizzardShows("show")
+			wow.advance(1)
+			assert.are.equal(1, f.alpha)
+			assert.are.same({}, wow.blocked)
+			S.combat(false)
+			wow.advance(0)
+			assert.are.equal(0, f.alpha)
+			assert.are.same({}, wow.blocked)
+		end)
+
+		it("not with unchanged or the pause", function()
+			local ns = login({ saved = {} })
+			local f = _G.ObjectiveTrackerFrame
+			ns.UI.SetPaused(true)
+			wow.advance(1)
+			blizzardShows("show")
+			wow.advance(1)
+			assert.are.equal(1, f.alpha)
+			ns.UI.SetPaused(false)
+			_G.Settings.SetValue("BRAINDEADFOREVER_TRACKER", "keep")
+			wow.advance(1)
+			blizzardShows("alpha")
+			wow.advance(1)
+			assert.are.equal(1, f.alpha)
+		end)
+	end)
+
+	it("shows the tracker while the step window is off by its key, hides it again with the window", function()
+		-- the player is never left without both (report of 23.12.2026)
+		local ns = login({ saved = {} })
+		local f = _G.ObjectiveTrackerFrame
+		assert.are.equal(0, f.alpha)
+		assert.is_true(ns.StepFrame.ToggleWindow())
+		wow.advance(1)
+		assert.are.equal(1, f.alpha)
+		f.scripts.OnShow(f) -- Blizzard shows it meanwhile: it stays
+		wow.advance(1)
+		assert.are.equal(1, f.alpha)
+		assert.is_false(ns.StepFrame.ToggleWindow())
+		wow.advance(1)
+		assert.are.equal(0, f.alpha)
+	end)
+
+	it("keeps the tracker with hidden but without a route", function()
+		local ns = login({ saved = {}, race = 99 })
+		assert.is_truthy(ns.Route.missing)
+		assert.are.equal("hide", ns.UI.Get("tracker"))
+		assert.are.equal("keep", ns.QuestWatch.Mode())
+		assert.are.equal(1, _G.ObjectiveTrackerFrame:GetAlpha())
+		assert.is_true(ns.StepFrame.TrackerShown())
+	end)
+
 	it("saves the marks, then follows only the quests of the route (chosen)", function()
 		local ns = login()
 		assert.is_true(ns.Modules.IsActive("questwatch"))

@@ -97,7 +97,7 @@ read_globals = {
 	C_SuperTrack = { fields = { "SetSuperTrackedUserWaypoint" } },
 	C_Texture = { fields = { "GetAtlasInfo" } },
 	-- Welle 5b: Blizzard's quest tracker, only its alpha (Blizzard_ObjectiveTracker.xml forever)
-	ObjectiveTrackerFrame = { fields = { "GetAlpha", "SetAlpha" } },
+	ObjectiveTrackerFrame = { fields = { "GetAlpha", "SetAlpha", "HookScript" } },
 	-- Welle 5b: scroll list of the step window (wow-ui-source forever Shared/Scroll)
 	ScrollUtil = { fields = { "InitScrollBoxWithScrollBar" } },
 	ScrollBoxConstants = { fields = { "UpdateImmediately" } },

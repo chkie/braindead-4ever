@@ -186,6 +186,99 @@ describe("Automation: the hearthstone of the route", function()
 		assert.are.same({}, W2.home.confirmed)
 	end)
 
+	it("finds the line by the symbol Blizzard shows: overrideIconID before icon (report of 23.12.2026)", function()
+		-- GossipFrameShared.lua (Forever 1.60.1) sets the button icon to overrideIconID when there is one
+		local _, W = login(HOME_STEPS, {
+			options = {
+				{ gossipOptionID = 1, name = "Home", icon = 132053, overrideIconID = BINDER_ICON, orderIndex = 0 },
+				{ gossipOptionID = 2, name = "Goods", icon = VENDOR_ICON, orderIndex = 1 },
+			},
+		})
+		wow.fire("GOSSIP_SHOW")
+		assert.are.same({ 0 }, W.home.chosen)
+		-- counter case: a line whose shown symbol is another one is not the innkeeper's
+		local _, W2 = login(HOME_STEPS, {
+			options = {
+				{
+					gossipOptionID = 1,
+					name = "Goods",
+					icon = BINDER_ICON,
+					overrideIconID = VENDOR_ICON,
+					orderIndex = 0,
+				},
+			},
+		})
+		wow.fire("GOSSIP_SHOW")
+		assert.are.same({}, W2.home.chosen)
+	end)
+
+	it("chooses the line when the hearthstone step becomes current while the gossip is open", function()
+		-- report of 23.12.2026: the automation acted only at the second talk
+		local ns, W = login({ step("s28", nil, acc(A)), HOME_STEPS[1], HOME_STEPS[2] })
+		assert.are.equal("s28", ns.Route.Current().id)
+		wow.fire("GOSSIP_SHOW")
+		assert.are.same({}, W.home.chosen)
+		assert.is_true(ns.Route.Skip(ns.Route.Current().key))
+		assert.are.equal("s29", ns.Route.Current().id)
+		assert.are.same({ 0 }, W.home.chosen)
+		ns.Route.Check() -- another pass of the route: Try keeps it to one call
+		assert.are.same({ 0 }, W.home.chosen)
+		-- counter case: a closed gossip is not looked at again
+		local ns2, W2 = login({ step("s28", nil, acc(A)), HOME_STEPS[1], HOME_STEPS[2] })
+		wow.fire("GOSSIP_SHOW")
+		wow.fire("GOSSIP_CLOSED")
+		ns2.Route.Skip(ns2.Route.Current().key)
+		assert.are.same({}, W2.home.chosen)
+	end)
+
+	it("chooses the line after a fight while the gossip stays open", function()
+		local _, W = login(HOME_STEPS)
+		S.combat(true)
+		wow.fire("GOSSIP_SHOW")
+		assert.are.same({}, W.home.chosen)
+		S.combat(false)
+		assert.are.same({ 0 }, W.home.chosen)
+		assert.are.same({}, wow.blocked)
+	end)
+
+	it("names the last reason of each stage in /bd4 status", function()
+		local function status()
+			wow.printed = {}
+			SlashCmdList.BRAINDEADFOREVER("status")
+			return wow.output()
+		end
+		login(HOME_STEPS, { npc = OTHER })
+		assert.matches("hearthstone: gossip line not yet, confirmation not yet", status(), 1, true)
+		wow.fire("GOSSIP_SHOW")
+		wow.fire("CONFIRM_BINDER", "Razor Hill")
+		assert.matches(
+			"hearthstone: gossip line not the innkeeper of the step, confirmation dialog names another area",
+			status(),
+			1,
+			true
+		)
+		login(HOME_STEPS)
+		wow.fire("GOSSIP_SHOW")
+		wow.fire("CONFIRM_BINDER", AREA_NAME)
+		assert.matches("gossip line done, confirmation done", status(), 1, true)
+		wow.fire("GOSSIP_SHOW")
+		assert.matches("gossip line tried just before", status(), 1, true)
+		local _, W = login(HOME_STEPS, {
+			options = { { gossipOptionID = 2, name = "Goods", icon = VENDOR_ICON, orderIndex = 0 } },
+		})
+		W.combat = true
+		wow.fire("CONFIRM_BINDER", AREA_NAME)
+		W.combat = false
+		wow.fire("GOSSIP_SHOW")
+		assert.matches("gossip line no single line with the innkeeper symbol, confirmation fight", status(), 1, true)
+		login({ step("s1", nil, acc(A)), HOME_STEPS[1] })
+		wow.fire("GOSSIP_SHOW")
+		assert.matches("gossip line no hearthstone step open", status(), 1, true)
+		login(HOME_STEPS, { autoHome = false })
+		wow.fire("GOSSIP_SHOW")
+		assert.matches("gossip line switch off", status(), 1, true)
+	end)
+
 	it("counter case: Shift, a fight and the switch off do nothing", function()
 		local _, W = login(HOME_STEPS)
 		W.shift = true

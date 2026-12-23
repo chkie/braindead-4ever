@@ -163,7 +163,7 @@ ScrollBoxConstants = {}
 function CreateScrollBoxLinearView(top, bottom, left, right, spacing) end
 
 ---Blizzard's quest tracker (Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.xml); Braindead 4ever only
----reads and sets its alpha (UI/QuestWatch.lua).
+---reads and sets its alpha and post-hooks its SetAlpha and OnShow (UI/QuestWatch.lua).
 ---@type table<string, any>
 ObjectiveTrackerFrame = {}
 

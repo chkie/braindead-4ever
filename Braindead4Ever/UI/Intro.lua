@@ -128,31 +128,37 @@ local function Text(parent, font, width)
 	return fs
 end
 
+-- Height of a text; 14 while the client cannot tell (0 is true in Lua, so "or 14" alone never applies), as the
+-- step window does (UI/StepFrame.lua Height).
+local function Height(fs)
+	local h = fs.GetStringHeight and fs:GetStringHeight()
+	return (type(h) == "number" and h > 0) and h or 14
+end
+
 -- Puts fs below the running y and returns the new y.
 local function Place(fs, x, y, gap)
+	fs:ClearAllPoints()
 	fs:SetPoint("TOPLEFT", d, "TOPLEFT", x, y)
-	return y - (fs:GetStringHeight() or 14) - (gap or 0)
+	return y - Height(fs) - (gap or 0)
 end
 
 function I.Choose(key, value)
 	shown[key] = value
 end
 
-local function Switch(key, y)
-	local x, width = I.PAD + 4, I.W - 2 * I.PAD - 30
+local function Switch(key)
+	local width = I.W - 2 * I.PAD - 30
 	local cb = CreateFrame("CheckButton", nil, d, "UICheckButtonTemplate")
 	cb:SetSize(24, 24)
-	cb:SetPoint("TOPLEFT", d, "TOPLEFT", x, y + 3)
 	cb:SetScript("OnClick", function(self)
 		I.Choose(key, self:GetChecked() == true)
 	end)
 	d.checks[key] = cb
 	local label = Text(d, "GameFontNormal", width)
 	label:SetText(L["OPT_" .. key:upper()])
-	local yy = Place(label, x + 28, y, 1)
 	local line = Text(d, "GameFontHighlightSmall", width)
 	line:SetText(L["INTRO_" .. key:upper()])
-	return Place(line, x + 28, yy, 6)
+	d.switches[#d.switches + 1] = { check = cb, label = label, line = line }
 end
 
 local function TrackerMenu(_, root)
@@ -165,6 +171,8 @@ local function TrackerMenu(_, root)
 	end
 end
 
+-- Creates the window; Layout places its parts once the texts are in (Fill), so every height is measured on the
+-- text it shows (report of 23.12.2026: the quiet mode line was measured empty and the texts below overlapped).
 local function Build()
 	d = CreateFrame("Frame", I.NAME, UIParent, "BasicFrameTemplateWithInset")
 	d:SetPoint("CENTER")
@@ -175,82 +183,107 @@ local function Build()
 	if d.TitleText then
 		d.TitleText:SetText(L.TITLE)
 	end
-	d.checks = {}
-	local pad, width = I.PAD, I.W - 2 * I.PAD
-	local y = -34
+	d.checks, d.switches = {}, {}
+	local width = I.W - 2 * I.PAD
 
 	d.head = Text(d, "GameFontNormalLarge", width)
 	d.head:SetText(L.INTRO_HEAD)
-	y = Place(d.head, pad, y, 6)
 	d.text = Text(d, "GameFontHighlight", width)
 	d.text:SetText(L.INTRO_TEXT)
-	y = Place(d.text, pad, y, 14)
 
 	if M.IsActive("auto") then
 		d.autoHead = Text(d, "GameFontNormal", width)
 		d.autoHead:SetText(L.INTRO_AUTO_HEAD)
-		y = Place(d.autoHead, pad, y, 2)
 		d.autoSub = Text(d, "GameFontDisableSmall", width)
 		d.autoSub:SetText(L.INTRO_AUTO_SUB)
-		y = Place(d.autoSub, pad, y, 8)
 		for _, key in ipairs(I.SWITCHES) do
-			y = Switch(key, y)
+			Switch(key)
 		end
-		y = y - 8
 	end
 
 	if M.IsActive("questwatch") then
 		d.trackerHead = Text(d, "GameFontNormal", width)
 		d.trackerHead:SetText(L.OPT_TRACKER)
-		y = Place(d.trackerHead, pad, y, 6)
 		local dd = CreateFrame("DropdownButton", nil, d, "WowStyle1DropdownTemplate")
 		dd:SetWidth(240)
-		dd:SetPoint("TOPLEFT", d, "TOPLEFT", pad + 32, y)
 		dd:SetupMenu(TrackerMenu)
 		d.tracker = dd
-		y = y - 30
 		d.trackerLine = Text(d, "GameFontHighlightSmall", width - 32)
 		d.trackerLine:SetText(L.INTRO_TRACKER)
-		y = Place(d.trackerLine, pad + 32, y, 14)
 	end
 
 	d.quietIcon = d:CreateTexture(nil, "ARTWORK")
 	d.quietIcon:SetSize(15, 15)
 	d.quietIcon:SetTexture("Interface\\FriendsFrame\\StatusIcon-DnD")
-	d.quietIcon:SetPoint("TOPLEFT", d, "TOPLEFT", pad + 6, y)
-	d.quiet = Text(d, "GameFontHighlightSmall", width - 32)
-	y = Place(d.quiet, pad + 32, y, 14)
+	d.quiet = Text(d, "GameFontHighlightSmall", width - 32) -- its text comes in Fill (button at the chat or not)
 
 	d.bug = Text(d, "GameFontHighlight", width)
 	d.bug:SetText(L.INTRO_BUG)
-	y = Place(d.bug, pad, y, 6)
 	d.link = ns.CreateLinkBox(d, 220, function()
 		d:Hide()
 	end)
-	d.link:SetPoint("TOPLEFT", d, "TOPLEFT", pad + 4, y)
 	d.copy = Text(d, "GameFontDisableSmall", width - 240)
 	d.copy:SetText(L.INTRO_COPY)
 	d.copy:SetPoint("LEFT", d.link, "RIGHT", 10, 0)
-	y = y - 34
 
 	d.foot = Text(d, "GameFontDisableSmall", width - 150)
 	d.foot:SetText(L.INTRO_FOOT)
-	d.foot:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", pad, 16)
+	d.foot:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", I.PAD, 16)
 	d.go = CreateFrame("Button", nil, d, "UIPanelButtonTemplate")
 	d.go:SetSize(130, 24)
 	d.go:SetText(L.INTRO_GO)
-	d.go:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -pad, 12)
+	d.go:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -I.PAD, 12)
 	d.go:SetScript("OnClick", function()
 		d:Hide()
 	end)
 
-	d:SetSize(I.W, -y + 44)
 	-- cross, Escape, the button or any other hide: apply what the window shows
 	d:SetScript("OnHide", function()
 		Guard.Call("intro", I.Closed)
 	end)
 	d:Hide()
 	I.frame = d
+end
+
+-- Places the parts top to bottom on the heights of their texts and sizes the window to them.
+function I.Layout()
+	local pad = I.PAD
+	local y = -34
+	y = Place(d.head, pad, y, 6)
+	y = Place(d.text, pad, y, 14)
+
+	if d.autoHead then
+		y = Place(d.autoHead, pad, y, 2)
+		y = Place(d.autoSub, pad, y, 8)
+		local x = pad + 4
+		for _, sw in ipairs(d.switches) do
+			sw.check:ClearAllPoints()
+			sw.check:SetPoint("TOPLEFT", d, "TOPLEFT", x, y + 3)
+			y = Place(sw.label, x + 28, y, 1)
+			y = Place(sw.line, x + 28, y, 6)
+		end
+		y = y - 8
+	end
+
+	if d.trackerHead then
+		y = Place(d.trackerHead, pad, y, 6)
+		d.tracker:ClearAllPoints()
+		d.tracker:SetPoint("TOPLEFT", d, "TOPLEFT", pad + 32, y)
+		y = y - 30
+		y = Place(d.trackerLine, pad + 32, y, 14)
+	end
+
+	d.quietIcon:ClearAllPoints()
+	d.quietIcon:SetPoint("TOPLEFT", d, "TOPLEFT", pad + 6, y)
+	y = Place(d.quiet, pad + 32, y, 14)
+
+	y = Place(d.bug, pad, y, 6)
+	d.link:ClearAllPoints()
+	d.link:SetPoint("TOPLEFT", d, "TOPLEFT", pad + 4, y)
+	y = y - 34
+
+	d:SetSize(I.W, -y + 44)
+	return y
 end
 
 -- Fill the window with the saved values.
@@ -270,6 +303,7 @@ local function Fill()
 	local button = Q and Q.Button and Q.Button.frame
 	local atChat = button ~= nil and button:IsVisible() == true
 	d.quiet:SetText(atChat and L.INTRO_QUIET or L.INTRO_QUIET_MENU)
+	I.Layout()
 	if Q and Q.Button and Q.Button.Hint then
 		Q.Button.Hint(true)
 	end

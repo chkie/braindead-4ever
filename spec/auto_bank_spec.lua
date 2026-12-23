@@ -212,19 +212,70 @@ describe("Automation: the bank step of the route", function()
 		assert.matches("nothing moved: Page One, Page Two", wow.output(), 1, true)
 	end)
 
-	it("moves each item once per visit, again at the next visit", function()
+	it("an item without room stays open in the visit, moves once there is room and is named once", function()
+		-- A5 (report of 23.12.2026): only moved items and items surely not there count as handled
 		local _, W = login({ step("s68", nil, bankEl(2, { PAGE1 })), step("s69", nil, acc(B)) }, {
-			containers = { [0] = { size = 4, [1] = PAGE1 }, [TAB] = { size = 0 } },
+			containers = { [0] = { size = 4, [1] = PAGE1 }, [TAB] = { size = 1, [1] = OTHER } },
 		})
 		visit()
 		assert.are.same({}, W.bank.uses)
-		W.bank.c[TAB].size = 2 -- room now, but in the same visit nothing again
+		wow.fire("BAG_UPDATE_DELAYED") -- the player sorts the bank, still no room
+		wow.advance(1)
+		local _, named = wow.output():gsub("nothing moved: Page One", "")
+		assert.are.equal(1, named)
+		W.bank.c[TAB][1] = nil -- room now
 		wow.fire("BAG_UPDATE_DELAYED")
 		wow.advance(1)
-		assert.are.same({}, W.bank.uses)
-		wow.fire("BANKFRAME_CLOSED")
-		visit()
 		assert.are.same({ { 0, 1, 0 } }, W.bank.uses)
+		wow.fire("BAG_UPDATE_DELAYED")
+		wow.advance(1)
+		assert.are.same({ { 0, 1, 0 } }, W.bank.uses) -- moved once in this visit
+	end)
+
+	it("marks nothing while the client has not loaded the bank (no tab, no slot)", function()
+		-- A5 (report of 23.12.2026): an empty tab list or a bank of 0 slots made every item count as handled
+		local function unloaded(w)
+			local api = _G.C_Bank
+			local fetch = api.FetchPurchasedBankTabData
+			w.bank.loaded = false
+			api.FetchPurchasedBankTabData = function(t)
+				return w.bank.loaded and fetch(t) or {}
+			end
+		end
+		local _, W = login(PUT, { before = unloaded })
+		visit()
+		assert.are.same({}, W.bank.uses)
+		assert.is_nil(wow.output():find("nothing moved", 1, true))
+		W.bank.loaded = true -- the bank data arrives with the client's bag update
+		wow.fire("BAG_UPDATE_DELAYED")
+		wow.advance(2)
+		assert.are.same({ { 0, 1, 0 }, { 0, 2, 0 } }, W.bank.uses)
+		local _, W2 = login({ step("s87", nil, bankEl(1, { PAGE1 })), step("s88", nil, acc(B)) }, {
+			containers = { [0] = { size = 4 }, [TAB] = { size = 0 } },
+		})
+		visit()
+		assert.is_nil(wow.output():find("not in the bank", 1, true)) -- not loaded is not missing
+		W2.bank.c[TAB] = { size = 4, [1] = PAGE1 }
+		wow.fire("BAG_UPDATE_DELAYED")
+		wow.advance(2)
+		assert.are.same({ { TAB, 1 } }, W2.bank.uses)
+	end)
+
+	it("plans again when a fight ends or the bank step becomes current while the bank is open", function()
+		local _, W = login(PUT)
+		S.combat(true)
+		visit()
+		assert.are.same({}, W.bank.uses)
+		S.combat(false)
+		wow.advance(1)
+		assert.are.same({ { 0, 1, 0 }, { 0, 2, 0 } }, W.bank.uses)
+		local ns2, W2 = login({ step("s1", nil, acc(A)), PUT[1], PUT[2] })
+		wow.fire("BANKFRAME_OPENED")
+		wow.advance(1)
+		assert.are.same({}, W2.bank.uses)
+		assert.is_true(ns2.Route.Skip(ns2.Route.Current().key))
+		wow.advance(1)
+		assert.are.same({ { 0, 1, 0 }, { 0, 2, 0 } }, W2.bank.uses)
 	end)
 
 	it("counter case: a bank step further ahead, Shift, a fight and the switch off move nothing", function()

@@ -56,6 +56,8 @@ of the Ace3 libraries used as well as that of the covered work.
 -- (Mainline/ContainerFrame.lua, Mainline/BankFrameTemplates.lua, Forever 1.60.1). It counts the free slots first:
 -- without room for all stacks of the element it moves none and says so. Each item once per visit; one chat line
 -- says what moved and one what did not.
+-- While a dialog, a merchant without action, the flight map or the bank is still open, the end of a fight and a
+-- step change run the decision for it again (A.Recheck); Try and the marks of the visit keep it from acting twice.
 -- None of these calls needs a key press or is protected (brain chapter 11 §3.3, chapter 06 §5, §6 and §9); for
 -- the bank the owner saw items move without a key press in Forever (20.12.2026), the game test confirms it.
 -- The addon never closes, declines or hides a dialog: when the server ignores a call, the dialog stays as
@@ -87,8 +89,11 @@ local taxiOpen = false -- between TAXIMAP_OPENED and TAXIMAP_CLOSED
 local taxiSeq = 0 -- counts map openings, so a delayed check of an earlier opening does nothing
 local merchant = { open = false, act = false, repaired = false } -- the open merchant visit
 local binderIcon -- fileID of Blizzard's innkeeper symbol, false when the client cannot tell
--- the open bank visit: seq counts openings, done holds the items handled in this visit
-local bank = { open = false, seq = 0, done = {}, queue = {}, moved = {}, room = {}, missing = {} }
+-- the open bank visit: seq counts openings, done holds the items handled in this visit (moved or surely not on the
+-- side they leave), told the items already named for lack of room
+local bank = { open = false, seq = 0, done = {}, told = {}, queue = {}, moved = {}, room = {}, missing = {} }
+-- last reason the hearthstone automation stopped or acted, per stage (gossip line, confirmation), for /bd4 status
+A.homeWhy = {}
 
 local function EndDialog()
 	open.gossip, open.quest, paused, last = false, false, false, nil
@@ -154,43 +159,70 @@ local function BinderIcon()
 	return binderIcon
 end
 
--- The open hearthstone step, or nil (switch off, paused, fight, loading screen, none).
-local function Home()
-	if UI.Get("autoHome") ~= true or paused or loading or InCombatLockdown() then
-		return nil
-	end
-	return ns.Route and ns.Route.Services().home or nil
+-- Notes why the hearthstone stage (gossip, confirm) stopped or that it acted; returns nil for the callers.
+local function HomeWhy(stage, why)
+	A.homeWhy[stage] = why
 end
 
--- Hearthstone: the one gossip line with the innkeeper symbol, at the step's innkeeper only.
+-- The open hearthstone step, or nil and why (switch off, Shift in the dialog, fight, loading screen, none).
+local function Home()
+	if UI.Get("autoHome") ~= true then
+		return nil, "off"
+	elseif InCombatLockdown() then
+		return nil, "combat"
+	elseif paused then
+		return nil, "pause"
+	elseif loading then
+		return nil, "loading"
+	end
+	local home = ns.Route and ns.Route.Services().home
+	if not home then
+		return nil, "route"
+	end
+	return home
+end
+
+-- Hearthstone: the one gossip line with the innkeeper symbol, at the step's innkeeper only. The symbol is the
+-- one Blizzard's gossip button shows: overrideIconID before icon (GossipFrameShared.lua, Forever 1.60.1).
 local function HomeLine()
-	local home = Home()
-	local npcs = home and home.npcs
-	if not (home and npcs) then
-		return
+	local home, why = Home()
+	if not home then
+		return HomeWhy("gossip", why)
+	end
+	local npcs = home.npcs
+	if not npcs then
+		return HomeWhy("gossip", "route")
 	end
 	local id = NpcID()
-	local icon = id and npcs[id] and BinderIcon()
+	if not (id and npcs[id]) then
+		return HomeWhy("gossip", "npc")
+	end
+	local icon = BinderIcon()
 	if not icon or not M.Optional("C_GossipInfo.GetOptions") or not M.Optional("C_GossipInfo.SelectOptionByIndex") then
-		return
+		return HomeWhy("gossip", "icon")
 	end
 	local found
 	for _, info in ipairs(C_GossipInfo.GetOptions() or {}) do
-		if U.Num(info.icon) == icon then
+		if (U.Num(info.overrideIconID) or U.Num(info.icon)) == icon then
 			if found then
-				return -- two such lines: the player chooses
+				return HomeWhy("gossip", "icon") -- two such lines: the player chooses
 			end
 			found = info
 		end
 	end
 	local index = found and U.Num(found.orderIndex)
-	if index and Try("home", home.area) then
-		C_GossipInfo.SelectOptionByIndex(index) -- as Blizzard's gossip button (GossipFrameShared.lua)
+	if not index then
+		return HomeWhy("gossip", "icon")
 	end
+	if not Try("home", home.area) then
+		return HomeWhy("gossip", "retry")
+	end
+	HomeWhy("gossip", "done")
+	C_GossipInfo.SelectOptionByIndex(index) -- as Blizzard's gossip button (GossipFrameShared.lua)
 end
 
-function A.Gossip()
-	Touch("gossip")
+-- The decision for an open gossip: a route quest first, then the hearthstone line.
+local function GossipDecide()
 	local want = Wanted()
 	if want then
 		for _, info in ipairs(C_GossipInfo.GetActiveQuests() or {}) do
@@ -211,18 +243,45 @@ function A.Gossip()
 	HomeLine()
 end
 
+function A.Gossip()
+	Touch("gossip")
+	GossipDecide()
+end
+
 -- CONFIRM_BINDER: confirm only the hearthstone of the open step, in its area.
 function A.ConfirmBinder(areaName)
-	if UI.Get("autoHome") ~= true or loading or IsShiftKeyDown() or InCombatLockdown() then
-		return
+	if UI.Get("autoHome") ~= true then
+		return HomeWhy("confirm", "off")
+	elseif InCombatLockdown() then
+		return HomeWhy("confirm", "combat")
+	elseif IsShiftKeyDown() then
+		return HomeWhy("confirm", "pause")
+	elseif loading then
+		return HomeWhy("confirm", "loading")
 	end
 	local home = ns.Route and ns.Route.Services().home
-	local name = U.Str(areaName)
-	if home and home.name and name == home.name and Try("bind", home.area) then
-		local binder = Enum.PlayerInteractionType.Binder
-		C_PlayerInteractionManager.ConfirmationInteraction(binder)
-		C_PlayerInteractionManager.ClearInteraction(binder)
+	if not (home and home.name) then
+		return HomeWhy("confirm", "route")
 	end
+	if U.Str(areaName) ~= home.name then
+		return HomeWhy("confirm", "area")
+	end
+	if not Try("bind", home.area) then
+		return HomeWhy("confirm", "retry")
+	end
+	HomeWhy("confirm", "done")
+	local binder = Enum.PlayerInteractionType.Binder
+	C_PlayerInteractionManager.ConfirmationInteraction(binder)
+	C_PlayerInteractionManager.ClearInteraction(binder)
+end
+
+-- One line for /bd4 status: the last reason of each hearthstone stage.
+function A.Status()
+	local function why(stage)
+		local key = A.homeWhy[stage]
+		return key and L["HOME_WHY_" .. key:upper()] or L.HOME_WHY_NONE
+	end
+	return L.STATUS_HOME:format(why("gossip"), why("confirm"))
 end
 
 -- Merchant ------------------------------------------------------------------------------------------------
@@ -256,8 +315,7 @@ local function Repair()
 	end
 end
 
-function A.Merchant()
-	merchant.open, merchant.act, merchant.repaired = true, false, false
+local function MerchantDecide()
 	if not VendorWanted() then
 		return
 	end
@@ -268,6 +326,11 @@ function A.Merchant()
 		MF.SellAllJunkItems()
 	end
 	Repair()
+end
+
+function A.Merchant()
+	merchant.open, merchant.act, merchant.repaired = true, false, false
+	MerchantDecide()
 end
 
 -- The money of the sale arrived: repair now if it was too little before.
@@ -496,7 +559,7 @@ function A.BankStep()
 			else
 				C_Container.UseContainerItem(s[1], s[2])
 			end
-			bank.moved[s[3]] = true
+			bank.moved[s[3]], bank.done[s[3]] = true, true
 		end
 	end
 	if #bank.queue == 0 then
@@ -533,6 +596,13 @@ function A.BankPlan()
 		return
 	end
 	local banks = BankBags()
+	local slots = 0
+	for _, bag in ipairs(banks) do
+		slots = slots + (U.Num(C_Container.GetContainerNumSlots(bag)) or 0)
+	end
+	if slots == 0 then
+		return -- no tab or no slot: the client has not loaded the bank yet; nothing is marked, a bag update plans again
+	end
 	local from, to = A.BAGS, banks
 	if b.what == 1 then
 		from, to = banks, A.BAGS
@@ -541,13 +611,20 @@ function A.BankPlan()
 	bank.what, bank.queue, bank.moved, bank.room, bank.missing, bank.reported = b.what, {}, {}, {}, {}, false
 	local _, inBags = Stacks(A.BAGS, want)
 	for item in pairs(want) do
-		bank.done[item] = true
-		if b.what == 1 and not found[item] and not inBags[item] then
-			bank.missing[item] = true -- neither in the bank nor in the bags
+		if not found[item] then
+			bank.done[item] = true -- not on the side it leaves (both sides are loaded): nothing to move
+			if b.what == 1 and not inBags[item] then
+				bank.missing[item] = true -- neither in the bank nor in the bags
+			end
 		end
 	end
 	if #stacks > Free(to) then
-		bank.room = found -- not enough room for all: none of them moves
+		-- not enough room for all: none of them moves; they stay open for the next bag update, named once a visit
+		for item in pairs(found) do
+			if not bank.told[item] then
+				bank.room[item], bank.told[item] = true, true
+			end
+		end
 		BankReport()
 		return
 	end
@@ -556,7 +633,7 @@ function A.BankPlan()
 end
 
 function A.BankOpened()
-	bank.open, bank.seq, bank.done = true, bank.seq + 1, {}
+	bank.open, bank.seq, bank.done, bank.told = true, bank.seq + 1, {}, {}
 	if UI.Get("autoBank") ~= true or IsShiftKeyDown() then
 		return
 	end
@@ -630,6 +707,23 @@ local function MerchantReady()
 		end
 	end
 	return true
+end
+
+-- The windows still open get their decision again (end of a fight, step change); Try and the marks of the visit
+-- keep each call to once.
+function A.Recheck()
+	if open.gossip and not open.quest then -- a quest dialog on top: the gossip list is not on screen
+		GossipDecide()
+	end
+	if merchant.open and not merchant.act and MerchantReady() then
+		MerchantDecide()
+	end
+	if taxiOpen then
+		A.Fly()
+	end
+	if bank.open and #bank.queue == 0 and BankReady() then
+		A.BankPlan()
+	end
 end
 
 local function Blocked(_, _, addon, func)
@@ -713,8 +807,15 @@ M.Define("auto", {
 			"BANKFRAME_OPENED",
 			"BANKFRAME_CLOSED",
 			"BAG_UPDATE_DELAYED",
+			"PLAYER_REGEN_ENABLED",
 		},
 	},
+	init = function()
+		ns.Connect.Register("StepChanged", A, ns.Guard.Wrap("auto", A.Recheck))
+	end,
+	status = function()
+		return A.Status()
+	end,
 	events = {
 		GOSSIP_SHOW = function()
 			A.Gossip()
@@ -796,6 +897,9 @@ M.Define("auto", {
 			then
 				A.ConfirmBinder(areaName)
 			end
+		end,
+		PLAYER_REGEN_ENABLED = function()
+			A.Recheck()
 		end,
 		ADDON_ACTION_BLOCKED = Blocked,
 		ADDON_ACTION_FORBIDDEN = Blocked,
