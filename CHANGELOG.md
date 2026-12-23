@@ -8,6 +8,32 @@ After renamed or deleted files add:
 Keep "Known issues" current. Hotfix steps: CONTRIBUTING.md, "Hotfix".
 -->
 
+## 1.0.0-beta.2 (2026-12-23)
+
+Fixes for problems you reported in the first beta.
+
+Route
+- If you turn in a quest that isn't finished yet, the steps for its open objectives come back beside the turn-in, and the arrow leads you there first. This also covers objectives from an earlier part of the route. Before, the route could send you to the turn-in while a hunt was still open.
+- Purchases the route ties to a quest, such as arrows, water or runes, no longer count as objectives, so the arrow doesn't send you back to a merchant.
+
+Step window
+- A step lists only the quest parts that are still open. Accepts of quests already in your log and objectives you've finished no longer show.
+- The line telling you to target an NPC is gone.
+- Hearthstone, flight point and trainer lines name the NPC and the place.
+- The preview no longer skips steps for quests that the route has you pick up in an earlier step.
+- When the first step is far away, the text names the flight point to leave from and the one to land at. A flight step names its destination.
+- The arrow shows a short title: the NPC, quest or place of the step.
+
+Automation
+- Hearthstone: the addon now waits until the game has set your hearthstone before it closes the innkeeper window. If the game doesn't take the confirmation, Blizzard's dialog stays open so you can click it yourself. `/bd4 status` shows the reason.
+- The hearthstone line is found by the icon the game shows. NPC dialogs, merchant, flight map and bank windows that are still open get checked again after a fight or when the step changes.
+- Bank steps mark only the items that were actually moved.
+
+Interface
+- Blizzard's quest tracker stays hidden at the inn, during flights and after landing. It shows again when you hide the step window with its key.
+- The introduction window no longer has overlapping text.
+- Dragging the step window's grip always leaves at least one step in the preview.
+
 ## 1.0.0-beta.1 (2026-12-23)
 
 A beta of version 1.0. It brings a new Horde route from level 1 to 60 and drops the 0.9 features that don't help you level faster. The Alliance keeps the 0.9 routes for levels 1 to 30.
@@ -141,4 +167,5 @@ Quest data
 ## Known issues
 
 - I haven't played version 1.0 in the Forever client yet. This beta is meant to catch problems that only show up in the game. If a feature fails, it turns itself off and the rest keeps working; if the addon fails to start twice, safe mode keeps the core running. Please report it with "Report a problem".
+- Many step texts are still short. At the end of Stranglethorn Vale a step asks you to reach level 37: if you're short of it, grind there or run dungeons to catch up. Fuller step texts come in a later beta.
 - The Alliance routes are still the ones from 0.9, covering levels 1 to 30. They are computed from open data and marked as provisional.
