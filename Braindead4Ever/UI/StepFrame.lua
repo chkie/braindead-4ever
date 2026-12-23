@@ -83,7 +83,7 @@ ns.StepFrame = SF
 
 local W -- the window
 SF.below, SF.listTop, SF.rowTops, SF.rowBottoms = 0, 0, {}, {}
-local view = {} -- what is shown: info, mode, target, message
+local view = {} -- what is shown: info, mode, target, message; nav: the step arrow and map lead to (info.lead or info)
 local lastCount = {} -- step key -> needed count, for the final "8/8" of a done step
 
 local function TextX()
@@ -1156,6 +1156,8 @@ function SF.Render(info, mode)
 	end
 	mode = mode or "open"
 	view.info, view.mode = info, mode
+	-- rule F9: while a goal step brought back beside the current step is open, arrow and map lead there
+	view.nav = info and info.lead or info
 	local pending = info and mode ~= "done" and C.Pending()
 	W.title:SetText(ST.Header(info))
 	view.zone = ST.HeaderZone(info)
@@ -1187,7 +1189,7 @@ function SF.Render(info, mode)
 		else
 			W.step:SetTextColor(T.RGB(HIGHLIGHT_FONT_COLOR))
 		end
-		view.target = Nav.Target(info)
+		view.target = Nav.Target(view.nav)
 		local dist = view.target and Nav.Vector(view.target)
 		view.dist = dist and math.floor(dist + 0.5)
 		SetLine(W.detail, ST.Detail(view.target, dist, view.zone))
@@ -1301,22 +1303,22 @@ function SF.Refresh(light)
 	if view.playing then
 		return -- the done feedback finishes first, then Refresh runs again
 	end
-	local before = view.info and view.info.key
+	local before, beforeNav = view.info and view.info.key, view.nav and view.nav.key
 	local cur = C.Current()
 	view.started = view.started or cur ~= nil or C.Missing() ~= nil
 	SF.Render(cur)
 	W:SetShown(not SF.hidden)
-	if light == true and before == (cur and cur.key) then
+	if light == true and before == (cur and cur.key) and beforeNav == (view.nav and view.nav.key) then
 		return
 	end
 	if SF.bar and before ~= (cur and cur.key) then
 		W.listBox:ScrollToBegin(true) -- a new current step: the list starts at its next step again
 	end
 	if ns.Arrow then
-		ns.Arrow.SetTarget(view.target, view.info)
+		ns.Arrow.SetTarget(view.target, view.nav)
 	end
 	if ns.TomTom then
-		ns.TomTom.SetTarget(view.target, view.info)
+		ns.TomTom.SetTarget(view.target, view.nav)
 	end
 	if ns.MapPins then
 		ns.MapPins.Refresh()
@@ -1581,7 +1583,7 @@ function SF.Tick(elapsed)
 			SF.Layout()
 		end
 	end
-	if view.mode ~= "done" and view.info and Nav.Follow(view.info) then
+	if view.mode ~= "done" and view.nav and Nav.Follow(view.nav) then
 		SF.Retarget() -- a waypoint passed: the arrow and the map go on to the next point
 	end
 	local t = view.target
@@ -1604,16 +1606,16 @@ end
 
 -- New target of the current step (next waypoint): arrow, TomTom, map pins and the detail line follow.
 function SF.Retarget()
-	view.target = Nav.Target(view.info)
+	view.target = Nav.Target(view.nav)
 	local dist = view.target and Nav.Vector(view.target)
 	view.dist = dist and math.floor(dist + 0.5)
 	SetLine(W.detail, ST.Detail(view.target, dist, view.zone))
 	SF.Layout()
 	if ns.Arrow then
-		ns.Arrow.SetTarget(view.target, view.info)
+		ns.Arrow.SetTarget(view.target, view.nav)
 	end
 	if ns.TomTom then
-		ns.TomTom.SetTarget(view.target, view.info)
+		ns.TomTom.SetTarget(view.target, view.nav)
 	end
 	if ns.MapPins then
 		ns.MapPins.Refresh()

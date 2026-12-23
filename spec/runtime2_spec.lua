@@ -2335,3 +2335,275 @@ describe("Runtime2 fault hunt", function()
 		assert.are.equal("open", rt:State(3))
 	end)
 end)
+
+-- Rule F9 (Discord 23.12.2026, Undead Paladin 34 in Stranglethorn: h-v1-08-1434 s127 led to the turn-in of 192 at
+-- 0/10, its objective steps lay behind and never came again). The route stays where it stands; a turn-in of the
+-- current step for a quest in the log that is not complete brings back the steps before it with an objective of that
+-- quest still open, as companions, whatever their module and until= say. Each case fails on the code before the rule.
+describe("Runtime2 goal steps beside an open turn-in (rule F9)", function()
+	local function ids(rt)
+		local out = {}
+		for _, k in ipairs(rt:Companions(true)) do
+			out[#out + 1] = rt.steps[k].key
+		end
+		return table.concat(out, ",")
+	end
+	local function lead(rt)
+		local c = rt:Current()
+		return c.lead and c.lead.key
+	end
+	-- m1: the hunt of A (a companion until s2 and a round trip), a flight point, an accept; m2: the turn-in of A
+	local function mods()
+		return {
+			{
+				"m1",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s2" }, go(10, 10), comp(A), comp(B)),
+					step("s2", nil, acc(C)),
+					step("s3", { loop = true }, go(20, 20), comp(A)),
+					step("s4", nil, go(30, 30), fp(5)),
+					step("s5", nil, acc(D)),
+				},
+			},
+			{ "m2", { 10, 12 }, { step("t1", nil, go(40, 40), tin(A), acc(E)), step("t2", nil, acc(F)) } },
+		}
+	end
+	local function at(opts)
+		opts = opts or {}
+		local saved = opts.saved or {}
+		saved.anchor = saved.anchor or "m2/t1"
+		return new(mods(), {
+			saved = saved,
+			world = function(w)
+				w.log[A], w.log[C], w.log[D] = {}, {}, {}
+				if opts.world then
+					opts.world(w)
+				end
+			end,
+		})
+	end
+
+	it("brings back the open objective steps of A from the module before, not the steps in between", function()
+		-- s1 ended long ago (its until= target is passed): the quest, not until=, decides
+		local rt = at({ saved = { open = { ["m1/s1"] = false } } })
+		assert.are.equal("t1", cur(rt))
+		assert.are.equal("m1/s1,m1/s3", ids(rt))
+		assert.are.equal("m1/s3", lead(rt)) -- the round trip the route stops at before the step beside another
+		assert.are.equal(rt.index["m2/t1"], rt.cur) -- the route stays at the turn-in
+	end)
+
+	it("counter case: A complete, handed in or abandoned brings back nothing", function()
+		local rt, w = at()
+		w.log[A] = { complete = true }
+		rt:Evaluate()
+		assert.are.equal("t1", cur(rt))
+		assert.are.equal("", ids(rt))
+		assert.is_nil(rt:Current().lead)
+		w.log[A] = nil -- abandoned: the turn-in falls away, the accept of E holds the step
+		rt:Evaluate()
+		assert.are.equal("t1", cur(rt))
+		assert.are.equal("", ids(rt))
+	end)
+
+	it("a step the player skipped or checked does not come back; a kept quest (case 11) brings back nothing", function()
+		local rt = at({ saved = { marks = { ["m1/s3"] = "s" } } })
+		assert.are.equal("m1/s1", ids(rt))
+		assert.are.equal("m1/s1", lead(rt)) -- no step the route stops at: the companion with a place
+		local rt2 = at({ saved = { marks = { ["m1/s1"] = "c", ["m1/s3"] = "s" } } })
+		assert.are.equal("", ids(rt2))
+		assert.is_nil(rt2:Current().lead)
+		local rt3 = at({ saved = { kept = { [A] = true } } })
+		assert.are.equal("", ids(rt3))
+	end)
+
+	it("an objective step whose part of A is done stays behind (counter case: it is open)", function()
+		local rt, w = at()
+		w.log[A] = { [1] = true } -- the objective of s3 and s1 counts by its number
+		rt.steps[rt.index["m1/s3"]].els[2].obj = 1
+		rt.steps[rt.index["m1/s1"]].els[2].obj = 2
+		assert.are.equal("m1/s1", ids(rt))
+	end)
+
+	it(
+		"companions name objectives and items only of quests in the log (counter case: the one in the log stays)",
+		function()
+			local rt = new({
+				{
+					"m",
+					{ 1, 10 },
+					{
+						step("s0", nil, acc(B)),
+						step("s1", { till = "s3" }, comp(A), comp(B), { 4, 800001, 5, SRC, 0, quest = B }),
+						step("s2", nil, acc(C)),
+						step("s3", nil, acc(D)),
+					},
+				},
+			}, {
+				saved = { marks = { ["m/s0"] = "s" } }, -- the player skipped B
+				world = function(w)
+					w.log[A] = {}
+				end,
+			})
+			assert.are.equal("s2", cur(rt))
+			local c = rt:Current().companions[1]
+			assert.are.equal("s1", c.id)
+			assert.are.equal(1, #c.shown) -- B is not in the log: its objective and its item go
+			assert.are.equal(A, c.shown[1][2])
+			assert.are.equal(3, #c.step)
+		end
+	)
+end)
+
+-- The same rule over the real Horde route of version 1, Undead Paladin (5/2), in the state of the report: every quest
+-- the route hands in before the anchor is handed in, except the quests of the reporter's log; 187 and 195 handed in.
+describe("Runtime2 rule F9 over the Horde route (Discord 23.12.2026)", function()
+	local LOG = {
+		188,
+		189,
+		192,
+		196,
+		201,
+		213,
+		338,
+		339,
+		570,
+		575,
+		577,
+		582,
+		600,
+		605,
+		629,
+		642,
+		742,
+		1106,
+		1115,
+		1180,
+		1184,
+		1436,
+		5762,
+		5763,
+		6382,
+		79235,
+		92519,
+		97003,
+		97985,
+	}
+	local ns
+	local function real(anchor, opts)
+		opts = opts or {}
+		if not ns then
+			wow.reset({})
+			ns = wow.loadFiles({
+				"Braindead4Ever/Routes/Routes.lua",
+				"Braindead4Ever/Routes/XP.lua",
+				"Braindead4Ever/Routes/Runtime2.lua",
+				"Braindead4Ever/Routes/Data_Horde.lua",
+			})
+		end
+		local R = ns.Routes
+		local data = R.Load("Horde")
+		local w = newWorld()
+		w.level = opts.level or 34
+		for _, q in ipairs(LOG) do
+			w.log[q] = {}
+		end
+		local saved = { anchor = anchor, marks = opts.marks }
+		local rt = ns.Runtime2.New(R.Steps("Horde", "speed", 5, 2), data.quests, w.api, saved, {
+			race = 5,
+			class = 2,
+			modules = data.modules,
+			all = data.modules,
+			maps = data.maps,
+		})
+		local stop = assert(rt.index[anchor], anchor)
+		for q, k in pairs(rt.firstTurnin) do
+			if k < stop and not w.log[q] then
+				w.flagged[q] = true
+			end
+		end
+		w.flagged[187], w.flagged[195] = true, true
+		if opts.world then
+			opts.world(w)
+		end
+		rt:Recheck() -- login: the entry rule is checked again, the route only moves forward
+		rt:Evaluate()
+		return rt, w
+	end
+	local function keys(rt)
+		local out = {}
+		for _, k in ipairs(rt:Companions(true)) do
+			out[#out + 1] = rt.steps[k].key
+		end
+		return table.concat(out, ",")
+	end
+	local function parts(info)
+		local out = {}
+		for _, el in ipairs(info.shown) do
+			if el[1] == 2 or el[1] == 3 then
+				out[#out + 1] = (el[1] == 2 and "complete " or "turnin ") .. el[2] .. (el.obj and ("." .. el.obj) or "")
+			end
+		end
+		return table.concat(out, ", ")
+	end
+	local M = "h-v1-08-1434/"
+
+	it("the report: at s127 with 192 at 0/10 the hunts of 192 come back beside it, the arrow leads to s116", function()
+		local rt = real(M .. "s127")
+		local c = rt:Current()
+		assert.are.equal(M .. "s127", c.key)
+		assert.are.equal("turnin 192", parts(c))
+		assert.are.equal(M .. "s104," .. M .. "s116", keys(rt)) -- s104 too: its objective of 192 is open
+		assert.are.equal(M .. "s116", c.lead.key)
+		assert.are.equal("complete 570.1, complete 192.1", parts(c.lead))
+	end)
+
+	it("an earlier module: at h-v1-09-1435/s48 with 570 not done the hunts of 570 in 08-1434 come back", function()
+		local rt = real("h-v1-09-1435/s48", {
+			level = 38,
+			world = function(w)
+				w.log[192], w.flagged[192] = nil, true
+			end,
+		})
+		local c = rt:Current()
+		assert.are.equal("h-v1-09-1435/s48", c.key)
+		assert.are.equal("turnin 570", parts(c))
+		assert.are.equal(M .. "s104," .. M .. "s113," .. M .. "s116," .. M .. "s117", keys(rt))
+		assert.are.equal(M .. "s116", c.lead.key)
+		for _, x in ipairs(c.companions) do
+			if x.key == M .. "s104" then
+				assert.are.equal("complete 570.1, complete 570.2", parts(x)) -- 192 is handed in: its part goes
+			end
+		end
+	end)
+
+	it("good case: 192 complete brings back nothing, s127 stays as before", function()
+		local rt = real(M .. "s127", {
+			world = function(w)
+				w.log[192] = { complete = true }
+			end,
+		})
+		local c = rt:Current()
+		assert.are.equal(M .. "s127", c.key)
+		assert.are.equal("", keys(rt))
+		assert.is_nil(c.lead)
+	end)
+
+	it("s116 skipped by the player does not come back; s104 with its open part of 192 does", function()
+		local rt = real(M .. "s127", { marks = { [M .. "s116"] = "s" } })
+		assert.are.equal(M .. "s104", keys(rt))
+		assert.are.equal(M .. "s104", rt:Current().lead.key)
+	end)
+
+	it("570 not in the log: the companion s104 names only the objective of 192", function()
+		local rt = real(M .. "s127", {
+			world = function(w)
+				w.log[570] = nil
+			end,
+		})
+		local c = rt:Current()
+		assert.are.equal(M .. "s104," .. M .. "s116", keys(rt))
+		assert.are.equal("complete 192.1", parts(c.companions[1]))
+		assert.are.equal("complete 192.1", parts(c.companions[2]))
+	end)
+end)

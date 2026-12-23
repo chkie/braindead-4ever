@@ -393,6 +393,59 @@ describe("Arrow and map with a route in format 2", function()
 		assert.are.same(P2, target(ns))
 	end)
 
+	-- Rule F9 (Discord 23.12.2026): at the turn-in of a quest in the log that is not complete, its hunt the route
+	-- passed comes back beside the step, and arrow, map pin and minimap path lead there; the window keeps the turn-in.
+	it(
+		"leads to the hunt brought back beside an open turn-in; counter case: the quest complete leads to the turn-in",
+		function()
+			local steps = {
+				{
+					id = "s1",
+					till = "s2",
+					loop = true,
+					go(P1[1], P1[2], 0),
+					go(P2[1], P2[2], 10, true),
+					go(GOAL[1], GOAL[2], 10, true),
+					comp(A),
+				},
+				{ id = "s2", acc(B) },
+				{ id = "s3", go(-200, -8800, 10), { 3, A, SRC, 0 } },
+			}
+			local ns = login(steps, { log = { A, B } })
+			local c = ns.Route.Current()
+			assert.are.equal("s3", c.id)
+			assert.are.equal("m1/s1", c.lead.key)
+			assert.are.same(P2, target(ns)) -- the round trip of s1 from its first waypoint
+			local pins = {}
+			for _, p in ipairs(ns.MapPins.Collect()) do
+				pins[p.kind] = { p.wx, p.wy }
+			end
+			assert.are.same(P2, pins.pin)
+			local way = ns.MapPins.WayPoints()
+			assert.are.equal(2, #way)
+			assert.are.same(P2, { way[1].wx, way[1].wy })
+			-- the hunt done in the same session: the quest log update brings arrow and map back to the turn-in
+			wow.world.questLog[1].complete = true
+			wow.fire("QUEST_LOG_UPDATE")
+			wow.advance(1)
+			assert.is_nil(ns.Route.Current().lead)
+			assert.are.same({ -200, -8800 }, target(ns))
+			pins = {}
+			for _, p in ipairs(ns.MapPins.Points()) do
+				pins[p.kind] = { p.wx, p.wy }
+			end
+			assert.are.same({ -200, -8800 }, pins.pin)
+			local done = login(steps, {
+				log = { A, B },
+				before = function(W)
+					W.questLog[1].complete = true
+				end,
+			})
+			assert.is_nil(done.Route.Current().lead)
+			assert.are.same({ -200, -8800 }, target(done))
+		end
+	)
+
 	it("places a goto in map percent through the client's map frame", function()
 		local ns = login({ { id = "s1", { 5, MAP, 48.17, 42.94, 10, SRC, 0, pct = true }, acc(A) } })
 		local t = ns.StepFrame.View().target

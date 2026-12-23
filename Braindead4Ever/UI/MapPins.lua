@@ -118,6 +118,12 @@ function P.Collect()
 	for _, info in ipairs({ cur, unpack(cur.companions or {}) }) do
 		Extras(info, (ns.StepText.Step(info, false)))
 	end
+	-- rule F9: while a goal step brought back beside the current step is open, the goal pin is that step's (the
+	-- arrow leads there); the current step keeps its own symbol
+	local lead = cur.lead and Goto(cur.lead, true)
+	if lead then
+		Add(lead, "pin", (ns.StepText.Step(cur.lead, false)))
+	end
 	local list = { cur }
 	for _, n in ipairs(C.Upcoming(UI.Get("ahead") or 3)) do
 		list[#list + 1] = n
@@ -126,7 +132,7 @@ function P.Collect()
 		local t = Goto(info, i == 1)
 		if t then
 			local title = (ns.StepText.Step(info, false))
-			if i == 1 then
+			if i == 1 and not lead then
 				Add(t, "pin", title)
 			end
 			for _, el in ipairs(info.step or {}) do
@@ -347,6 +353,7 @@ end
 -- Returns the list, the step key and the progress it was made for (with the direction on a patrol).
 function P.WayPoints()
 	local cur = C.Current()
+	cur = cur and cur.lead or cur -- rule F9: the goal step the arrow leads to
 	local pts = cur and Nav.Points(cur)
 	local out = {}
 	if not (pts and pts.walk) then
@@ -449,6 +456,7 @@ end
 -- Places dots and line for the player's position now.
 function P.WayDraw()
 	local cur = C.Current()
+	cur = cur and cur.lead or cur -- rule F9: the goal step the arrow leads to
 	local from = cur and (Nav.progress[cur.key] or 1)
 	if cur and Nav.dir[cur.key] == -1 then
 		from = -from

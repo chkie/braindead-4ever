@@ -410,6 +410,21 @@ function RT.New(steps, quests, world, saved, opts)
 			self.collectOnly[q] = true
 		end
 	end
+	-- Goal steps of each quest in route order (questID -> list of indices): the steps that bring it back beside a
+	-- turn-in of the quest while it is not complete (RT:PullBack).
+	self.goals = {}
+	for i, s in ipairs(self.steps) do
+		for _, el in ipairs(s.els) do
+			local q = self:GoalQuest(s, el)
+			if q then
+				local list = self.goals[q] or {}
+				self.goals[q] = list
+				if list[#list] ~= i then
+					list[#list + 1] = i
+				end
+			end
+		end
+	end
 	-- Abandon steps (case 11): a work step when the route accepts the same quest again later, else a hint.
 	for _, s in ipairs(self.steps) do
 		for _, el in ipairs(s.els) do
@@ -721,6 +736,17 @@ function RT:AcceptAhead(q, at)
 		end
 	end
 	return false
+end
+
+-- The quest an element works towards: an objective, or an item for a quest that the item does not start and that the
+-- route accepts or hands in; nil for every other element.
+function RT:GoalQuest(s, el)
+	if el[1] == V.COMPLETE then
+		return el[2]
+	elseif el[1] == V.COLLECT and el.quest and not self.collectOnly[el.quest] and not (s.starts and s.starts[el]) then
+		return el.quest
+	end
+	return nil
 end
 
 -- Whether a counted element is done.
@@ -1340,16 +1366,95 @@ end
 
 -- Info -------------------------------------------------------------------------------------------------
 
+-- Whether step t has an objective or item of quest q that is not done yet.
+function RT:GoalOpen(t, q)
+	for _, el in ipairs(t.els) do
+		if self:GoalQuest(t, el) == q and not self:Done(t, el) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Rule F9 (Discord 23.12.2026, h-v1-08-1434 s127 handed in 192 at 0/10): goal steps brought back beside the current
+-- step, in route order. A turn-in of the current step the window shows (a `nowait` one aside) for a quest in the log
+-- that is not complete brings back the steps before it, over the whole route, that have an objective or item of that
+-- quest still open; the steps in between (flight, hearthstone, accepts, areas) stay passed and the current step stays
+-- where the route stands. A step the player checked or skipped does not come back, nor does anything for a quest kept
+-- at a hint abandon (case 11). Nothing is saved: they come as long as the quest is in the log, not complete, and its
+-- turn-in is the current step's, whatever the module and until= of the goal step say.
+function RT:PullBack()
+	local out, i = {}, self.cur
+	local s = i and self.steps[i]
+	if not s or self.question then
+		return out
+	end
+	local w, saved, seen = self.world, self.saved, {}
+	for _, el in ipairs(s.els) do
+		if el[1] == V.TURNIN and not el.nowait and not self:Away(el, s) then
+			for _, q in ipairs(questsOf(el)) do
+				if w.InLog(q) and not w.IsComplete(q) and not saved.kept[q] then
+					for _, k in ipairs(self.goals[q] or {}) do
+						if k >= i then
+							break
+						end
+						local t = self.steps[k]
+						if not seen[k] and saved.marks[t.key] == nil and self:GoalOpen(t, q) then
+							seen[k] = true
+							out[#out + 1] = k
+						end
+					end
+				end
+			end
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+-- The goal step brought back (RT:PullBack) that arrow and map lead to: the first shown one with a place among the
+-- steps the route itself stops at, else the first one with a place among those it runs beside another step (s116, the
+-- round trip of 192, before s104, which runs beside the round trip s105 of another quest); nil without one.
+function RT:Lead(list)
+	local first
+	for _, k in ipairs(list) do
+		local t = self.steps[k]
+		local place = false
+		for _, el in ipairs(t.els) do
+			place = place or el[1] == V.GOTO
+		end
+		if place and not t.data.hide and self:Conditions(t) == "hold" and self:State(k) ~= "away" then
+			if not t.companion then
+				return k
+			end
+			first = first or k
+		end
+	end
+	return first
+end
+
 -- Open companions the character sees now (conditions hold, not every part fallen away), in route order;
--- hidden ones only with hidden = true.
+-- hidden ones only with hidden = true. The goal steps of rule F9 (RT:PullBack) come with them.
 function RT:Companions(hidden)
-	local out = {}
-	for key, v in pairs(self.saved.open) do
-		local k = v and self.index[key]
+	local out, seen = {}, {}
+	local function add(k)
 		local s = k and self.steps[k]
-		if s and (hidden or not s.data.hide) and self:Conditions(s) == "hold" and self:State(k) ~= "away" then
+		if
+			s
+			and not seen[k]
+			and (hidden or not s.data.hide)
+			and self:Conditions(s) == "hold"
+			and self:State(k) ~= "away"
+		then
+			seen[k] = true
 			out[#out + 1] = k
 		end
+	end
+	for key, v in pairs(self.saved.open) do
+		add(v and self.index[key])
+	end
+	for _, k in ipairs(self:PullBack()) do
+		add(k)
 	end
 	table.sort(out, function(a, b)
 		local pa, pb = self.steps[a].data.pin and 0 or 1, self.steps[b].data.pin and 0 or 1
@@ -1363,19 +1468,22 @@ end
 
 -- Quest parts the window names: those not done and not fallen away (Discord 23.12.2026: a step kept naming the
 -- accepts of quests already in the log). Falling away of turn-ins, objectives and items depends on the quest log now,
--- so it counts only for the current step (now); an accept falls away for good (flagged, locked, dropped).
+-- so it counts only for the current step (now) and, for objectives and items, for the companions beside it (beside:
+-- s104 brought back for 192 named the objectives of 570 not in the log); an accept falls away for good (flagged,
+-- locked, dropped). The preview keeps the objectives of quests the route accepts before them.
 local PART = { [V.ACCEPT] = true, [V.COMPLETE] = true, [V.COLLECT] = true, [V.ABANDON] = true, [V.TURNIN] = true }
+local WORK = { [V.COMPLETE] = true, [V.COLLECT] = true }
 
 -- The elements of a step the window shows: its view without done or fallen-away quest parts; the view itself when
 -- nothing is left out.
-function RT:Shown(s, now)
+function RT:Shown(s, now, beside)
 	local out, cut = {}, false
 	for _, el in ipairs(s.view) do
 		local v = el[1]
 		local drop = false
 		if PART[v] then
 			drop = v ~= V.TURNIN and self:Done(s, el) == true
-			if not drop and (now or v == V.ACCEPT) then
+			if not drop and (now or v == V.ACCEPT or (beside and WORK[v])) then
 				drop = self:Away(el, s) == true
 			end
 		end
@@ -1396,7 +1504,8 @@ function RT:Shown(s, now)
 	return out
 end
 
-function RT:Info(i)
+-- beside: the step runs beside the current one (a companion).
+function RT:Info(i, beside)
 	local s = self.steps[i]
 	if not s then
 		return nil
@@ -1414,7 +1523,7 @@ function RT:Info(i)
 		label = m and m.label,
 		quests = copy(s.quests),
 		step = s.view,
-		shown = self:Shown(s, i == self.cur),
+		shown = self:Shown(s, i == self.cur, beside),
 		opt = d.opt,
 		loop = d.loop,
 		pin = d.pin,
@@ -1455,11 +1564,15 @@ function RT:Current()
 			info.question = q
 		end
 	end
-	local list = {}
+	local list, byIndex = {}, {}
 	for _, k in ipairs(self:Companions()) do
-		list[#list + 1] = self:Info(k)
+		list[#list + 1] = self:Info(k, true)
+		byIndex[k] = list[#list]
 	end
 	info.companions = list
+	-- rule F9: arrow and map lead to the goal step brought back while one is open (the window keeps the current step)
+	local lead = self:Lead(self:PullBack())
+	info.lead = lead and (byIndex[lead] or self:Info(lead, true)) or nil
 	info.trivial = self:TrivialGroupQuests()
 	info.levelGap = self:LevelGap()
 	return info
