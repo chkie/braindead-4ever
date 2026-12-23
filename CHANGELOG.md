@@ -166,6 +166,6 @@ Quest data
 
 ## Known issues
 
-- I haven't played version 1.0 in the Forever client yet. This beta is meant to catch problems that only show up in the game. If a feature fails, it turns itself off and the rest keeps working; if the addon fails to start twice, safe mode keeps the core running. Please report it with "Report a problem".
+- Version 1.0 is still being tested in the Forever client. This beta is meant to catch problems that only show up in the game. If a feature fails, it turns itself off and the rest keeps working; if the addon fails to start twice, safe mode keeps the core running. Please report it with "Report a problem".
 - Many step texts are still short. At the end of Stranglethorn Vale a step asks you to reach level 37: if you're short of it, grind there or run dungeons to catch up. Fuller step texts come in a later beta.
 - The Alliance routes are still the ones from 0.9, covering levels 1 to 30. They are computed from open data and marked as provisional.
