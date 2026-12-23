@@ -358,6 +358,55 @@ describe("Runtime2 conditions", function()
 	end)
 end)
 
+describe("Runtime2 shown parts", function()
+	local function ids(list)
+		local out = {}
+		for _, el in ipairs(list) do
+			out[#out + 1] = tostring(el[1]) .. ":" .. tostring(el[2])
+		end
+		return table.concat(out, ",")
+	end
+
+	-- Discord 23.12.2026, h-v1-08-1434 s37: "accept 194, 185, 190" with two of them in the log named all three
+	it("the window names only the accepts still to take", function()
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A), acc(B), acc(C)), step("s2", nil, acc(D)) } } }, {
+			world = function(w)
+				w.log[A], w.log[B] = {}, {}
+			end,
+		})
+		local c = rt:Current()
+		assert.are.equal("s1", c.id)
+		assert.are.equal("1:" .. C, ids(c.shown))
+		assert.are.equal(3, #c.step)
+	end)
+
+	it("fault: with none of them in the log all three stay", function()
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A), acc(B), acc(C)), step("s2", nil, acc(D)) } } })
+		local c = rt:Current()
+		assert.are.equal("1:" .. A .. ",1:" .. B .. ",1:" .. C, ids(c.shown))
+	end)
+
+	it("a done objective leaves the text, the open one stays", function()
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, comp(A, 1), comp(A, 2)), step("s2", nil, tin(A)) } } }, {
+			world = function(w)
+				w.log[A] = { [1] = true }
+			end,
+		})
+		local c = rt:Current()
+		assert.are.equal(1, #c.shown)
+		assert.are.equal(2, c.shown[1].obj)
+	end)
+
+	it("the preview keeps the objective of a quest the route accepts before it", function()
+		local rt =
+			new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, comp(A)), step("s3", nil, tin(A)) } } })
+		assert.are.equal("s1", cur(rt))
+		local next = rt:Upcoming(2)
+		assert.are.equal("s2", next[1].id)
+		assert.are.equal("2:" .. A, ids(next[1].shown))
+	end)
+end)
+
 describe("Runtime2 quest parts", function()
 	it("a turn-in of a quest not in the log falls away, and with it the step", function()
 		local rt =

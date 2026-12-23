@@ -296,9 +296,12 @@ function ST.Phrase2(el)
 	elseif v == V.DIALOG then
 		npc = ST.NpcName(el[2])
 		return npc and L.STEP_DIALOG_AT:format(npc) or L.STEP_DIALOG
-	elseif v == V.TARGET or v == V.KILL or v == V.SCAN then
-		npc = ST.NpcName(el[2]) or L.NPC_FALLBACK
-		return (v == V.TARGET and L.STEP_TARGET or v == V.KILL and L.STEP_KILL or L.STEP_SCAN):format(npc)
+	elseif v == V.TARGET then
+		return nil -- arrow and automation use it; the step text names the NPC where the step needs it (owner 23.12.2026)
+	elseif v == V.KILL then
+		return L.STEP_KILL:format(ST.NpcName(el[2]) or L.MOB_FALLBACK)
+	elseif v == V.SCAN then
+		return L.STEP_SCAN:format(ST.NpcName(el[2]) or L.NPC_FALLBACK)
 	elseif v == V.TIMER then
 		return L.STEP_TIMER:format(el[2] or 0)
 	elseif v == V.HINT then
@@ -316,7 +319,7 @@ end
 
 -- Text of a step and the counter of its first open objective: text, done, needed, questID.
 function ST.Step(info, withObjective)
-	local step = info and info.step
+	local step = info and (info.shown or info.step)
 	if not step then
 		return ""
 	end

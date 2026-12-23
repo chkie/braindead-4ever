@@ -1361,6 +1361,41 @@ function RT:Companions(hidden)
 	return out
 end
 
+-- Quest parts the window names: those not done and not fallen away (Discord 23.12.2026: a step kept naming the
+-- accepts of quests already in the log). Falling away of turn-ins, objectives and items depends on the quest log now,
+-- so it counts only for the current step (now); an accept falls away for good (flagged, locked, dropped).
+local PART = { [V.ACCEPT] = true, [V.COMPLETE] = true, [V.COLLECT] = true, [V.ABANDON] = true, [V.TURNIN] = true }
+
+-- The elements of a step the window shows: its view without done or fallen-away quest parts; the view itself when
+-- nothing is left out.
+function RT:Shown(s, now)
+	local out, cut = {}, false
+	for _, el in ipairs(s.view) do
+		local v = el[1]
+		local drop = false
+		if PART[v] then
+			drop = v ~= V.TURNIN and self:Done(s, el) == true
+			if not drop and (now or v == V.ACCEPT) then
+				drop = self:Away(el, s) == true
+			end
+		end
+		if drop then
+			cut = true
+		else
+			out[#out + 1] = el
+		end
+	end
+	if not cut then
+		return s.view
+	end
+	for k, v in pairs(s.view) do
+		if type(k) ~= "number" then
+			out[k] = v
+		end
+	end
+	return out
+end
+
 function RT:Info(i)
 	local s = self.steps[i]
 	if not s then
@@ -1379,6 +1414,7 @@ function RT:Info(i)
 		label = m and m.label,
 		quests = copy(s.quests),
 		step = s.view,
+		shown = self:Shown(s, i == self.cur),
 		opt = d.opt,
 		loop = d.loop,
 		pin = d.pin,
@@ -1508,13 +1544,52 @@ function RT:TrivialGroupQuests()
 end
 
 -- The next n open steps after the current one (default 3), as the route would reach them now.
+-- Whether the route accepts q at a step from index from up to before index to, for a character who can take it
+-- there: the quest will be in the log when the route reaches to.
+function RT:Coming(q, from, to)
+	local w = self.world
+	if w.InLog(q) or w.IsFlagged(q) or self.saved.dropped[q] then
+		return false
+	end
+	for _, k in ipairs(self.accepts[q] or {}) do
+		if k >= from and k < to then
+			return not self:Locked(q, k)
+		end
+	end
+	return false
+end
+
+-- State of a step ahead of the current one as the character will meet it: a step whose objectives, turn-ins or
+-- items belong to a quest the route accepts in between is open, though the quest is not in the log yet (Discord
+-- 23.12.2026: the preview showed none of the steps after "accept X, Y, Z").
+function RT:StateAhead(i)
+	local st, ask = self:State(i)
+	local s = self.steps[i]
+	if st ~= "away" or self.saved.marks[s.key] == "s" or self:Conditions(s) == "fail" then
+		return st, ask
+	end
+	local from = self.cur or 1
+	for _, el in ipairs(s.els) do
+		local v = el[1]
+		if PART[v] and v ~= V.ACCEPT and not (v == V.TURNIN and el.nowait) then
+			local qs = v == V.COLLECT and { el.quest } or questsOf(el)
+			for _, q in ipairs(qs) do
+				if q and self:Coming(q, from, i) then
+					return "open"
+				end
+			end
+		end
+	end
+	return st, ask
+end
+
 function RT:Upcoming(n)
 	local out = {}
 	local i = (self.cur or 0) + (self.arrival and 0 or 1) -- during the arrival the step it leads to comes next
 	n = n or 3
 	while self.steps[i] and #out < n do
 		local s = self.steps[i]
-		local st = self:State(i)
+		local st = self:StateAhead(i)
 		if s.jump and st ~= "away" and st ~= "done" then
 			break -- the route jumps here; what comes after depends on it
 		end
