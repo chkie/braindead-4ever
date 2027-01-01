@@ -286,6 +286,36 @@ local world = {
 	Money = function()
 		return api.GetMoney and Num(api.GetMoney()) or nil
 	end,
+	-- Money plus the sell value of the grey items in the bags (Backpack to Bag_4, as UI/Auto.lua): what the merchant
+	-- step sells ("Verkauf deinen Müll.", the merchant automation sells grey only), so a step that ends at an amount
+	-- leaves at least that much copper after the sale. Nil while the client does not know the quality or the sell
+	-- price of an item in the bags.
+	Worth = function()
+		local total = api.GetMoney and Num(api.GetMoney())
+		if not (total and api.GetContainerNumSlots and api.GetContainerItemInfo and api.GetItemInfo) then
+			return nil
+		end
+		for bag = 0, 4 do
+			for slot = 1, Num(api.GetContainerNumSlots(bag)) or 0 do
+				local info = api.GetContainerItemInfo(bag, slot)
+				local item = type(info) == "table" and Num(info.itemID)
+				if item and info.hasNoValue ~= true then
+					local quality = Num(info.quality)
+					if not quality then
+						return nil
+					end
+					if quality == 0 then
+						local price = Num((select(11, api.GetItemInfo(item))))
+						if not price then
+							return nil
+						end
+						total = total + price * (Num(info.stackCount) or 1)
+					end
+				end
+			end
+		end
+		return total
+	end,
 	-- Remaining cooldown in seconds: what 1 item, 2 spell (the global cooldown does not count).
 	Cooldown = function(what, id)
 		local start, duration
@@ -935,6 +965,9 @@ local function Init()
 		GetInventoryItemID = "GetInventoryItemID",
 		GetInventoryItemQuality = "GetInventoryItemQuality",
 		GetMoney = "GetMoney",
+		GetContainerNumSlots = "C_Container.GetContainerNumSlots",
+		GetContainerItemInfo = "C_Container.GetContainerItemInfo",
+		GetItemInfo = "C_Item.GetItemInfo",
 		GetItemCooldown = "C_Container.GetItemCooldown",
 		GetSpellCooldown = "C_Spell.GetSpellCooldown",
 		GetPlayerAuraBySpellID = "C_UnitAuras.GetPlayerAuraBySpellID",
@@ -1118,6 +1151,19 @@ local events = {
 			rt:MarkEvent(R.VERB.HS)
 		end
 	end,
+	-- format 2: the merchant window ends the merchant steps on screen (steps whose only task is the merchant), with
+	-- the merchant automation on or off, also those that come on screen while it is open (RT:MarkMerchant)
+	MERCHANT_SHOW = function()
+		if rt and rt.format2 then
+			local kind, id = U.Ref("npc")
+			rt:MerchantOpen(kind == "c" and id or nil)
+		end
+	end,
+	MERCHANT_CLOSED = function()
+		if rt and rt.format2 then
+			rt:MerchantClosed()
+		end
+	end,
 	TRAINER_SHOW = function()
 		if not rt then
 			return
@@ -1218,6 +1264,8 @@ M.Define("route", {
 			"TAXIMAP_OPENED",
 			"UNIT_SPELLCAST_SUCCEEDED",
 			"TRAINER_SHOW",
+			"MERCHANT_SHOW",
+			"MERCHANT_CLOSED",
 			"PLAYER_CONTROL_LOST",
 			"PLAYER_CONTROL_GAINED",
 			"ZONE_CHANGED",

@@ -312,7 +312,7 @@
   kill 1535 | src=route,eglink status=unbestätigt
 @s54
   goto 1420 1587.7,2439.7
-  accept 99144
+  accept 99144 manual
   target 275954 | src=route,eglink status=unbestätigt
 @s55
   goto 1420 1268,2368.2
@@ -341,13 +341,13 @@
   complete 367.1
   complete 97558.2
   kill 1547 | src=route,eglink status=unbestätigt
-@s58 until=s69
+@s58 until=s69 pair=s58
   when rules hardcore
   unless area 159
   when home 1497
   unless cooldown item 6948 >0
   hs
-@s59 until=s69
+@s59 until=s69 pair=s58
   when rules hardcore
   unless area 159
   when cooldown item 6948 >0
@@ -723,12 +723,12 @@
   complete 97558.1
   kill 1553 | src=route,eglink status=unbestätigt
   kill 1554 | src=route,eglink status=unbestätigt
-@s119 until=s132
+@s119 until=s132 pair=s119
   unless area 159
   when home 1497
   unless cooldown item 6948 >0
   hs
-@s120 until=s132
+@s120 until=s132 pair=s119
   unless area 159
   when cooldown item 6948 >0
   area 159
@@ -1636,12 +1636,12 @@
   accept 95803
   accept 94427
   target 246378 | src=route,eglink status=unbestätigt
-@s279 until=s294 << class=!PALADIN
+@s279 until=s294 pair=s279 << class=!PALADIN
   unless area 159
   when home 1497
   unless cooldown item 6948 >0
   hs
-@s280 until=s294 << class=!PALADIN
+@s280 until=s294 pair=s279 << class=!PALADIN
   unless area 159
   when cooldown item 6948 >0
   area 159

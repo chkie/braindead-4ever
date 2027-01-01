@@ -52,18 +52,18 @@ describe("Report window: Discord link", function()
 	local LINK = "discord.gg/ujjEM9NE5D"
 	local WHERE = {
 		enUS = "Post this text in #bug-reports on our Discord:",
-		deDE = "Poste diesen Text im Kanal #bug-reports auf unserem Discord:",
+		deDE = "Poste diesen Text im Kanal #fehler-melden auf unserem Discord:",
 	}
 
 	for _, locale in ipairs({ "enUS", "deDE" }) do
-		it("names #bug-reports and shows the link in a copyable box (" .. locale .. ")", function()
+		it("names the channel of its language and shows the link in a copyable box (" .. locale .. ")", function()
 			local ns = S.login({ locale = locale })
 			SlashCmdList.BRAINDEADFOREVER("report")
 			local win = ns.CopyWindow()
 			assert.is_true(win:IsShown())
 			assert.are.equal(WHERE[locale], win.where.text)
 			assert.is_true(win.where:IsShown())
-			assert.matches("#bug-reports", win.where.text, 1, true)
+			assert.matches(locale == "deDE" and "#fehler-melden" or "#bug-reports", win.where.text, 1, true)
 			assert.are.equal("EditBox", win.link.type)
 			assert.is_true(win.link:IsShown())
 			assert.are.equal(LINK, win.link:GetText())
@@ -260,5 +260,30 @@ describe("Probe", function()
 		assert.is_nil(ns.Probe)
 		SlashCmdList.BRAINDEADFOREVER("probe run")
 		assert.is_nil(BraindeadForeverDB.probe)
+	end)
+end)
+
+-- Discord is split by language (2026-12-23): German players see the German channels, and no text invites any
+-- language (each area writes its own).
+describe("Texts: Discord channels of the client language", function()
+	it("names #exporte and #fehler-melden in German and invites no other language", function()
+		local ns = S.login({ locale = "deDE" })
+		local L = ns.L
+		assert.matches("#exporte", L.EXPORT_COPIED, 1, true)
+		assert.matches("#fehler-melden", L.REPORT_WHERE, 1, true)
+		for key, text in pairs(L) do
+			if type(text) == "string" then
+				assert.is_nil(text:find("#exports", 1, true), key)
+				assert.is_nil(text:find("#bug-reports", 1, true), key)
+				assert.is_nil(text:find("deiner Sprache", 1, true), key)
+			end
+		end
+	end)
+
+	it("keeps #exports and #bug-reports in English without inviting any language", function()
+		local ns = S.login({ locale = "enUS" })
+		assert.matches("#exports", ns.L.EXPORT_COPIED, 1, true)
+		assert.matches("#bug-reports", ns.L.REPORT_WHERE, 1, true)
+		assert.is_nil(ns.L.INTRO_BUG:find("any language", 1, true))
 	end)
 end)

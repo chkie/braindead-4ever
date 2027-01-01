@@ -31,16 +31,23 @@ DATA_VERBS = {"accept", "complete", "turnin", "collect", "goto"}
 # Format 2 (version 1): the route itself is a data source of its own.
 SOURCES_V2 = LOGIC_SOURCES | {"route"}
 TEXT_LOCALES = ("deDE", "enUS")
+# Our step texts (element "text") exist in German only; an English client keeps the line the elements build
+# (owner 26.12.2026: "Englische Clients wie in Beta 2").
+STEP_TEXT_LOCALE = "deDE"
 AGREE_YARDS = 10.0
 FRAME_MARGIN = 50.0
 LEVEL_ABOVE = 2  # DR 20 §5.6: quest level at most 2 above the planned level
 ZONE_PRE_LEVEL = 10  # owner 2026-11-05: up to this level a prerequisite from another zone needs two roots
 HUB_YARDS = 60.0  # yards: a quest giver this close to a step of the route stands at a place it visits anyway
 
-# Block list (Plan §Sprache Nr. 5): typical AI phrases, exclamation marks, emoji.
+# Block list (Plan §Sprache Nr. 5): typical AI phrases, exclamation marks, emoji. A phrase counts from a word start on
+# ("episch" in "episches", not "lass dich" in "verlass dich"). Labels in placeholders are checked for phrases and emoji;
+# the exclamation mark only counts outside them, game names like "{obj|GESUCHT! Schild}" carry their own.
+# "lass dich" only with an advertising verb up to the end of the sentence ("Lass dich von der Atmosphäre verzaubern."):
+# "lass dich beim Geistheiler wiederbeleben", "verlass dich", "taucht ein Trupp auf" are instructions (26.12.2026).
 BLOCKED_PHRASES = [
-    "tauche ein",
-    "taucht ein",
+    "tauche ein in",
+    "taucht ein in",
     "tauchen sie ein",
     "nahtlos",
     "mühelos",
@@ -48,7 +55,6 @@ BLOCKED_PHRASES = [
     "unvergesslich",
     "spannende reise",
     "abenteuer erwartet",
-    "lass dich",
     "entfessle",
     "dive into",
     "seamless",
@@ -56,6 +62,12 @@ BLOCKED_PHRASES = [
     "epic journey",
     "embark",
 ]
+ADVERT_VERBS = (
+    "verzaubern|inspirieren|überraschen|mitreißen|entführen|begeistern|bezaubern|verführen|treiben|verwöhnen"
+)
+LET_YOURSELF_RE = re.compile(
+    r"(?<!\w)(?:lass dich|lasst euch|lassen sie sich)\b[^.!?]*?(?<!\w)(?:" + ADVERT_VERBS + r")(?!\w)"
+)
 EMOJI_RE = re.compile("[\U0001f300-\U0001faff☀-➿⭐⬆↔-↪]")
 
 
@@ -160,12 +172,19 @@ def zone_key(ui_map):
     return 2521 if ui_map == 2665 else ui_map
 
 
+PLACEHOLDER_RE = re.compile(r"\{[a-z]+(?::\d+)?(?:\|[^}]*)?\}|\{/?warn\}")
+LABEL_RE = re.compile(r"\{[a-z]+(?::\d+)?\|([^}]*)\}")
+
+
 def blocked(text):
-    t = text.lower()
-    hits = [p for p in BLOCKED_PHRASES if p in t]
-    if "!" in text:
+    labelled = " ".join(PLACEHOLDER_RE.sub(" ", LABEL_RE.sub(r"\1", text)).split())
+    t = labelled.lower()
+    hits = [p for p in BLOCKED_PHRASES if re.search(r"(?<!\w)" + re.escape(p), t)]
+    if LET_YOURSELF_RE.search(t):
+        hits.append("lass dich")
+    if "!" in PLACEHOLDER_RE.sub(" ", text):
         hits.append("Ausrufezeichen")
-    if EMOJI_RE.search(text):
+    if EMOJI_RE.search(labelled):
         hits.append("Emoji")
     return hits
 
@@ -412,6 +431,8 @@ def lint_module2(mod, facts, texts=None):
                 missing = [loc for loc in TEXT_LOCALES if loc not in entry]
                 if missing:
                     E("text", el.line, "Text '%s' fehlt in der Texttabelle (%s)" % (key, ", ".join(missing)))
+            if el.verb == "text" and STEP_TEXT_LOCALE not in texts.get(a["key"], {}):
+                E("text", el.line, "Schritttext '%s' fehlt in der Texttabelle (%s)" % (a["key"], STEP_TEXT_LOCALE))
             if el.verb in ("goto", "pin") and frames is not None:
                 m = a["map"]
                 if m not in frames.by_map:
@@ -457,12 +478,52 @@ def load_texts(root=None):
     return out, errors
 
 
-def lint_texts(texts, errors=()):
-    """The text tables: format, both locales, block list."""
+def text_keys(mods):
+    """{faction: keys} text elements name (step texts); a key that a hint or an answer also names is left out here
+    and reported by lint_texts through mixed_keys."""
+    own, other = _key_uses(mods)
+    return {f: keys - other.get(f, set()) for f, keys in own.items()}
+
+
+def mixed_keys(mods):
+    """{faction: keys} that a text element and a hint or an answer both name."""
+    own, other = _key_uses(mods)
+    return {f: keys & other.get(f, set()) for f, keys in own.items() if keys & other.get(f, set())}
+
+
+def _key_uses(mods):
+    own, other = {}, {}
+    for m in mods.values():
+        for st in m.steps:
+            for el in st.elements:
+                if el.verb == "text":
+                    own.setdefault(m.faction, set()).add(el.args["key"])
+                elif el.verb == "hint":
+                    other.setdefault(m.faction, set()).add(el.args["key"])
+                elif el.verb == "choose":
+                    other.setdefault(m.faction, set()).update(el.args["keys"].split())
+    return own, other
+
+
+def lint_texts(texts, errors=(), step_texts=None, mixed=None):
+    """The text tables: format, both locales, block list. A step text (step_texts: {faction: keys} of text elements,
+    text_keys) has German only, until the English step texts come (owner 26.12.2026: English clients as in beta 2);
+    a key that a text element and a hint or an answer both name (mixed: mixed_keys) is an error."""
     errs = [Error("text", p, no, msg) for p, no, msg in errors]
+    step_texts = step_texts or {}
+    for faction, keys in sorted((mixed or {}).items()):
+        for key in sorted(keys):
+            errs.append(Error("text", "data/routes/%s/TEXTS" % faction.lower(), 0,
+                              "Text '%s' ist Schritttext und Hinweis oder Antwort zugleich" % key))
     for faction, table in sorted(texts.items()):
+        own = step_texts.get(faction, set())
         for key, entry in sorted(table.items()):
-            for loc in TEXT_LOCALES:
+            if key in own:
+                for loc in sorted(set(entry) - {STEP_TEXT_LOCALE}):
+                    errs.append(Error("text", "data/routes/%s/TEXTS" % faction.lower(), 0,
+                                      "Schritttext '%s' mit %s: andere Clients behalten bis zur Freigabe die Zeile der "
+                                      "Elemente" % (key, loc)))
+            for loc in ((STEP_TEXT_LOCALE,) if key in own else TEXT_LOCALES):
                 if loc not in entry:
                     errs.append(Error("text", "data/routes/%s/TEXTS" % faction.lower(), 0, "Text '%s' ohne %s" % (key, loc)))
             for loc, t in entry.items():
@@ -793,7 +854,8 @@ def main(files=None, combos=True, facts=None, out=sys.stdout):
         mods, comps = load_routes()
     texts, text_errors = load_texts()
     errs = lint_all(mods, comps, facts, combos=combos, texts=texts)
-    errs += lint_texts(texts, text_errors)
+    every = load_routes()[0] if files else mods
+    errs += lint_texts(texts, text_errors, text_keys(every), mixed_keys(every))
     if not files:
         sf = load_service_facts()
         errs += lint_facts(sf["npcs"], sf["flightnodes"], sf["flightedges"], facts.frames)

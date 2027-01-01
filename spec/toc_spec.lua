@@ -130,7 +130,13 @@ describe("TOC files", function()
 						inside[#inside + 1] = line
 					end
 				end
-				assert.are.same({ "Probe\\Probe.lua", "Probe\\Checks.lua", "Probe\\Preview.lua" }, inside)
+				assert.are.same({
+					"Probe\\Probe.lua",
+					"Probe\\Checks.lua",
+					"Probe\\Preview.lua",
+					"Probe\\Data_CreatureIds.lua",
+					"Probe\\Names.lua",
+				}, inside)
 				for _, line in ipairs(toc.files) do
 					if line.path:match("^Probe") then
 						assert.is_truthy(block:find(line.path, 1, true), line.path .. " outside the block")

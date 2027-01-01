@@ -44,7 +44,7 @@ describe("Step window", function()
 			assert.is_true(shown(W))
 			local cur = ns.Route.Current()
 			assert.are.equal("a-speed-start-elwynn/a783", cur.key)
-			assert.matches("^Elwynn Forest • 1/%d+$", W.title.text)
+			assert.matches("^Step 1/%d+ • Elwynn Forest$", W.title.text)
 			assert.matches("^Accept “A Threat Within”", W.step.text)
 			-- the target lies in the zone the header names: only the distance (Welle 5d, Q3)
 			assert.are.equal("70 |4yd:yds away", W.detail.text)
@@ -659,7 +659,38 @@ describe("Step window", function()
 		assert.are.equal("70 m entfernt", W.detail.text)
 		-- Welle 5d, Q5: number and "EP" joined by a no-break space, so "EP" never stands alone
 		assert.matches("^Stufe |cffffffff1|r • noch |cffffffff400|r\194\160EP", W.xp.text)
-		assert.matches("^Wald von Elwynn • 1/", W.title.text)
+		assert.matches("^Schritt 1/%d+ • Wald von Elwynn$", W.title.text)
 		assert.are.equal(1, W.title.maxLines)
+	end)
+end)
+
+describe("Step window header", function()
+	-- Report of 26.12.2026, point 5: "3/4976" counted the steps of the whole route.
+	it("counts the steps of the current step's module, the tooltip too", function()
+		local ns = S.login()
+		local W = ns.StepFrame.frame
+		local info = ns.Route.Current()
+		assert.is_true(info.of < info.total, "the route has more than one module")
+		assert.matches("^Step " .. info.at .. "/" .. info.of .. " • Elwynn Forest$", W.title.text)
+		local _, step = ns.StepText.Origin(info)
+		assert.are.equal("Step " .. info.at .. " of " .. info.of, step)
+	end)
+
+	-- Owner 01.01.2027: testers name version and step number in every report.
+	it("shows the addon's version as the last line of the window, not in the mini view", function()
+		for locale, text in pairs({ enUS = "Version 1.0.0-beta.3", deDE = "Version 1.0.0-beta.3" }) do
+			local ns = S.login({ locale = locale, version = "1.0.0-beta.3" })
+			local SF = ns.StepFrame
+			local W = SF.frame
+			assert.are.equal(text, W.version.text)
+			assert.is_true(W.version:IsShown())
+			local _, _, _, _, y = W.version:GetPoint()
+			assert.is_true(-y > SF.HEADER)
+			assert.is_true(-y + 14 <= W:GetHeight(), "inside the window")
+			SF.SetMini(true)
+			assert.is_false(W.version:IsShown())
+			SF.SetMini(false)
+			assert.is_true(W.version:IsShown())
+		end
 	end)
 end)

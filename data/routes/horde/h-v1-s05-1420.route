@@ -24,15 +24,18 @@
   goto 1420 1667.77,1679.04
   accept 363
   target 1568 | src=route,eglink status=unbestätigt
-@s5 until=s19 << class=WARRIOR
+@s5 << class=WARRIOR
   unless money >100
+  unless worth >=10
   goto 1420 1646.08,1750.44 r=0
   goto 1420 1681.32,1719.71 r=40 via
   goto 1420 1646.08,1750.44 r=40 via
   kill 1508 | src=route,eglink status=unbestätigt
   kill 1512 | src=route,eglink status=unbestätigt
-@s6 until=s11 << class=MAGE,PRIEST
+@s6 << class=MAGE,PRIEST
   unless money >100
+  unless worth >=60 << class=MAGE
+  unless worth >=50 << class=PRIEST
   goto 1420 1681.32,1719.71 r=40 via
   goto 1420 1646.08,1750.44 r=40 via
   goto 1420 1714.76,1760.68 r=40 via
@@ -40,8 +43,9 @@
   goto 1420 1669.12,1869.73 r=40 via
   kill 1508 | src=route,eglink status=unbestätigt
   kill 1512 | src=route,eglink status=unbestätigt
-@s7 until=s15 << class=WARLOCK
+@s7 << class=WARLOCK
   unless money >100
+  unless worth >=10
   goto 1420 1646.08,1750.44 r=0
   goto 1420 1681.32,1719.71 r=40 via
   goto 1420 1646.08,1750.44 r=40 via
@@ -96,7 +100,7 @@
   accept 376
   goto 1420 1638.85,1847.74
   target 1661 | src=route,eglink status=unbestätigt
-@s19 until=next << class=WARRIOR
+@s19 << class=WARRIOR
   unless money >1000
   goto 1420 1568.35,1859.49
   vendor
@@ -118,14 +122,16 @@
   goto 1420 1541.69,1939.32 r=30 via
   complete 1470.1
   kill 1890 | src=route,eglink status=unbestätigt
-@s22 until=next << class=WARLOCK
+@s22 << class=WARLOCK
   unless money >25
+  unless worth >=25
   kill 1501 | src=route,eglink status=unbestätigt
   kill 1502 | src=route,eglink status=unbestätigt
 @s23 << class=WARLOCK
   when quest log 1470
   goto 1420 1576.94,1861.6 r=8 via
   goto 1420 1574.23,1866.12
+  vendor
   collect 159 5 for=383.1
   target 2115 | src=route,eglink status=unbestätigt
 @s24 << class=WARLOCK
@@ -175,8 +181,9 @@
   kill 1501 | src=route,eglink status=unbestätigt
   complete 364.2
   kill 1502 | src=route,eglink status=unbestätigt
-@s29 until=s31 << class=MAGE,PRIEST,WARLOCK
+@s29 << class=MAGE,PRIEST,WARLOCK
   unless money >33
+  unless worth >=33
   kill 1501 | src=route,eglink status=unbestätigt
   kill 1502 | src=route,eglink status=unbestätigt
 @s30 << class=MAGE,PRIEST,WARLOCK

@@ -354,7 +354,7 @@
   goto 1446 -2245.28,-8633.62 r=25 via
   goto 1446 -2199.05,-8971.72 r=25 via
   goto 1446 -2403.29,-9311.2 r=25 via
-  accept 1560
+  accept 1560 manual
   target 5955 | src=route,eglink status=unbestätigt
 @s58 until=next
   when quest log 1560
@@ -499,7 +499,7 @@
 @s84 opt
   when quest done 351
   goto 1446 -4374.62,-8851.66
-  accept 648
+  accept 648 manual
   target 7784 | src=route,eglink status=unbestätigt
 @s85 opt
   when quest done 351
@@ -510,13 +510,13 @@
 @s86 pin until=s98
   when dungeon 978
   area 978 inside
-@s87 until=s93
+@s87 until=s93 pair=s87
   when home 976
   unless area 976
   unless cooldown item 6948 >0
   hs
   use 6948
-@s88 until=s93
+@s88 until=s93 pair=s87
   when cooldown item 6948 >0
   area 976
 @s89
@@ -623,14 +623,14 @@
   when quest log 3042
   when dungeon 978
   complete 3042.1
-@s110 until=s122
+@s110 until=s122 pair=s110
   unless cooldown item 6948 >0
   when home 976
   unless area 976
   when dungeon 978
   hs
   use 6948
-@s111 opt until=s122
+@s111 opt until=s122 pair=s110
   when cooldown item 6948 >0
   when home 976
   when dungeon 978
@@ -756,7 +756,7 @@
 @s136 group=3
   when quest done 1172
   goto 1445 -2880.75,-3135.83
-  accept 1173
+  accept 1173 manual
   scan 4500 | src=route,eglink status=unbestätigt
 @s137 group=3
   when quest log 1173

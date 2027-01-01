@@ -151,12 +151,12 @@
 @s26 opt
   when level >45
   jump s64
-@s27 until=s29
+@s27 until=s29 pair=s27
   unless cooldown item 6948 >0
   when home 976
   hs
   use 6948
-@s28 until=next
+@s28 until=next pair=s27
   when cooldown item 6948 >0
   goto 1441 -3752.69,-6822.85 r=40 via
   goto 1446 -3779.15,-7045.24 r=100
@@ -372,13 +372,13 @@
   accept 1262
   target 4791 | src=route,eglink status=unbestätigt
 @s64 hidden
-@s65 until=end
+@s65 until=end pair=s65
   unless cooldown item 6948 >0
   unless zone 1446
   when home 976
   hs
   use 6948
-@s66 until=end
+@s66 until=end pair=s65
   when zone 1445
   when cooldown item 6948 >0
   goto 1445 -2842.42,-3148.78

@@ -66,8 +66,9 @@ class GoodFixture(unittest.TestCase):
         self.assertEqual([(46.12, 81.25), (46.09, 80.54), (46.16, 79.66)], s3.elements[4].args["points"])
         self.assertEqual({"op": "<", "n": 25}, s3.conds[0].args)
         self.assertEqual({"slot": 16, "stat": "dps", "op": "<", "value": 21.0}, s3.conds[3].args)
-        self.assertEqual({"id": 576, "op": "<", "standing": "neutral"}, s3.conds[12].args)
-        self.assertEqual({"n": 4, "m": 6}, s3.conds[19].args)
+        self.assertEqual(("worth", {"op": ">=", "n": 10}, True), (s3.conds[7].kind, s3.conds[7].args, s3.conds[7].neg))
+        self.assertEqual({"id": 576, "op": "<", "standing": "neutral"}, s3.conds[13].args)
+        self.assertEqual({"n": 4, "m": 6}, s3.conds[20].args)
         self.assertEqual(("play", {"what": "group"}), (s3.conds[-1].kind, s3.conds[-1].args))
         self.assertEqual("t2-speed-core-02-1424/s1", s4.opts["until"])
         self.assertEqual(3, s4.opts["group"])
@@ -166,6 +167,7 @@ class Format2Errors(unittest.TestCase):
 
 SECOND = HEAD2.replace("t-x", "t2-speed-core-02-1424") + "@s1 lv=24\n  accept 900020\n"
 TEXTS = {"s4-trainer": {"deDE": "Beim Lehrer lernen", "enUS": "Learn at the trainer"},
+         "s4-text-1": {"deDE": "Nimm {quest:900001} an."},
          "s8-ja": {"deDE": "Ja", "enUS": "Yes"}, "s8-nein": {"deDE": "Nein", "enUS": "No"}}
 HORDE_COMBOS = [(r, c) for r, c in game.all_combos() if game.faction_of(r) == game.HORDE]
 
@@ -228,6 +230,7 @@ class LintFormat2(unittest.TestCase):
         ("@a1\n  unless zone 306\n  accept 900001\n", "karte"),
         ("@a1\n  hint fehlt-noch\n", "text"),
         ("@a1\n  choose s8-ja fehlt-noch\n", "text"),
+        ("@a1\n  text fehlt-noch\n", "text"),
         ("@a1\n  accept 5\n", "fraktion"),
         ("@a1\n  accept 900001\n@a1\n  accept 900002\n", "schritt"),
     ]
@@ -270,6 +273,22 @@ class LintFormat2(unittest.TestCase):
         errs = lint.lint_texts({"Horde": {"a-b": {"deDE": "Text"}, "c-d": {"deDE": "Episch!", "enUS": "x"}}})
         self.assertEqual(["sperrliste", "text"], sorted(e.code for e in errs))
 
+    def test_step_text_needs_german_only(self):
+        # owner 26.12.2026: our step texts are German, an English client keeps the line the elements build
+        mods = route_of(HEAD2 + "@a1\n  accept 900001\n  text a1-1\n  text a1-2\n  hint a1-h\n  text a1-h\n")
+        keys = lint.text_keys(mods)
+        self.assertEqual({"Horde": {"a1-1", "a1-2"}}, keys)
+        table = {"Horde": {"a1-1": {"deDE": "Nimm an."}, "a1-2": {"enUS": "Accept."}, "a1-h": {"deDE": "Hinweis"}}}
+        msgs = sorted(e.msg for e in lint.lint_texts(table, step_texts=keys, mixed=lint.mixed_keys(mods)))
+        # a1-2 without German and with English, a1-h is step text and hint at once (and the hint needs English)
+        self.assertEqual(["Schritttext 'a1-2' mit enUS: andere Clients behalten bis zur Freigabe die Zeile der Elemente",
+                          "Text 'a1-2' ohne deDE", "Text 'a1-h' ist Schritttext und Hinweis oder Antwort zugleich",
+                          "Text 'a1-h' ohne enUS"], msgs)
+        clean = {"Horde": {"a1-1": {"deDE": "Nimm an."}, "a1-2": {"deDE": "Sprich mit ihm."}}}
+        self.assertEqual([], lint.lint_texts(clean, step_texts={"Horde": {"a1-1", "a1-2"}}))
+        self.assertEqual(["text"], self.lint_one(HEAD2 + "@a1\n  text a1-2\n", texts=table["Horde"]))
+        self.assertEqual([], self.lint_one(HEAD2 + "@a1\n  text a1-1\n", texts=table["Horde"]))
+
 
 class CompileFormat2(unittest.TestCase):
     @classmethod
@@ -282,6 +301,10 @@ class CompileFormat2(unittest.TestCase):
     def test_layout(self):
         lua = self.lua
         self.assertIn("\tformat = 2,", lua)
+        self.assertIn('{ 39, "s4-text-1", 32, 0, quests = { 900001 }, flytime = true, c = { 8 } }', lua)
+        de, en = lua.split("\t\tdeDE = {")[1].split("\t\tenUS = {")
+        self.assertIn('["s4-text-1"] = "Nimm {quest:900001} an.",', de)
+        self.assertNotIn("s4-text-1", en.split("\t},")[0])
         self.assertIn('{ id = "s1", lv = 22, till = "", when = { { 1, { 900001 } }, { 6, 1458, neg = true } }, { 6, 0, 1411, 32, 0 } },', lua)
         self.assertIn('alt = { { r = { 6 } }, { r = { 2, 8 }, c = { 7 } }, { c = { 3 } } }', lua)
         self.assertIn("{ 5, 1452, 28.1, 35.3, 40, 32, 0, 1, pct = true, via = true }", lua)
@@ -358,6 +381,22 @@ class FlightKnown(LevelPoints):
     test_compile_appends_points = test_points_need_a_level = None
 
 
+class Worth(LevelPoints):
+    """"worth <op><copper>": money plus the sell value of the items in the bags (a money goal from loot, Durotar s2)."""
+
+    def test_parse_and_compile(self):
+        c = self.cond("unless worth >=10")
+        self.assertEqual(("worth", 10, True), (c.kind, c.args["n"], c.neg))
+        self.assertEqual("{ 24, 4, 10, neg = true }", compiler._cond2(c))
+        self.assertEqual("{ 24, 1, 35 }", compiler._cond2(self.cond("when worth <35")))
+
+    def test_bad_amount(self):
+        for bad in ("", "10", ">=x", ">=1.5"):
+            self.assertTrue(msgs(HEAD2 + "@a1\n  accept 900001\n  when worth %s\n" % bad), bad)
+
+    test_parse = test_compile_appends_points = test_points_need_a_level = None
+
+
 class DungeonPart(LevelPoints):
     """"dungeon 2557.3": the third dungeon of area 2557 (dungeons that share an area, such as the wings of Dire Maul)."""
 
@@ -387,6 +426,57 @@ class Danger(unittest.TestCase):
     def test_bad_level(self):
         for bad in ("", "0", "x", "100"):
             self.assertTrue(msgs(HEAD2 + "@a1\n  goto 1413 -100,-2000 via\n  danger %s\n" % bad), bad)
+
+
+class ManualAccept(unittest.TestCase):
+    """"accept <q> manual" (owner 27.12.2026): the quest automation never takes the quest."""
+
+    def test_parse_and_compile(self):
+        mod = routefmt.parse(HEAD2 + "@a1\n  accept 900001 manual\n  accept 900002\n")
+        self.assertEqual([], mod.errors)
+        a, b = mod.steps[0].elements
+        self.assertEqual({"q": 900001, "manual": True}, a.args)
+        self.assertTrue(a.v2)
+        self.assertEqual("{ 1, 900001, 32, 0, manual = true }", compiler._element2(a))
+        self.assertEqual("{ 1, 900002, 32, 0 }", compiler._element2(b))
+
+    def test_bad_flag(self):
+        self.assertTrue(msgs(HEAD2 + "@a1\n  accept 900001 manuell\n"))
+
+
+class HearthstonePair(unittest.TestCase):
+    """"pair=<id>" (owner 27.12.2026): the steps of a hearthstone pair are one choice."""
+
+    def test_parse_and_compile(self):
+        mod = routefmt.parse(HEAD2 + "@a1 until=a3 pair=a1\n  hs\n@a2 until=a3 pair=a1\n  area 976\n@a3\n  accept 900001\n")
+        self.assertEqual([], mod.errors)
+        self.assertEqual("a1", mod.steps[1].opts["pair"])
+        self.assertIn('pair = "a1"', compiler._step2(mod.steps[1]))
+        self.assertNotIn("pair", compiler._step2(mod.steps[2]))
+
+    def test_pair_names_no_step(self):
+        self.assertTrue(msgs(HEAD2 + "@a1 pair=a9\n  hs\n"))
+
+
+class TurninNowaitSwitch(unittest.TestCase):
+    """TURNIN_NOWAIT (owner 27.12.2026): one value turns `nowait` off in the compiled data."""
+
+    def el(self):
+        mod = routefmt.parse(HEAD2 + "@a1\n  turnin 900001 nowait\n")
+        self.assertEqual([], mod.errors)
+        return mod.steps[0].elements[0]
+
+    def test_on(self):
+        self.assertTrue(compiler.TURNIN_NOWAIT)
+        self.assertEqual("{ 3, 900001, 32, 0, nowait = true }", compiler._element2(self.el()))
+
+    def test_off_turns_it_back(self):
+        old = compiler.TURNIN_NOWAIT
+        compiler.TURNIN_NOWAIT = False
+        try:
+            self.assertEqual("{ 3, 900001, 32, 0 }", compiler._element2(self.el()))
+        finally:
+            compiler.TURNIN_NOWAIT = old
 
 
 class SupplyMarker(unittest.TestCase):
@@ -437,3 +527,29 @@ class SupplyMarker(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BlockList(unittest.TestCase):
+    """Typical AI phrases stay blocked, instructions with the same words pass (26.12.2026)."""
+
+    def test_advertising_is_blocked(self):
+        for text in (
+            "Lass dich von der Atmosphäre verzaubern.",
+            "Lass dich{warn} verzaubern{/warn}.",
+            "Lasst euch verzaubern.",
+            "Klick die {obj|epische Truhe} an.",
+            "Geh zu {npc|Gar'thok 🙂}.",
+            "Klick das {obj|GESUCHT! Schild} an!",
+            "Tauche ein in die Welt.",
+        ):
+            self.assertTrue(lint.blocked(text), text)
+
+    def test_instructions_pass(self):
+        for text in (
+            "Stirb und lass dich beim {npc|Geistheiler} wiederbeleben.",
+            "Verlass dich nicht darauf.",
+            "Im Wald taucht ein Trupp auf.",
+            "Klick das {obj|GESUCHT! Schild} an.",
+            "Lass dich fallen. Die Feuer verzaubern dich.",
+        ):
+            self.assertEqual(lint.blocked(text), [], text)

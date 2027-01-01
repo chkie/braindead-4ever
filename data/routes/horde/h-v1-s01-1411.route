@@ -16,20 +16,34 @@
   goto 1411 -4251.46,-607.35
   accept 4641
   target 10176 | src=route,eglink status=unbestätigt
-@s2 until=next << class=MAGE,SHAMAN,WARLOCK,WARRIOR or class=PRIEST
+  text vs01-s1-z1
+  text vs01-s1-z2 quests=4641
+@s2 << class=MAGE,SHAMAN,WARLOCK,WARRIOR or class=PRIEST
   unless money >100
+  unless worth >=35 << class=WARLOCK
+  unless worth >=60 << class=MAGE
+  unless worth >=50 << class=PRIEST
+  unless worth >=10 << class=SHAMAN,WARRIOR
   goto 1411 -4281.07,-720.15 r=30 via << class=PRIEST or class=MAGE,WARLOCK
   goto 1411 -4299.05,-494.9 r=30 via << class=SHAMAN,WARRIOR
   kill 3098 | src=route,eglink status=unbestätigt
+  text vs01-s2-z1 << class=WARLOCK
+  text vs01-s2-z2 << class=MAGE
+  text vs01-s2-z3 << class=PRIEST
+  text vs01-s2-z4 << class=WARRIOR or class=SHAMAN
 @s3 << class=WARLOCK
   goto 1411 -4214.45,-623.92
   accept 1485
   target 5765 | src=route,eglink status=unbestätigt
+  text vs01-s3-z1
+  text vs01-s3-z2 quests=1485
 @s4 << class=SHAMAN,WARRIOR
   unless money >100
   goto 1411 -4214.45,-565.75
   vendor
   target 3158 | src=route,eglink status=unbestätigt
+  text vs01-s4-z1
+  text vs01-s4-z2
 @s5
   goto 1411 -4198.05,-605.59 r=12 via << class=HUNTER,MAGE,ROGUE,WARLOCK or class=PRIEST
   goto 1411 -4198.58,-602.41 r=12 via << class=SHAMAN,WARRIOR
@@ -37,6 +51,9 @@
   turnin 4641
   accept 788
   target 3143 | src=route,eglink status=unbestätigt
+  text vs01-s5-z1
+  text vs01-s5-z2 quests=4641
+  text vs01-s5-z3 quests=788
 @s6 << class=SHAMAN,WARRIOR
   goto 1411 -4198.05,-605.59 r=10 via
   goto 1411 -4230.31,-639.43 << class=WARRIOR
@@ -45,6 +62,10 @@
   learn 8017 << class=SHAMAN
   target 3153 << class=WARRIOR | src=route,eglink status=unbestätigt
   target 3157 << class=SHAMAN | src=route,eglink status=unbestätigt
+  text vs01-s6-z1 << class=WARRIOR
+  text vs01-s6-z2 << class=SHAMAN
+  text vs01-s6-z3 << class=WARRIOR
+  text vs01-s6-z4 << class=SHAMAN
 @s7 until=s12 << class=WARLOCK
   unless rules hardcore
   unless money <100
@@ -52,6 +73,7 @@
   goto 1411 -4143.06,-594.31 r=12 via
   goto 1411 -4120.86,-589.72 r=12 via
   goto 1411 -4111.87,-607 r=12
+  text vs01-s7-z1
 @s8 until=next << class=WARLOCK
   unless rules hardcore
   unless money >100
@@ -59,46 +81,64 @@
   goto 1411 -4143.06,-594.31 r=12 via
   goto 1411 -4120.86,-589.72 r=12 via
   goto 1411 -4107.11,-604.18 r=12
+  text vs01-s8-z1
 @s9 until=next << class=WARLOCK
   when rules hardcore
   goto 1411 -4157.87,-601.36 r=12 via
   goto 1411 -4143.06,-594.31 r=12 via
   goto 1411 -4120.86,-589.72 r=12 via
   goto 1411 -4107.11,-604.18 r=12
+  text vs01-s9-z1
 @s10 << class=WARLOCK
   unless rules hardcore
   unless money >100
   goto 1411 -4107.11,-604.18
   vendor
   target 12776 | src=route,eglink status=unbestätigt
+  text vs01-s10-z1
+  text vs01-s10-z2
 @s11 << class=WARLOCK
   when rules hardcore
   goto 1411 -4107.11,-604.18
   vendor
   target 12776 | src=route,eglink status=unbestätigt
+  text vs01-s11-z1
+  text vs01-s11-z2
 @s12 << class=WARLOCK
   goto 1411 -4111.87,-607
   learn 348
   target 3156 | src=route,eglink status=unbestätigt
+  text vs01-s12-z1
+  text vs01-s12-z2
 @s13 << class=HUNTER,MAGE or class=PRIEST
-  unless money <50 << class=PRIEST or class=MAGE
+  unless worth <50 << class=PRIEST or class=MAGE
   unless money <40 << class=HUNTER
   goto 1411 -4214.45,-565.4
+  vendor << class=PRIEST or class=MAGE
   collect 159 10 for=6394.1 << class=PRIEST or class=MAGE
   collect 2512 1000 for=6394.1 << class=HUNTER
   target 3158 | src=route,eglink status=unbestätigt
+  text vs01-s13-z1
+  text vs01-s13-z2 << class=PRIEST or class=MAGE
+  text vs01-s13-z3 << class=WARRIOR or class=PALADIN or class=ROGUE or class=PRIEST or class=SHAMAN or class=MAGE,WARLOCK or class=DRUID
+  text vs01-s13-z4 << class=HUNTER
 @s14 << class=WARLOCK
   unless money <25
   goto 1411 -4214.45,-565.4
   collect 159 5 for=6394.1
   target 3158 | src=route,eglink status=unbestätigt
+  text vs01-s14-z1
+  text vs01-s14-z2
 @s15 until=next << class=WARLOCK
   goto 1411 -4266.26,-563.29 r=25 via
   complete 788.1
   kill 3098 | src=route,eglink status=unbestätigt
+  text vs01-s15-z1
+  text vs01-s15-z2
 @s16 << class=WARLOCK
   when quest log 1485
   goto 1411 -4357.74,-180.47 r=100
+  text vs01-s16-z1
 @s17 loop << class=WARLOCK
   goto 1411 -4282.13,-250.97 r=0
   goto 1411 -4282.13,-250.97 r=40 via
@@ -118,24 +158,32 @@
   goto 1411 -4281.07,-148.75 r=40 via
   complete 1485.1
   kill 3101 | src=route,eglink status=unbestätigt
+  text vs01-s17-z1
 @s18 until=s20
   goto 1411 -4266.26,-563.29 r=35 via << race=ORC class=!WARLOCK or race=TROLL class=!WARLOCK
   goto 1411 -4283.18,-512.53 r=45 via << race=ORC class=!WARLOCK or race=TROLL class=!WARLOCK
   complete 788.1
   kill 3098 | src=route,eglink status=unbestätigt
+  text vs01-s18-z1
 @s19
   goto 1411 -4108.7,-397.96
   accept 790
   target 3287 | src=route,eglink status=unbestätigt
+  text vs01-s19-z1
+  text vs01-s19-z2 quests=790
 @s20
   goto 1411 -4109.22,-546.37
   complete 790.1
   kill 3281 | src=route,eglink status=unbestätigt
+  text vs01-s20-z1
 @s21
   goto 1411 -4108.7,-397.96
   turnin 790
   accept 804
   target 3287 | src=route,eglink status=unbestätigt
+  text vs01-s21-z1
+  text vs01-s21-z2 quests=790
+  text vs01-s21-z3 quests=804
 @s22 loop
   goto 1411 -4146.24,-483.97 r=0
   goto 1411 -4146.24,-483.97 r=40 via
@@ -162,6 +210,7 @@
   goto 1411 -4182.72,-448.72 r=40 via
   complete 788.1
   kill 3098 | src=route,eglink status=unbestätigt
+  text vs01-s22-z1
 @s23 loop << class=WARLOCK
   goto 1411 -4146.24,-483.97 r=0
   goto 1411 -4146.24,-483.97 r=40 via
@@ -188,26 +237,38 @@
   goto 1411 -4182.72,-448.72 r=40 via
   xp 3+685
   kill 3098 | src=route,eglink status=unbestätigt
+  text vs01-s23-z1
 @s24 hidden
-@s25 until=s27 << class=WARLOCK
+@s25 << class=WARLOCK
   unless money >100
+  unless worth >=100
   kill 3098 | src=route,eglink status=unbestätigt
+  text vs01-s25-z1
 @s26 << class=ROGUE
   goto 1411 -4214.45,-565.4
   vendor
   target 3158 | src=route,eglink status=unbestätigt
+  text vs01-s26-z1
+  text vs01-s26-z2
 @s27 << class=WARLOCK
   goto 1411 -4214.4,-624
   turnin 1485
   accept 1499
   target 5765 | src=route,eglink status=unbestätigt
+  text vs01-s27-z1
+  text vs01-s27-z2 quests=1485
+  text vs01-s27-z3 quests=1499
 @s28 until=s30 << class=WARLOCK
   cast 688
+  text vs01-s28-z1
 @s29 << class=WARLOCK
   goto 1411 -4228.19,-629.2
   turnin 1499
   accept 794
   target 3145 | src=route,eglink status=unbestätigt
+  text vs01-s29-z1
+  text vs01-s29-z2 quests=1499
+  text vs01-s29-z3 quests=794
 @s30
   goto 1411 -4198.05,-605.59 r=12 via << class=WARLOCK
   goto 1411 -4198.58,-602.41 r=12 via << race=ORC class=!WARLOCK or race=TROLL class=!WARLOCK
@@ -231,9 +292,29 @@
   turnin 804 reward=1 << class=SHAMAN
   turnin 804 << race=ORC class=!SHAMAN or race=TROLL class=!SHAMAN
   target 3143 | src=route,eglink status=unbestätigt
+  text vs01-s30-z1
+  text vs01-s30-z2 quests=788 << class=SHAMAN
+  text vs01-s30-z3 quests=788 << class=WARRIOR or class=PALADIN or class=HUNTER or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  text vs01-s30-z4 quests=789
+  text vs01-s30-z5 quests=2383 << race=ORC class=WARRIOR
+  text vs01-s30-z6 quests=3065 << race=TROLL class=WARRIOR
+  text vs01-s30-z7 quests=3082 << race=TROLL class=HUNTER
+  text vs01-s30-z8 quests=3083 << race=TROLL class=ROGUE
+  text vs01-s30-z9 quests=3084 << race=TROLL class=SHAMAN
+  text vs01-s30-z10 quests=3085 << race=TROLL class=PRIEST
+  text vs01-s30-z11 quests=3086 << race=TROLL class=MAGE
+  text vs01-s30-z12 quests=98575 << race=TROLL class=WARLOCK
+  text vs01-s30-z13 quests=3087 << race=ORC class=HUNTER
+  text vs01-s30-z14 quests=3088 << race=ORC class=ROGUE
+  text vs01-s30-z15 quests=3089 << race=ORC class=SHAMAN
+  text vs01-s30-z16 quests=3090 << race=ORC class=WARLOCK
+  text vs01-s30-z17 quests=98576 << race=ORC class=MAGE
+  text vs01-s30-z18 quests=804 << class=SHAMAN
+  text vs01-s30-z19 quests=804 << class=WARRIOR or class=PALADIN or class=HUNTER or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
 @s31 until=s33 << class=ROGUE
   goto 1411 -4157.87,-601.36 r=12 via
   goto 1411 -4144.65,-588.67 r=12
+  text vs01-s31-z1
 @s32 << class=ROGUE
   unless money <400
   unless level <4
@@ -242,24 +323,36 @@
   turnin 3088 << race=ORC
   learn 53
   target 3155 | src=route,eglink status=unbestätigt
+  text vs01-s32-z1
+  text vs01-s32-z2 quests=3083 << race=TROLL class=ROGUE
+  text vs01-s32-z3 quests=3088 << race=ORC class=ROGUE
+  text vs01-s32-z4
 @s33 << class=ROGUE
   goto 1411 -4144.65,-588.67
   turnin 3083 << race=!ORC
   turnin 3088 << race=ORC
   target 3155 | src=route,eglink status=unbestätigt
+  text vs01-s33-z1
+  text vs01-s33-z2 quests=3083 << race=TROLL class=ROGUE
+  text vs01-s33-z3 quests=3088 << race=ORC class=ROGUE
 @s34 opt
   when quest complete 97279
   goto 1411 -4102.4,-588.9
   turnin 97279
   target 3159 | src=route,eglink status=unbestätigt
+  text vs01-s34-z1
+  text vs01-s34-z2 quests=97279
 @s35 opt
   abandon 97279
+  text vs01-s35-z1 quests=97279
 @s36 << class=SHAMAN
   when gear 16 quality <7
   when gear 16 dps <1.9
   goto 1411 -4102.6,-588.8
   vendor
   target 3159 | src=route,eglink status=unbestätigt
+  text vs01-s36-z1
+  text vs01-s36-z2
 @s37 << class=SHAMAN
   unless money <97
   when gear 16 quality <7
@@ -267,26 +360,40 @@
   goto 1411 -4102.6,-588.8
   collect 2132 1 for=5441.1
   target 3159 | src=route,eglink status=unbestätigt
+  text vs01-s37-z1
+  text vs01-s37-z2
 @s38 << class=ROGUE,WARRIOR
   goto 1411 -4106,-593.4
   learn 2575
   collect 2901 1 for=792.1
   target 267328 | src=route,eglink status=unbestätigt
+  text vs01-s38-z1
+  text vs01-s38-z2
+  text vs01-s38-z3
+  text vs01-s38-z4
 @s39 << class=WARLOCK
   unless money >100
   goto 1411 -4107.11,-604.18
   vendor
   target 12776 | src=route,eglink status=unbestätigt
+  text vs01-s39-z1
+  text vs01-s39-z2
 @s40 << class=WARLOCK
   goto 1411 -4111.87,-607
   turnin 3090 << race=ORC
   turnin 98575 << race=!ORC
   learn 172
   target 3156 | src=route,eglink status=unbestätigt
+  text vs01-s40-z1
+  text vs01-s40-z2 quests=3090 << race=ORC class=WARLOCK
+  text vs01-s40-z3 quests=98575 << race=TROLL class=WARLOCK
+  text vs01-s40-z4
 @s41
   goto 1411 -4221.85,-561.52 r=0 via
   accept 4402
   target 9796 | src=route,eglink status=unbestätigt
+  text vs01-s41-z1
+  text vs01-s41-z2 quests=4402
 @s42 << class=HUNTER,MAGE,WARLOCK,WARRIOR or class=PRIEST
   unless money >1000 << class=WARRIOR
   when item 159 <15 << class=PRIEST or class=MAGE,WARLOCK
@@ -295,41 +402,65 @@
   collect 2512 1000 for=6394.1 << class=HUNTER
   vendor
   target 3158 | src=route,eglink status=unbestätigt
+  text vs01-s42-z1
+  text vs01-s42-z2 << class=PALADIN or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  text vs01-s42-z3 << class=HUNTER
+  text vs01-s42-z4
 @s43 after=s41 << class=SHAMAN
   goto 1411 -4203.87,-623.92
   turnin 3084 << race=!ORC
   turnin 3089 << race=ORC
   target 3157 | src=route,eglink status=unbestätigt
+  text vs01-s43-z1
+  text vs01-s43-z2 quests=3084 << race=TROLL
+  text vs01-s43-z3 quests=3089 << race=ORC
 @s44 after=s41 << class=MAGE
   goto 1411 -4210.22,-625.33
   turnin 3086 << race=!ORC
   turnin 98576 << race=ORC
   learn 1459
   target 5884 | src=route,eglink status=unbestätigt
+  text vs01-s44-z1
+  text vs01-s44-z2 quests=3086 << race=TROLL class=MAGE
+  text vs01-s44-z3 quests=98576 << race=ORC class=MAGE
+  text vs01-s44-z4
 @s45 after=s41 << race=ORC class=!WARLOCK or race=TROLL class=!WARLOCK
   goto 1411 -4228.19,-629.2
   accept 792
   target 3145 | src=route,eglink status=unbestätigt
+  text vs01-s45-z1
+  text vs01-s45-z2 quests=792
 @s46 << class=HUNTER
   goto 1411 -4227.66,-635.2
   turnin 3082 << race=!ORC
   turnin 3087 << race=ORC
   target 3154 | src=route,eglink status=unbestätigt
+  text vs01-s46-z1
+  text vs01-s46-z2 quests=3082 << race=TROLL
+  text vs01-s46-z3 quests=3087 << race=ORC
 @s47 << class=WARRIOR
   goto 1411 -4230.31,-639.43
   turnin 2383 << race=ORC
   turnin 3065 << race=!ORC
   target 3153 | src=route,eglink status=unbestätigt
+  text vs01-s47-z1
+  text vs01-s47-z2 quests=2383 << race=ORC
+  text vs01-s47-z3 quests=3065 << race=TROLL
 @s48 << race=ORC class=!WARLOCK or race=TROLL class=!WARLOCK
   goto 1411 -4322.31,-611.58
   accept 5441
   target 11378 | src=route,eglink status=unbestätigt
+  text vs01-s48-z1
+  text vs01-s48-z2 quests=5441
 @s49 after=s41 << class=WARLOCK
   goto 1411 -4322.31,-611.58
   accept 5441
   target 11378 | src=route,eglink status=unbestätigt
+  text vs01-s49-z1
+  text vs01-s49-z2 quests=5441
 @s50 until=s59
   complete 4402.1
+  text vs01-s50-z1
 @s51 until=s54
   goto 1411 -4340.82,-628.5 r=20 via
   goto 1411 -4375.71,-507.59 r=45 via
@@ -337,9 +468,11 @@
   complete 5441.1
   target 10556 | src=route,eglink status=unbestätigt
   use 16114
+  text vs01-s51-z1
 @s52 until=s53 << race=ORC class=!WARLOCK or race=TROLL class=!WARLOCK
   complete 789.1
   kill 3124 | src=route,eglink status=unbestätigt
+  text vs01-s52-z1
 @s53 loop << race=ORC class=!WARLOCK or race=TROLL class=!WARLOCK
   goto 1411 -4282.13,-250.97 r=0
   goto 1411 -4282.13,-250.97 r=40 via
@@ -359,6 +492,7 @@
   goto 1411 -4281.07,-148.75 r=40 via
   complete 792.1
   kill 3101 | src=route,eglink status=unbestätigt
+  text vs01-s53-z1
 @s54 loop
   goto 1411 -4249.87,-246.04 r=0
   goto 1411 -4249.87,-246.04 r=40 via
@@ -410,6 +544,7 @@
   goto 1411 -4284.24,-283.05 r=40 via
   complete 789.1
   kill 3124 | src=route,eglink status=unbestätigt
+  text vs01-s54-z1
 @s55 loop
   goto 1411 -4340.82,-628.5 r=0
   goto 1411 -4340.82,-628.5 r=25 via
@@ -425,6 +560,7 @@
   complete 5441.1
   target 10556 | src=route,eglink status=unbestätigt
   use 16114
+  text vs01-s55-z1
 @s56 loop
   goto 1411 -4146.24,-483.97 r=0
   goto 1411 -4146.24,-483.97 r=40 via
@@ -453,11 +589,14 @@
   kill 3098 | src=route,eglink status=unbestätigt
   kill 3124 | src=route,eglink status=unbestätigt
   kill 3101 | src=route,eglink status=unbestätigt
+  text vs01-s56-z1
 @s57
   when quest complete 4402
   goto 1411 -4221.85,-561.52
   turnin 4402
   target 9796 | src=route,eglink status=unbestätigt
+  text vs01-s57-z1
+  text vs01-s57-z2 quests=4402
 @s58
   unless money >1000 << class=ROGUE,WARRIOR
   when item 159 <5 << class=PRIEST or class=MAGE,WARLOCK
@@ -467,12 +606,19 @@
   collect 2512 1000 for=6394.1 << class=HUNTER
   vendor
   target 3158 | src=route,eglink status=unbestätigt
+  text vs01-s58-z1
+  text vs01-s58-z2 << class=PALADIN or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  text vs01-s58-z3 << class=HUNTER
+  text vs01-s58-z4
 @s59
   goto 1411 -4198.58,-602.41 r=12 via
   goto 1411 -4186.42,-599.95
   turnin 789 reward=2 << class=SHAMAN
   turnin 789 << race=ORC class=!SHAMAN or race=TROLL class=!SHAMAN
   target 3143 | src=route,eglink status=unbestätigt
+  text vs01-s59-z1
+  text vs01-s59-z2 quests=789 << class=SHAMAN
+  text vs01-s59-z3 quests=789 << class=WARRIOR or class=PALADIN or class=HUNTER or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
 @s60 << class=SHAMAN
   learn 8042
   goto 1411 -4203.87,-623.92
@@ -480,27 +626,40 @@
   goto 1411 -4204.4,-629.91
   target 3157 | src=route,eglink status=unbestätigt
   target 5887 | src=route,eglink status=unbestätigt
+  text vs01-s60-z1
+  text vs01-s60-z2
+  text vs01-s60-z3 quests=1516
 @s61 << class=MAGE
   goto 1411 -4210.22,-625.33
   learn 116
   target 5884 | src=route,eglink status=unbestätigt
+  text vs01-s61-z1
+  text vs01-s61-z2
 @s62 << class=PRIEST
   unless money <110
   goto 1411 -4202.28,-617.22
   learn 1243
   learn 589
   target 3707 | src=route,eglink status=unbestätigt
+  text vs01-s62-z1
+  text vs01-s62-z2
+  text vs01-s62-z3
 @s63 << class=PRIEST
   unless money <100
   goto 1411 -4202.28,-617.22
   learn 589
   target 3707 | src=route,eglink status=unbestätigt
+  text vs01-s63-z1
+  text vs01-s63-z2
 @s64 << class=PRIEST
   unless money <210
   goto 1411 -4202.28,-617.22
   learn 589
   turnin 3085
   target 3707 | src=route,eglink status=unbestätigt
+  text vs01-s64-z1
+  text vs01-s64-z2
+  text vs01-s64-z3 quests=3085
 @s65 << class=PRIEST
   unless money <110
   goto 1411 -4202.28,-617.22
@@ -508,23 +667,35 @@
   learn 589
   turnin 3085
   target 3707 | src=route,eglink status=unbestätigt
+  text vs01-s65-z1
+  text vs01-s65-z2
+  text vs01-s65-z3
+  text vs01-s65-z4 quests=3085
 @s66 << class=PRIEST
   unless money <100
   goto 1411 -4202.28,-617.22
   learn 589
   turnin 3085
   target 3707 | src=route,eglink status=unbestätigt
+  text vs01-s66-z1
+  text vs01-s66-z2
+  text vs01-s66-z3 quests=3085
 @s67 << race=ORC class=!WARLOCK or race=TROLL class=!WARLOCK
   goto 1411 -4228.19,-629.2
   turnin 792
   accept 794
   target 3145 | src=route,eglink status=unbestätigt
+  text vs01-s67-z1
+  text vs01-s67-z2 quests=792
+  text vs01-s67-z3 quests=794
 @s68 << class=HUNTER
   unless level <4
   unless money <100
   goto 1411 -4227.66,-635.2
   learn 1978
   target 3154 | src=route,eglink status=unbestätigt
+  text vs01-s68-z1
+  text vs01-s68-z2
 @s69 << class=WARRIOR
   unless money <200
   unless spell 772
@@ -532,26 +703,37 @@
   learn 100
   learn 772
   target 3153 | src=route,eglink status=unbestätigt
+  text vs01-s69-z1
+  text vs01-s69-z2
+  text vs01-s69-z3
 @s70 << class=WARRIOR
   goto 1411 -4230.31,-639.43
   learn 772
   target 3153 | src=route,eglink status=unbestätigt
+  text vs01-s70-z1
+  text vs01-s70-z2
 @s71 << class=WARRIOR
   unless money <100
   goto 1411 -4230.31,-639.43
   learn 100
   target 3153 | src=route,eglink status=unbestätigt
+  text vs01-s71-z1
+  text vs01-s71-z2
 @s72
   goto 1411 -4322.31,-611.58
   turnin 5441
   accept 6394
   target 11378 | src=route,eglink status=unbestätigt
+  text vs01-s72-z1
+  text vs01-s72-z2 quests=5441
+  text vs01-s72-z3 quests=6394
 @s73 until=next
   when quest log 4402
   xp 4+1720
   kill 3098 | src=route,eglink status=unbestätigt
   kill 3124 | src=route,eglink status=unbestätigt
   kill 3101 | src=route,eglink status=unbestätigt
+  text vs01-s73-z1
 @s74 loop
   goto 1411 -4324.43,-480.1 r=0
   goto 1411 -4259.92,-411.01 r=25 via
@@ -566,6 +748,7 @@
   goto 1411 -4398.98,-411.71 r=25 via
   goto 1411 -4324.43,-480.1 r=25 via
   complete 4402.1
+  text vs01-s74-z1
 @s75 opt loop << class=HUNTER,MAGE,WARLOCK or class=PRIEST
   when quest log 4402
   goto 1411 -4282.13,-250.97 r=0
@@ -586,6 +769,7 @@
   goto 1411 -4281.07,-148.75 r=40 via
   xp 4+1720
   kill 3101 | src=route,eglink status=unbestätigt
+  text vs01-s75-z1
 @s76 opt loop << class=HUNTER,MAGE,WARLOCK or class=PRIEST
   when quest done 4402
   goto 1411 -4282.13,-250.97 r=40 via
@@ -605,24 +789,30 @@
   goto 1411 -4281.07,-148.75 r=40 via
   xp 5
   kill 3101 | src=route,eglink status=unbestätigt
+  text vs01-s76-z1
 @s77 until=s80
   when quest log 6394
   goto 1411 -4360.38,-175.18 r=30
+  text vs01-s77-z1
 @s78 until=s80 after=s77
   when quest log 6394
   goto 1411 -4361.44,-144.16 r=15 via
   goto 1411 -4311.74,-113.14 r=15 via
   goto 1411 -4274.19,-87.76 r=10
+  text vs01-s78-z1
 @s79 until=s81 after=s77 << class=SHAMAN
   complete 1516.1
   kill 3102 | src=route,eglink status=unbestätigt
+  text vs01-s79-z1
 @s80
   goto 1411 -4274.19,-87.76
   complete 6394.1
+  text vs01-s80-z1
 @s81
   goto 1411 -4220.26,-59.56
   complete 794.1
   kill 3183 | src=route,eglink status=unbestätigt
+  text vs01-s81-z1
 @s82 loop << class=SHAMAN
   goto 1411 -4220.26,-59.56 r=0
   goto 1411 -4220.26,-59.56 r=25 via
@@ -647,6 +837,7 @@
   goto 1411 -4250.4,-88.82 r=25 via
   complete 1516.1
   kill 3102 | src=route,eglink status=unbestätigt
+  text vs01-s82-z1
 @s83 opt loop
   when quest done 4402
   goto 1411 -4220.26,-59.56 r=25 via
@@ -671,6 +862,8 @@
   goto 1411 -4250.4,-88.82 r=25 via
   xp 5+1680 << race=ORC class=!SHAMAN or race=TROLL class=!SHAMAN
   xp 5+690 << class=SHAMAN
+  text vs01-s83-z1 << class=WARRIOR or class=PALADIN or class=HUNTER or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  text vs01-s83-z2 << class=SHAMAN
 @s84 opt loop
   when quest log 4402
   goto 1411 -4220.26,-59.56 r=25 via
@@ -695,20 +888,30 @@
   goto 1411 -4250.4,-88.82 r=25 via
   xp 5+1300 << race=ORC class=!SHAMAN or race=TROLL class=!SHAMAN
   xp 5+310 << class=SHAMAN
+  text vs01-s84-z1 << class=WARRIOR or class=PALADIN or class=HUNTER or class=ROGUE or class=PRIEST or class=MAGE,WARLOCK or class=DRUID
+  text vs01-s84-z2 << class=SHAMAN
 @s85 until=s94
   unless rules hardcore
   goto 1411 -4326.01,-41.23
   deathskip
+  target 6491 | src=route,eglink status=unbestätigt
+  text vs01-s85-z1
+  text vs01-s85-z2
 @s86
   unless rules hardcore
   goto 1411 -4709.36,274.96
   accept 784
   target 3139 | src=route,eglink status=unbestätigt
+  text vs01-s86-z1
+  text vs01-s86-z2
+  text vs01-s86-z3 quests=784
 @s87
   unless rules hardcore
   goto 1411 -4665.4,311.9
   accept 96825
   target 3191 | src=route,eglink status=unbestätigt
+  text vs01-s87-z1
+  text vs01-s87-z2 quests=96825
 @s88 until=next
   unless rules hardcore
   goto 1411 -4617.88,290.47 r=12 via
@@ -716,6 +919,7 @@
   goto 1411 -4616.82,317.26 r=12 via
   goto 1411 -4604.13,364.49 r=12 via
   goto 1411 -4588.8,383.53 r=10
+  text vs01-s88-z1
 @s89 until=next
   unless rules hardcore
   goto 1411 -4593.03,384.94 r=6 via
@@ -725,48 +929,67 @@
   goto 1411 -4594.62,386.35 r=6 via
   goto 1411 -4595.15,399.74 r=6 via
   goto 1411 -4585.1,396.92 r=8
+  text vs01-s89-z1
 @s90
   unless rules hardcore
   goto 1411 -4600.43,384.59
   accept 791
   target 3147 | src=route,eglink status=unbestätigt
+  text vs01-s90-z1
+  text vs01-s90-z2 quests=791
 @s91 << class=ROGUE,WARRIOR
   unless rules hardcore
   goto 1411 -4701.95,366.96
   learn 2575
   target 3175 | src=route,eglink status=unbestätigt
+  text vs01-s91-z1
+  text vs01-s91-z2
+  text vs01-s91-z3
 @s92 << class=ROGUE,WARRIOR
   unless rules hardcore
   goto 1411 -4706.71,358.15
   collect 2901 1 for=784.1
   target 3167 | src=route,eglink status=unbestätigt
+  text vs01-s92-z1
+  text vs01-s92-z2
 @s93 << class=ROGUE,WARRIOR
   unless rules hardcore
   unless skill 164 >=1
   goto 1411 -4714.64,372.6
   learn 2018
   target 3174 | src=route,eglink status=unbestätigt
+  text vs01-s93-z1
+  text vs01-s93-z2
 @s94
   unless rules hardcore
   goto 1411 -4815.2,306.8
   accept 96822
   target 266940 | src=route,eglink status=unbestätigt
+  text vs01-s94-z1
+  text vs01-s94-z2 quests=96822
 @s95 until=next
   hs
   use 6948
+  text vs01-s95-z1
 @s96
   goto 1411 -4322.31,-611.58
   turnin 6394
   target 11378 | src=route,eglink status=unbestätigt
+  text vs01-s96-z1
+  text vs01-s96-z2 quests=6394
 @s97
   goto 1411 -4221.85,-561.52
   turnin 4402
   target 9796 | src=route,eglink status=unbestätigt
+  text vs01-s97-z1
+  text vs01-s97-z2 quests=4402
 @s98
   when quest log 794
   goto 1411 -4214.45,-565.4
   vendor
   target 3158 | src=route,eglink status=unbestätigt
+  text vs01-s98-z1
+  text vs01-s98-z2
 @s99 << class=SHAMAN
   unless level <6
   learn 332
@@ -776,55 +999,85 @@
   accept 1517
   target 5887 | src=route,eglink status=unbestätigt
   goto 1411 -4204.4,-629.91
+  text vs01-s99-z1
+  text vs01-s99-z2
+  text vs01-s99-z3 quests=1516
+  text vs01-s99-z4 quests=1517
 @s100 << class=SHAMAN
   goto 1411 -4204.4,-629.91
   turnin 1516
   accept 1517
   target 5887 | src=route,eglink status=unbestätigt
+  text vs01-s100-z1
+  text vs01-s100-z2 quests=1516
+  text vs01-s100-z3 quests=1517
 @s101
   goto 1411 -4228.19,-629.2
   turnin 794
   accept 805
   target 3145 | src=route,eglink status=unbestätigt
+  text vs01-s101-z1
+  text vs01-s101-z2 quests=794
+  text vs01-s101-z3 quests=805
 @s102
   when quest done 794
   goto 1411 -4223.8,-631
   accept 96652
+  text vs01-s102-z1
+  text vs01-s102-z2 quests=96652
 @s103 << class=PRIEST
   goto 1411 -4202.28,-617.22
   accept 5649
   learn 591
   learn 17
   target 3707 | src=route,eglink status=unbestätigt
+  text vs01-s103-z1
+  text vs01-s103-z2 quests=5649
+  text vs01-s103-z3
+  text vs01-s103-z4
 @s104 << class=MAGE
   goto 1411 -4210.22,-625.33
   learn 143
   learn 2136
   target 5884 | src=route,eglink status=unbestätigt
+  text vs01-s104-z1
+  text vs01-s104-z2
+  text vs01-s104-z3
 @s105 << class=HUNTER
   unless money <200
   goto 1411 -4227.66,-635.2
   learn 1130
   learn 3044
   target 3154 | src=route,eglink status=unbestätigt
+  text vs01-s105-z1
+  text vs01-s105-z2
+  text vs01-s105-z3
 @s106 << class=HUNTER
   goto 1411 -4227.66,-635.2
   learn 3044
   target 3154 | src=route,eglink status=unbestätigt
+  text vs01-s106-z1
+  text vs01-s106-z2
 @s107 << class=WARRIOR
   unless money <200
   goto 1411 -4230.31,-639.43
   learn 3127
   learn 6343
   target 3153 | src=route,eglink status=unbestätigt
+  text vs01-s107-z1
+  text vs01-s107-z2
+  text vs01-s107-z3
 @s108 << class=WARRIOR
   goto 1411 -4230.31,-639.43
   learn 3127
   target 3153 | src=route,eglink status=unbestätigt
+  text vs01-s108-z1
+  text vs01-s108-z2
 @s109 until=s111 << class=ROGUE
   goto 1411 -4190.12,-603.12 r=15 via
   goto 1411 -4157.87,-601.36 r=12 via
   goto 1411 -4144.65,-588.67 r=12
+  text vs01-s109-z1
 @s110 << class=ROGUE
   unless money <200
   unless level <6
@@ -832,17 +1085,23 @@
   learn 1757
   learn 1776
   target 3155 | src=route,eglink status=unbestätigt
+  text vs01-s110-z1
+  text vs01-s110-z2
+  text vs01-s110-z3
 @s111 << class=ROGUE
   unless level <6
   goto 1411 -4144.65,-588.67
   learn 1757
   target 3155 | src=route,eglink status=unbestätigt
+  text vs01-s111-z1
+  text vs01-s111-z2
 @s112 until=s113 << class=WARLOCK
   goto 1411 -4190.12,-603.12 r=15 via
   goto 1411 -4157.87,-601.36 r=12 via
   goto 1411 -4143.06,-594.31 r=12 via
   goto 1411 -4120.86,-589.72 r=12 via
   goto 1411 -4107.11,-604.18 r=12
+  text vs01-s112-z1
 @s113 << class=WARLOCK
   unless money <300
   unless spell 6307
@@ -850,16 +1109,24 @@
   collect 16321 1 for=817.1
   vendor
   target 12776 | src=route,eglink status=unbestätigt
+  text vs01-s113-z1
+  text vs01-s113-z2
+  text vs01-s113-z3
 @s114 << class=WARLOCK
   unless money <200
   goto 1411 -4111.87,-607
   learn 695
   learn 1454
   target 3156 | src=route,eglink status=unbestätigt
+  text vs01-s114-z1
+  text vs01-s114-z2
+  text vs01-s114-z3
 @s115 opt << class=WARLOCK
   goto 1411 -4111.87,-607
   learn 695
   target 3156 | src=route,eglink status=unbestätigt
+  text vs01-s115-z1
+  text vs01-s115-z2
 @s116 until=s118 << class=SHAMAN
   when quest log 1517
   goto 1411 -4255.16,-645.07 r=25 via
@@ -869,24 +1136,34 @@
   goto 1411 -4220.79,-841.76 r=10 via
   goto 1411 -4266.26,-853.39 r=15 via
   goto 1411 -4295.87,-883.36 r=25
+  text vs01-s116-z1
 @s117 until=next after=s116 << class=SHAMAN
   cast 8202
   use 6635
+  text vs01-s117-z1
 @s118 << class=SHAMAN
   goto 1411 -4290.59,-878.07
   turnin 1517
   accept 1518
   target 5891 | src=route,eglink status=unbestätigt
+  text vs01-s118-z1
+  text vs01-s118-z2 quests=1517
+  text vs01-s118-z3 quests=1518
 @s119 << class=SHAMAN
   goto 1411 -4204.4,-629.91
   turnin 1518
   target 5887 | src=route,eglink status=unbestätigt
+  text vs01-s119-z1
+  text vs01-s119-z2 quests=1518
 @s120 << class=SHAMAN
   goto 1411 -4203.87,-623.92
   learn 332
   target 3157 | src=route,eglink status=unbestätigt
+  text vs01-s120-z1
+  text vs01-s120-z2
 @s121
   when quest log 805
   goto 1411 -4452.38,-631.32 r=25 via
   goto 1411 -4554.43,-628.5 r=20 via
   goto 1411 -4600.96,-603.82 r=25
+  text vs01-s121-z1

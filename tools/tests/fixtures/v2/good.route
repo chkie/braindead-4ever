@@ -42,6 +42,7 @@
   when gear 7 armor <76
   when gear 16 quality <7
   when money <30195
+  unless worth >=10
   when cooldown item 6948 >0
   unless cooldown spell 8690 >0
   when aura 7178
@@ -89,6 +90,7 @@
   target 12920
   timer 30
   hint s4-trainer
+  text s4-text-1 quests=900001 flytime << class=MAGE
   link "https://example.invalid/video"
 @s6 lv=24 opt
   when level >=28

@@ -53,7 +53,7 @@ RT.HS_MOVED = 100
 RT.HS_WAIT = 15
 RT.ORIGIN_RADIUS = 30 -- yards from a flight step's place to the flight point it starts from (chosen value)
 RT.VENDOR_BACK = 3 -- steps before the current one that may still be the merchant step (RT:Services, chosen value)
-RT.ENTRY_MARGIN = 1 -- turn-ins in modules planned up to this many levels above the character move the entry
+RT.ENTRY_DONE = 0.5 -- share of the turn-ins up to the target a jump at login or level-up needs (chosen value)
 -- Level notice (owner 20.12.2026): a character this many levels under the level the route plans at the current
 -- step falls behind it, this many over it runs ahead. The planned level runs evenly through the module's level
 -- band (lo + (hi - lo) * position / steps, as the walk of the workshop). No notice where the route plans less than
@@ -82,6 +82,8 @@ RT.ARRIVAL_GAIN = 60 -- seconds a flight must save over walking
 RT.ARRIVAL_LOOK = 5 -- open steps after the current one whose place can be the goal (a step without a goto)
 RT.ARRIVAL_ORIGINS = 3 -- nearest flight points the arrival weighs as the start of a flight
 
+local HEARTHSTONE = 6948
+
 -- Condition codes (docs/ROUTE-FORMAT.md §Compiled form 2).
 local C = {
 	LOG = 1,
@@ -107,6 +109,7 @@ local C = {
 	SPELL = 21,
 	PICKED = 22,
 	FLIGHT = 23,
+	WORTH = 24,
 }
 RT.COND = C
 
@@ -189,7 +192,19 @@ RT.DungeonKey = dungeonKey
 -- of the faction).
 function RT.New(steps, quests, world, saved, opts)
 	opts = opts or {}
-	for _, f in ipairs({ "marks", "open", "dungeon", "picked", "kept", "flights", "undo", "gap", "dropped" }) do
+	for _, f in ipairs({
+		"marks",
+		"open",
+		"dungeon",
+		"picked",
+		"kept",
+		"flights",
+		"undo",
+		"gap",
+		"dropped",
+		"paired",
+		"pairReady",
+	}) do
 		saved[f] = type(saved[f]) == "table" and saved[f] or {}
 	end
 	local self = setmetatable({
@@ -209,6 +224,7 @@ function RT.New(steps, quests, world, saved, opts)
 		firstTurnin = {}, -- questID -> index of its first turn-in in this route
 		accepts = {}, -- questID -> list of indices that accept it
 		groupHint = {}, -- questID -> true: accepted in a step with the hint "gruppe-spaeter" (case 2)
+		manual = {}, -- questID -> true: an accept of the faction's route says `manual`; the automation never takes it
 		modPos = {}, -- module -> { [step id] = position from 0, n = steps of the module }
 	}, RT)
 	for key, m in pairs(self.modules) do
@@ -307,6 +323,15 @@ function RT.New(steps, quests, world, saved, opts)
 			end
 		end
 		s.counted = counted
+		-- a merchant step (vendor, no counted element) ends when the merchant window opens while it is on screen,
+		-- not on arrival: its goal often lies within reach of the step before (owner 27.12.2026, HF-1227)
+		if not counted then
+			for _, el in ipairs(s.els) do
+				if el[1] == V.VENDOR then
+					s.sells = true
+				end
+			end
+		end
 		-- The step as the character sees it: the compiled step without the elements filtered out above.
 		if #s.els == #data then
 			s.view = data
@@ -386,6 +411,9 @@ function RT.New(steps, quests, world, saved, opts)
 				if el[1] == V.ACCEPT then
 					for _, q in ipairs(questsOf(el)) do
 						acc[q] = true
+						if el.manual then
+							self.manual[q] = true
+						end
 					end
 				elseif el[1] == V.TURNIN then
 					for _, q in ipairs(questsOf(el)) do
@@ -412,6 +440,45 @@ function RT.New(steps, quests, world, saved, opts)
 	end
 	-- Goal steps of each quest in route order (questID -> list of indices): the steps that bring it back beside a
 	-- turn-in of the quest while it is not complete (RT:PullBack).
+	-- Hearthstone pairs (`pair=<id>`, owner 27.12.2026): the steps of a group that name the same first step and carry a
+	-- condition on the hearthstone's cooldown that applies to the character; a group counts with both sides only. The
+	-- side of a step: "ready" (`unless cooldown item 6948 >0`) or "cool" (`when cooldown item 6948 >0`).
+	self.pairs = {}
+	for _, s in ipairs(self.steps) do
+		local id = s.data.pair
+		local side
+		for _, c in ipairs(id and s.conds or {}) do
+			if c[1] == C.COOLDOWN and c[2] == 1 and c[3] == HEARTHSTONE then
+				side = c.neg and "ready" or "cool"
+			end
+		end
+		if side then
+			local key = s.module .. "/" .. id
+			local g = self.pairs[key] or { key = key, members = {}, sides = {} }
+			self.pairs[key] = g
+			g.members[#g.members + 1] = s.i
+			g.sides[side] = true
+			s.pair, s.side = g, side
+		end
+	end
+	for key, g in pairs(self.pairs) do
+		if g.sides.ready and g.sides.cool then
+			-- the group runs from its first step to the last step any of its steps runs beside
+			g.first, g.last = g.members[1], g.members[#g.members]
+			for _, k in ipairs(g.members) do
+				local t = self.steps[k]
+				local stop = t.till or (t.tillEnd and t.last) or k
+				if stop > g.last then
+					g.last = stop
+				end
+			end
+		else
+			for _, k in ipairs(g.members) do
+				self.steps[k].pair, self.steps[k].side = nil, nil
+			end
+			self.pairs[key] = nil
+		end
+	end
 	self.goals = {}
 	for i, s in ipairs(self.steps) do
 		for _, el in ipairs(s.els) do
@@ -587,12 +654,21 @@ function RT:Cond(s, c)
 			if v ~= UNKNOWN then
 				v = compare(c[4], v, c[5])
 			end
-		elseif kind == C.MONEY then
-			v = query(w, "Money")
+		elseif kind == C.MONEY or kind == C.WORTH then
+			v = query(w, kind == C.MONEY and "Money" or "Worth")
 			if v ~= UNKNOWN then
 				v = compare(c[2], v, c[3])
 			end
 		elseif kind == C.COOLDOWN then
+			if
+				s.side == "cool"
+				and c[2] == 1
+				and c[3] == HEARTHSTONE
+				and not c.neg
+				and self:PairReadyBlocked(s.pair)
+			then
+				return true -- the hearthstone step cannot show (bound elsewhere): the pair shows its other side
+			end
 			v = query(w, "Cooldown", c[2], c[3])
 			if v ~= UNKNOWN then
 				v = compare(c[4], v, c[5])
@@ -698,14 +774,21 @@ function RT:Away(el, s)
 			end
 		end
 		return true
-	elseif
-		v == V.TURNIN
-		or v == V.COMPLETE
-		or v == V.ABANDON
-		or (v == V.COLLECT and el.quest and not self.collectOnly[el.quest])
-	then
-		local qs = v == V.COLLECT and { el.quest } or questsOf(el)
-		for _, q in ipairs(qs) do
+	elseif v == V.COLLECT and el.quest and not el.supply and not self.collectOnly[el.quest] then
+		-- an objective of the quest falls away once the quest is done (owner 26.12.2026);
+		-- a supply (`supply`: no item objective of the quest at Blizzard, a purchase or other item the route ties to
+		-- it) is no quest part and stays until collected; a start item falls away with its accept (above)
+		local q = el.quest
+		if w.InLog(q) then
+			return false
+		end
+		if w.IsFlagged(q) or self.saved.dropped[q] then
+			return true
+		end
+		-- the character passed every accept of q on its route without taking it (skipped or locked)
+		return self.accepts[q] ~= nil and not self:AcceptAhead(q, s and s.i or self.cur or #self.steps)
+	elseif v == V.TURNIN or v == V.COMPLETE or v == V.ABANDON then
+		for _, q in ipairs(questsOf(el)) do
 			if w.InLog(q) then
 				-- case 11: a quest the player kept at a hint abandon is handed in only when it is complete
 				if v == V.TURNIN and self.saved.kept[q] and not w.IsComplete(q) then
@@ -715,10 +798,6 @@ function RT:Away(el, s)
 			end
 			-- a quest the route never accepts begins at its turn-in, at an item or an object (case 7)
 			if v ~= V.ABANDON and self.unaccepted[q] and not w.IsFlagged(q) then
-				return false
-			end
-			-- an item the route has bought or gathered before the quest stays while an accept of it lies ahead
-			if v == V.COLLECT and s and not w.IsFlagged(q) and self:AcceptAhead(q, s.i) then
 				return false
 			end
 		end
@@ -756,6 +835,22 @@ function RT:GoalQuest(s, el)
 	return nil
 end
 
+-- Whether the step waits for an element: a turn-in marked `nowait` holds the step
+-- while one of its quests is in the log and complete, otherwise the step does not wait for it (owner 27.12.2026,
+-- TM-1227); every other element counts as before.
+function RT:Waits(el)
+	if el[1] ~= V.TURNIN or not el.nowait then
+		return true
+	end
+	local w = self.world
+	for _, q in ipairs(questsOf(el)) do
+		if w.InLog(q) and w.IsComplete(q) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Whether a counted element is done.
 function RT:Done(s, el)
 	local v, w = el[1], self.world
@@ -789,7 +884,9 @@ function RT:Done(s, el)
 		return not w.InLog(el[2])
 	elseif v == V.COLLECT then
 		local q = el.quest
-		if q and (w.IsFlagged(q) or (w.InLog(q) and w.IsComplete(q))) then
+		-- a supply is not done by the hand-in: the purchase stays to do after the quest is done (owner 26.12.2026);
+		-- a complete quest in the log still counts (pendant halves consumed in the step that combines them)
+		if q and ((not el.supply and w.IsFlagged(q)) or (w.InLog(q) and w.IsComplete(q))) then
 			return true
 		end
 		if q and s.starts and s.starts[el] and w.InLog(q) then
@@ -875,6 +972,12 @@ function RT:State(i, manual)
 	elseif mark == "s" then
 		return "away"
 	end
+	if s.pair then
+		local side = self:PairSide(s.pair)
+		if side and side ~= s.side then
+			return "away" -- the pair is decided for the other side
+		end
+	end
 	local cs, ask = self:Conditions(s)
 	if cs == "fail" then
 		return "away"
@@ -883,7 +986,8 @@ function RT:State(i, manual)
 	for _, el in ipairs(s.els) do
 		local v = el[1]
 		local away = self:Away(el, s)
-		if away ~= nil and not (v == V.TURNIN and el.nowait) then
+		local waits = self:Waits(el)
+		if away ~= nil and waits then
 			parts = parts + 1
 			if away then
 				partsAway = partsAway + 1
@@ -891,7 +995,7 @@ function RT:State(i, manual)
 		end
 		-- choose counts only without other counted parts: the step is done also without an answer when
 		-- its other counted parts are done
-		if COUNTED[v] and v ~= V.CHOOSE and not (v == V.TURNIN and el.nowait) and not away then
+		if COUNTED[v] and v ~= V.CHOOSE and waits and not away then
 			counted = counted + 1
 			if not self:Done(s, el) then
 				open = true
@@ -917,6 +1021,9 @@ function RT:State(i, manual)
 	end
 	if s.counted then
 		return "done" -- every counted part fell away, other parts are done
+	end
+	if s.sells then
+		return self.saved.marks[s.key] == "e" and "done" or "open" -- the merchant window marks it (RT:MarkEvent)
 	end
 	if s.goal then
 		return self:AtGoal(s.goal) == true and "done" or "open"
@@ -1032,7 +1139,7 @@ function RT:PartsDone(s)
 	local counted, open = 0, false
 	for _, el in ipairs(s.els) do
 		local v = el[1]
-		if COUNTED[v] and v ~= V.CHOOSE and not (v == V.TURNIN and el.nowait) and not self:Away(el, s) then
+		if COUNTED[v] and v ~= V.CHOOSE and self:Waits(el) and not self:Away(el, s) then
 			counted = counted + 1
 			if not self:Done(s, el) then
 				open = true
@@ -1048,6 +1155,9 @@ function RT:PartsDone(s)
 	if s.counted and counted == 0 then
 		return true -- every counted part fell away
 	end
+	if counted == 0 and s.sells then
+		return self.saved.marks[s.key] == "e"
+	end
 	if counted == 0 and not s.counted and s.goal then
 		return self:AtGoal(s.goal) == true
 	end
@@ -1058,10 +1168,13 @@ end
 
 -- Entry (first start with format 2, a new character, a save of another version): the later of the first
 -- step of the first module whose level band reaches the character's level and the first turn-in of the
--- quest handed in furthest along the route (only in modules planned up to ENTRY_MARGIN levels above).
-function RT:EntryIndex(levelRule)
+-- quest handed in furthest along the route. With `from` (login, level-up) the route stands there and only moves
+-- forward, and only over a stretch the character played: at least ENTRY_DONE of its turn-ins are handed in (one
+-- quest handed in early moves nothing). The turn-in rule never leads into a module planned above the character's
+-- level, and never past a step that still serves a quest in the log (owner 01.01.2027, SP-0101).
+function RT:EntryIndex(levelRule, from)
 	local level = call(self.world, "Level") or 1
-	local idx = 1
+	local idx = from or 1
 	if levelRule then
 		for i, s in ipairs(self.steps) do
 			local m = self.modules[s.module]
@@ -1073,17 +1186,71 @@ function RT:EntryIndex(levelRule)
 			idx = i + 1
 		end
 	end
-	local flagged = self.world.IsFlagged
-	for q, i in pairs(self.firstTurnin) do
-		if i > idx and flagged(q) then
-			local m = self.modules[self.steps[i].module]
+	local base, n, done, flagged = idx, 0, 0, self.world.IsFlagged
+	for _, t in ipairs(self:Turnins()) do
+		local handed = t.i >= base and flagged(t.q) == true
+		if handed then
+			n, done = n + 1, done + 1
+			local m = self.modules[self.steps[t.i].module]
 			local lo = m and m.levels and m.levels[1]
-			if not lo or lo <= level + RT.ENTRY_MARGIN then
-				idx = i
+			if t.i > base and (not lo or lo <= level) and (not from or done >= n * RT.ENTRY_DONE) then
+				idx = t.i
 			end
+		elseif t.i >= base and not t.dungeon then
+			n = n + 1 -- a dungeon quest counts only once it is handed in: the player may have left the dungeon out
+		end
+	end
+	for i = base, idx - 1 do
+		if self:ServesLog(i) then
+			idx = i
+			break
 		end
 	end
 	return math.min(idx, #self.steps + 1)
+end
+
+-- The first turn-in of every quest in route order, { { i = step, q = questID, dungeon = true or nil }, ... }.
+function RT:Turnins()
+	if self.turnins then
+		return self.turnins
+	end
+	local out = {}
+	for q, i in pairs(self.firstTurnin) do
+		local t = { i = i, q = q }
+		for _, c in ipairs(self.steps[i].conds) do
+			t.dungeon = t.dungeon or c[1] == C.DUNGEON or nil
+		end
+		out[#out + 1] = t
+	end
+	table.sort(out, function(x, y)
+		if x.i ~= y.i then
+			return x.i < y.i
+		end
+		return x.q < y.q
+	end)
+	self.turnins = out
+	return out
+end
+
+-- Whether step i still has an objective, an item or the turn-in of a quest in the log open.
+function RT:ServesLog(i)
+	local s, inLog = self.steps[i], self.world.InLog
+	local serves = false
+	for _, el in ipairs(s.els) do
+		local v = el[1]
+		if v == V.COMPLETE or v == V.TURNIN then
+			for _, q in ipairs(questsOf(el)) do
+				serves = serves or inLog(q)
+			end
+		elseif v == V.COLLECT and el.quest then
+			serves = serves or inLog(el.quest)
+		end
+	end
+	if not serves then
+		return false
+	end
+	local st = self:State(i)
+	return st ~= "done" and st ~= "away"
 end
 
 -- Class quests over the faction's whole route: { [questID] = true } for a quest every accept of which, in every
@@ -1222,9 +1389,114 @@ end
 function RT:Reopen(j, i)
 	local s = self.saved
 	for k = j, i do
-		local key = self.steps[k].key
+		local t = self.steps[k]
+		local key = t.key
 		s.marks[key], s.picked[key], s.open[key] = nil, nil, nil
+		if t.pair then
+			s.paired[t.pair.key], s.pairReady[t.pair.key] = nil, nil
+		end
 	end
+end
+
+-- Hearthstone pairs: the side a pair is decided for, nil while it is open. A pair is decided once the route reached
+-- one of its steps and the player did it (its own parts, the hearthstone cast) or checked or skipped it; doing it counts
+-- while its condition holds. The decision is saved, the other side falls away for good (RT:State).
+function RT:PairSide(g)
+	local saved, cur = self.saved, self.cur
+	local side = saved.paired[g.key]
+	if side ~= nil or not cur then
+		return side
+	end
+	local readyNow = false
+	for _, k in ipairs(g.members) do
+		local t = self.steps[k]
+		local mark = saved.marks[t.key]
+		local holds = k <= cur and self:Conditions(t) == "hold"
+		if k <= cur and (mark == "c" or mark == "s" or mark == "e" or (holds and self:PartsDone(t))) then
+			saved.paired[g.key] = t.side
+			return t.side
+		end
+		if holds and t.side == "ready" then
+			readyNow = true
+		end
+	end
+	-- the hearthstone step stood and the cooldown started: the hearthstone was used, also when the cast event
+	-- reached no step
+	if readyNow then
+		saved.pairReady[g.key] = true
+	elseif saved.pairReady[g.key] then
+		local cooling = false
+		for _, k in ipairs(g.members) do
+			local t = self.steps[k]
+			if t.side == "cool" and k <= cur and self:Conditions(t) == "hold" then
+				cooling = true
+			end
+		end
+		if cooling then
+			saved.paired[g.key] = "ready"
+			for _, k in ipairs(g.members) do
+				local t = self.steps[k]
+				if t.side == "ready" and k <= cur and saved.marks[t.key] == nil then
+					for _, el in ipairs(t.els) do
+						if el[1] == V.HS then
+							saved.marks[t.key] = "e" -- the cast, as RT:MarkEvent would have marked it
+						end
+					end
+				end
+			end
+			return "ready"
+		end
+	end
+	return nil
+end
+
+-- Whether no hearthstone step of an undecided pair can show for a reason other than the cooldown (review P2 of
+-- 27.12.2026: bound elsewhere, `when home`; already at the place, `unless area`): then the other side shows.
+function RT:PairReadyBlocked(g)
+	if not g or self.saved.paired[g.key] ~= nil then
+		return false
+	end
+	for _, k in ipairs(g.members) do
+		local t = self.steps[k]
+		if t.side == "ready" then
+			local blocked = false
+			for _, c in ipairs(t.conds) do
+				if not (c[1] == C.COOLDOWN and c[2] == 1 and c[3] == HEARTHSTONE) and self:Cond(t, c) == false then
+					blocked = true
+					break
+				end
+			end
+			if not blocked then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Whether the route still stands within a pair: up to its last step or the end of a companion of it, or while a
+-- step of it the walk opened has not ended (h-v1-15-1445 s27/s28 until=s29 beside s29 until=s33; a companion held for
+-- the step the walk stopped at).
+function RT:PairRuns(g)
+	if self.cur and self.cur <= g.last then
+		return true
+	end
+	for _, k in ipairs(g.members) do
+		local t = self.steps[k]
+		if self.saved.open[t.key] and not self:Ended(t) then
+			return true
+		end
+	end
+	return false
+end
+
+-- The open pair a step belongs to, else nil.
+function RT:OpenPair(s)
+	local g = s and s.pair
+	if g and self:PairSide(g) == nil then
+		return g
+	end
+	return nil
 end
 
 function RT:Evaluate()
@@ -1241,10 +1513,18 @@ function RT:Evaluate()
 		saved.dropped = self:EntryDrop(i)
 		entering = true
 	elseif self.recheck then
-		i = math.max(i, self:EntryIndex(false))
+		i = math.max(i, self:EntryIndex(false, i))
 	end
 	self.recheck = nil
 	self.question = nil
+	-- A step of an open hearthstone pair is current: the walk starts at the pair's first step, so a step of the other
+	-- side the route passed comes back once its condition holds (the cooldown ran out at s65, s64 casts).
+	if i and i <= n then
+		local g = self:OpenPair(self.steps[i])
+		if g and g.first < i then
+			i = g.first
+		end
+	end
 	local guard = 0
 	self.fresh = self.fresh or {} -- companions opened since the window last showed a step (not a question)
 	if not self.skipped then
@@ -1363,6 +1643,16 @@ function RT:Evaluate()
 	if prev ~= i or changedArrival then
 		self.notify("StepChanged", self.arrival and self:Current() or self:Info(i), prev and self:Info(prev) or nil)
 	end
+	-- a merchant step that comes on screen while the merchant window is open ends if this is its own merchant or it
+	-- names none (s288 after the purchase at s287 at the same merchant); a step at another merchant waits for its own
+	-- window (h-v1-09-1435 s67 in Orgrimmar after s60 in the Stranglethorn Vale)
+	if self.merchant and not self.merchantPass then
+		self.merchantPass = true
+		while self:MarkMerchant(self.merchant.npc, true) do
+			self:Evaluate()
+		end
+		self.merchantPass = false
+	end
 	return self:Current()
 end
 
@@ -1463,6 +1753,43 @@ function RT:Companions(hidden)
 	for _, k in ipairs(self:PullBack()) do
 		add(k)
 	end
+	-- an open hearthstone pair the route stands in: the step of it whose condition holds now (a step the walk passed
+	-- because the cooldown ran or the hearthstone was ready when it came)
+	local cur = self.cur
+	for _, g in pairs(self.pairs) do
+		if cur and g.first < cur and self:PairRuns(g) and self:PairSide(g) == nil then
+			-- only a group the walk opened a step of (an entry behind it brings nothing back), and only one side: with
+			-- both sides holding (no cooldown known) nothing comes
+			local opened, holds = false, {}
+			for _, k in ipairs(g.members) do
+				local t = self.steps[k]
+				opened = opened or self.saved.open[t.key] ~= nil
+				if k < cur and self:Conditions(t) == "hold" then
+					holds[t.side] = true
+				end
+			end
+			if opened and not (holds.ready and holds.cool) then
+				for _, k in ipairs(g.members) do
+					if k < cur then
+						add(k)
+					end
+				end
+			end
+		elseif cur and g.first < cur and self:PairRuns(g) then
+			-- decided by a step of a side the walk passed while it could not show (review P1: s93's flight point
+			-- known from the map at s92, the cooldown runs out): the companions of that side not ended come
+			local side, opened = self:PairSide(g), false
+			for _, k in ipairs(g.members) do
+				opened = opened or self.saved.open[self.steps[k].key] ~= nil
+			end
+			for _, k in ipairs(opened and g.members or {}) do
+				local t = self.steps[k]
+				if k < cur and t.side == side and t.companion and not self.saved.marks[t.key] and not self:Ended(t) then
+					add(k)
+				end
+			end
+		end
+	end
 	table.sort(out, function(a, b)
 		local pa, pb = self.steps[a].data.pin and 0 or 1, self.steps[b].data.pin and 0 or 1
 		if pa ~= pb then
@@ -1519,9 +1846,12 @@ function RT:Info(i, beside)
 	end
 	local m = self.modules[s.module]
 	local d = s.data
+	local at, of = R.ModulePlace(self, i)
 	local info = {
 		index = i,
 		total = #self.steps,
+		at = at,
+		of = of,
 		key = s.key,
 		module = s.module,
 		id = s.id,
@@ -1879,6 +2209,13 @@ end
 -- LOOKAHEAD open steps that has this element and no mark yet. node: only elements of this flight point
 -- (or without one).
 function RT:MarkEvent(verb, node)
+	if verb == V.VENDOR then -- node: the merchant's NPC ID (RT:MarkMerchant)
+		local hit = self:MarkMerchant(node)
+		if hit then
+			self:Evaluate()
+		end
+		return hit
+	end
 	local cur = self.cur
 	if not cur or cur > #self.steps then
 		return false -- the end of the route: no step to mark
@@ -1949,6 +2286,66 @@ function RT:MarkEvent(verb, node)
 	end
 	self:Evaluate()
 	return true
+end
+
+-- Merchant steps (owner 27.12.2026, HF-1227) -------------------------------------------------------------
+
+-- NPCs whose merchant window ends merchant step s: the NPC of its `vendor` element, else its `target` NPCs, else its
+-- `scan` NPCs (a wandering merchant); nil when it names none (any merchant).
+local function merchantNpcs(s)
+	local out
+	for _, verb in ipairs({ V.VENDOR, V.TARGET, V.SCAN }) do
+		for _, el in ipairs(s.els) do
+			if el[1] == verb and el[2] and el[2] ~= 0 then
+				out = out or {}
+				out[el[2]] = true
+			end
+		end
+		if out then
+			return out
+		end
+	end
+	return nil
+end
+
+-- The merchant window of npc (nil: unknown) is open: marks the merchant steps on screen it ends (the current step at
+-- any merchant, a companion only at its own merchant or, naming none, at any; with later, for steps that came on
+-- screen after the window opened, the current step too only at its own); no step further ahead. True when it marked
+-- one; the caller evaluates.
+function RT:MarkMerchant(npc, later)
+	local cur = self.cur
+	if not cur or cur > #self.steps then
+		return false
+	end
+	local hit = false
+	local function try(k, current)
+		local s = self.steps[k]
+		if not s.sells or self.saved.marks[s.key] ~= nil then
+			return
+		end
+		local own = merchantNpcs(s)
+		if current or not own or (npc and own[npc]) then
+			self.saved.marks[s.key] = "e"
+			hit = true
+		end
+	end
+	try(cur, not later)
+	for _, k in ipairs(self:Companions(true)) do
+		try(k, false)
+	end
+	return hit
+end
+
+-- The merchant window opened (npc: its NPC ID or nil) and closed again.
+function RT:MerchantOpen(npc)
+	self.merchant = { npc = npc }
+	if self:MarkMerchant(npc) then
+		self:Evaluate()
+	end
+end
+
+function RT:MerchantClosed()
+	self.merchant = nil
 end
 
 -- Whether a hearthstone cast just ended and the character still stands where it was cast (the event comes before
@@ -2032,7 +2429,8 @@ function RT:SeeFlights(known)
 end
 
 -- Quests of the current part of the route for the automation (docs/ROUTE-RUNTIME.md §Format 2): the
--- current step, its companions and the next `ahead` open steps; parts that fall away do not count.
+-- current step, its companions and the next `ahead` open steps; parts that fall away do not count. A quest with a
+-- `manual` accept anywhere in the faction's route is never under accept (owner 27.12.2026): the player takes it.
 -- { accept = { [q] = true }, turnin = { [q] = true } }.
 function RT:DialogQuests(ahead)
 	local out = { accept = {}, turnin = {} }
@@ -2052,7 +2450,11 @@ function RT:DialogQuests(ahead)
 			local v = el[1]
 			if (v == V.ACCEPT or v == V.TURNIN) and not self:Away(el, self.steps[k]) then
 				for _, q in ipairs(questsOf(el)) do
-					out[v == V.ACCEPT and "accept" or "turnin"][q] = true
+					if v == V.TURNIN then
+						out.turnin[q] = true
+					elseif not self.manual[q] then
+						out.accept[q] = true
+					end
 				end
 			end
 		end
@@ -2132,10 +2534,10 @@ end
 -- Merchant and innkeeper steps the automation may act for now (docs/ROUTE-RUNTIME.md §Format 2); empty while
 -- a question waits.
 --   vendor: { any = true } or { npcs = { [npc] = true } }, from the current step, its companions (hidden ones
---     too) and the steps right before the current one as long as each has no counted part and fell away or was
---     done by arriving at its goal (at most VENDOR_BACK steps): a merchant step without a counted part ends within
---     10 yards of its goal, before the player opens the merchant window. The NPC is the one of the `vendor`
---     element, else the step's `target` NPCs; without either, any merchant.
+--     too) and the steps right before the current one as long as each has no counted part and fell away or is
+--     done (at most VENDOR_BACK steps; a merchant step ends when the merchant window opens, other steps without a
+--     counted part within 10 yards of their goal). The NPC is the one of the `vendor` element, else the step's
+--     `target` NPCs; without either, any merchant.
 --   home: { area = areaID, npcs = { [npc] = true } or nil } for the open `sethome` element of the current step
 --     or a companion (only while the hearthstone of that step is not set).
 --   bank: { what = 1 take or 2 put, items = { itemID, ... }, key = step key } for the open `bank` element of the
@@ -2593,9 +2995,12 @@ end
 
 -- The window's step during the arrival.
 function RT:ArrivalInfo(a)
+	local at, of = R.ModulePlace(self, self.cur)
 	return {
 		index = self.cur,
 		total = #self.steps,
+		at = at,
+		of = of,
 		key = RT.ARRIVAL_KEY,
 		kind = "other",
 		quests = {},

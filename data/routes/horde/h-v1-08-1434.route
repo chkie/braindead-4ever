@@ -521,12 +521,12 @@
   when quest complete 97329
   goto 1434 724.1,-11713.2
   turnin 97329
-  accept 97331
+  accept 97331 manual
   target 268992 | src=route,eglink status=unbestätigt
 @s77 opt
   when quest done 97329
   goto 1434 724.1,-11713.2
-  accept 97331
+  accept 97331 manual
   target 268992 | src=route,eglink status=unbestätigt
 @s78
   when quest log 97331
@@ -580,13 +580,13 @@
   goto 1434 586.4,-11560.9 r=70 via
   danger 35 | src=eglink status=unbestätigt
   complete 97328.1
-@s82 opt until=s84 << class=MAGE
+@s82 opt until=s84 pair=s82 << class=MAGE
   when home 117
   unless area 117
   unless cooldown item 6948 >0
   hs
   use 6948
-@s83 until=s84
+@s83 until=s84 pair=s82
   when cooldown item 6948 >0 << class=MAGE
   area 117
 @s84
@@ -897,3 +897,4 @@
   target 717 | src=route,eglink status=unbestätigt
 @s130 opt
   xp 37
+  text v08-s130-z1

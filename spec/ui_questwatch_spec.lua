@@ -129,13 +129,16 @@ describe("Blizzard's quest tracker", function()
 			assert.are.equal(0, _G.ObjectiveTrackerFrame.alpha)
 		end)
 
-		it("in a fight only after its end", function()
+		it("also in a fight, without a blocked action", function()
 			login({ saved = {} })
 			local f = _G.ObjectiveTrackerFrame
 			S.combat(true)
-			blizzardShows("show")
-			wow.advance(1)
-			assert.are.equal(1, f.alpha)
+			for _, how in ipairs({ "show", "alpha" }) do
+				blizzardShows(how)
+				assert.are.equal(1, f.alpha)
+				wow.advance(0)
+				assert.are.equal(0, f.alpha)
+			end
 			assert.are.same({}, wow.blocked)
 			S.combat(false)
 			wow.advance(0)

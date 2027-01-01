@@ -678,9 +678,12 @@ function RT:Info(i)
 			break
 		end
 	end
+	local at, of = R.ModulePlace(self, i)
 	return {
 		index = i,
 		total = #self.steps,
+		at = at,
+		of = of,
 		key = s.key,
 		module = s.module,
 		id = s.id,

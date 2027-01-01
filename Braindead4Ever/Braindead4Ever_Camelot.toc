@@ -63,5 +63,7 @@ UI\Bindings.lua
 Probe\Probe.lua
 Probe\Checks.lua
 Probe\Preview.lua
+Probe\Data_CreatureIds.lua
+Probe\Names.lua
 #@end-do-not-package@
 Core\Boot.lua

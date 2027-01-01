@@ -52,13 +52,14 @@ local function login(steps, opts)
 	local d = data(steps, opts.texts, opts.levels)
 	return S.login({
 		char = opts.char,
+		locale = opts.locale,
 		before = function(W)
 			W.player.faction = { "Horde", "" }
 			W.player.race = { "-", "-", 2 }
 			W.player.class = { "-", "-", 1 }
 			W.titles[A], W.titles[B], W.titles[C], W.titles[D] = "Alpha", "Bravo", "Charlie", "Delta"
 			for _, q in ipairs(opts.log or {}) do
-				W.questLog[#W.questLog + 1] = { questID = q, objectives = {} }
+				W.questLog[#W.questLog + 1] = { questID = q, objectives = (opts.objectives or {})[q] or {} }
 			end
 			W.bag = opts.bag or {}
 			W.trivialQ = opts.trivial or {}
@@ -563,5 +564,126 @@ describe("Quest item buttons with a route in format 2", function()
 		S.combat(false)
 		wow.advance(0.2)
 		assert.are.same({ "item:5001", "item:5002", "item:5003" }, items())
+	end)
+end)
+
+-- Our step text (owner 26.12.2026): in the German client it takes the place of the line the elements build, the quest
+-- counter stays; English clients keep the line of the elements as in beta 2.
+describe("Our step text in format 2", function()
+	local function text(key, extra)
+		local el = { 39, key, SRC, 0 }
+		for k, v in pairs(extra or {}) do
+			el[k] = v
+		end
+		return el
+	end
+	local TEXTS = {
+		deDE = {
+			["s1-1"] = "Sprich mit {npc|Kaltunk}.",
+			["s1-2"] = "Nimm {quest:900001} an.",
+			["s1-3"] = "{warn}Töte {mob:4|Gesprenkelter Eber} und plündere {item:5001}.{/warn}",
+		},
+	}
+	local STEPS = { { id = "s1", acc(A), comp(B), text("s1-1"), text("s1-2", { quests = { A } }), text("s1-3") } }
+	local OBJ = { [B] = { { text = "Eberfleisch: 2/5", numFulfilled = 2, numRequired = 5, finished = false } } }
+
+	it("stands in the German client in place of the line the elements build, the counter at the objective", function()
+		local ns = login(STEPS, { locale = "deDE", log = { B }, objectives = OBJ, texts = TEXTS })
+		local W = ns.StepFrame.frame
+		local t = W.step.text
+		assert.matches("^Sprich mit Kaltunk%.\nNimm „Alpha“ an%.\n", t)
+		assert.matches("Töte Gesprenkelter Eber und plündere", t, 1, true) -- label of a creature the client does not know
+		assert.matches("\nEberfleisch.*2/5", t)
+		assert.is_nil(t:find(ns.L.STEP_ACCEPT:format("„Alpha“"), 1, true))
+		assert.are.same({}, wow.errors)
+	end)
+
+	it("counter case: the English client keeps the line of the elements", function()
+		local ns = login(STEPS, { log = { B }, objectives = OBJ, texts = TEXTS })
+		local t = ns.StepFrame.frame.step.text
+		assert.is_nil(t:find("Nimm", 1, true))
+		assert.is_nil(t:find("Sprich", 1, true))
+		assert.is_truthy(t:find("Alpha", 1, true))
+		assert.are.same({}, wow.errors)
+	end)
+
+	it("drops a line to accept once the quest is in the log, keeps the others", function()
+		local ns = login(STEPS, { locale = "deDE", log = { A, B }, objectives = OBJ, texts = TEXTS })
+		local t = ns.StepFrame.frame.step.text
+		assert.is_nil(t:find("Nimm", 1, true))
+		assert.is_truthy(t:find("Sprich mit Kaltunk.", 1, true))
+		assert.are.same({}, wow.errors)
+	end)
+
+	it("keeps the line of the elements in the preview list and when the client language has no text", function()
+		local ns =
+			login(STEPS, { locale = "deDE", log = { B }, objectives = OBJ, texts = { deDE = { ["s1-1"] = "x" } } })
+		local t = ns.StepFrame.frame.step.text
+		assert.is_nil(t:find("x\n", 1, true)) -- s1-2 has no German text: the whole step keeps the line of its elements
+		local info = ns.Route.Current()
+		assert.is_nil(ns.StepText.Step(info, false):find("Sprich", 1, true))
+	end)
+
+	it("puts the companions above the current step where our text stands, below it in the English client", function()
+		-- owner 26.12.2026: a companion stands above the step, in route order
+		local steps = {
+			{ id = "s0", till = "s2", comp(C), text("s0-1") },
+			{ id = "s1", acc(A), comp(B), text("s1-1"), text("s1-2", { quests = { A } }), text("s1-3") },
+		}
+		local texts = {
+			deDE = {
+				["s0-1"] = "Plündere bis 10 Kupfer.",
+				["s1-1"] = "Sprich mit {npc|Kaltunk}.",
+				["s1-2"] = "Nimm {quest:900001} an.",
+				["s1-3"] = "Töte Eber.",
+			},
+		}
+		local ns = login(steps, { locale = "deDE", log = { B, C }, objectives = OBJ, texts = texts })
+		local W = ns.StepFrame.frame
+		assert.are.equal("s1", cur(ns))
+		assert.matches("Plündere bis 10 Kupfer", W.comp[1].text.text, 1, true)
+		assert.is_true(topOf(W.comp[1].text) < topOf(W.step))
+		local _, _, _, _, boxY = W.box:GetPoint(1)
+		assert.are.equal(topOf(W.step) + 1, -boxY) -- the check box moves with the step
+		assert.are.equal(topOf(W.step), ns.StepFrame.ItemTops()[ns.Route.Current().key])
+		assert.are.same({}, wow.errors)
+		ns = login(steps, { log = { B, C }, objectives = OBJ, texts = texts })
+		W = ns.StepFrame.frame
+		assert.is_true(topOf(W.comp[1].text) > topOf(W.step))
+		assert.are.same({}, wow.errors)
+	end)
+
+	it("resolves the placeholders in the client's language and adds the flight time to a flight line", function()
+		local ns = login({ { id = "s1", acc(A) } }, { locale = "deDE" })
+		local ST = ns.StepText
+		_G.C_Item.GetItemNameByID = function(id)
+			return id == 5001 and "Eberfleisch" or nil
+		end
+		_G.C_Map.GetAreaInfo = function(id)
+			return id == 215 and "Mulgore" or nil
+		end
+		_G.C_Spell = {
+			GetSpellName = function(id)
+				return id == 3908 and "Schneiderei" or nil
+			end,
+		}
+		assert.are.equal("Kauf Eberfleisch.", ST.Resolve("Kauf {item:5001}."))
+		assert.are.equal("Lerne Schneiderei.", ST.Resolve("Lerne {spell:3908}."))
+		assert.are.equal("Lauf zu Mulgore.", ST.Resolve("Lauf zu {area:215}."))
+		assert.are.equal("Plündere Wetzsteine.", ST.Resolve("Plündere {item|Wetzsteine}."))
+		assert.are.equal("Benutz Kiste.", ST.Resolve("Benutz {obj|Kiste}."))
+		assert.are.equal("Lauf zu " .. ns.L.ZONE_FALLBACK .. ".", ST.Resolve("Lauf zu {area:9}."))
+		ns.FlightTime = {
+			Seconds = function()
+				return 95
+			end,
+		}
+		local own = ST.Own({ key = "m1/s1" }, { { 33, 10, SRC, 0 }, text("f", { flytime = true }) })
+		assert.is_nil(own) -- no text for "f" in this client
+		ns.Connect.Text = function()
+			return "Flieg nach {area:215}."
+		end
+		own = ST.Own({ key = "m1/s1" }, { { 33, 10, SRC, 0 }, text("f", { flytime = true }) })
+		assert.are.equal(ns.L.STEP_FLY_TIME:format("Flieg nach Mulgore.", ST.Duration(95)), own[1])
 	end)
 end)

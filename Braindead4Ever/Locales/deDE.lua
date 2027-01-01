@@ -63,9 +63,9 @@ L.COPY_PROMPT = "Zum Kopieren Strg+C drücken (Mac: Cmd+C)."
 
 L.EXPORT_TITLE = "Braindead 4ever: Daten teilen"
 L.EXPORT_MORE = "Weitere Daten warten: nach dem Einfügen /bdexport erneut eingeben."
-L.EXPORT_COPIED = "Braindead 4ever: kopiert. Jetzt in unserem Discord im Kanal #exports mit Strg+V einfügen."
+L.EXPORT_COPIED = "Braindead 4ever: kopiert. Jetzt in unserem Discord im Kanal #exporte mit Strg+V einfügen."
 L.EXPORT_COPIED_MORE =
-	"Braindead 4ever: kopiert. Jetzt in unserem Discord im Kanal #exports mit Strg+V einfügen, danach für den Rest /bdexport erneut eingeben."
+	"Braindead 4ever: kopiert. Jetzt in unserem Discord im Kanal #exporte mit Strg+V einfügen, danach für den Rest /bdexport erneut eingeben."
 L.EXPORT_NOTHING = "Braindead 4ever: noch keine neuen Daten zum Teilen"
 L.EXPORT_FAILED = "Braindead 4ever: Export fehlgeschlagen (%s)"
 L.EXPORT_OFF = "Braindead 4ever: der Datensammler läuft nicht, siehe /bd4 status"
@@ -73,7 +73,7 @@ L.ERR_COLLECT_NEWER =
 	"Daten aus einer neueren Addon-Version. Die Aufzeichnung ist angehalten, die Daten bleiben erhalten"
 
 L.REPORT_TITLE = "Braindead 4ever: Fehler melden"
-L.REPORT_WHERE = "Poste diesen Text im Kanal #bug-reports auf unserem Discord:"
+L.REPORT_WHERE = "Poste diesen Text im Kanal #fehler-melden auf unserem Discord:"
 L.REPORT_OFF = "%s: der Fehlerbericht läuft nicht, siehe /bd4 status"
 
 L.PROBE_TITLE = "Braindead-4ever-Sonde"
@@ -96,7 +96,8 @@ L.JOIN = ", "
 L.SEP = " • "
 L.BULLET = "•"
 L.LIST_AND = " und "
-L.HEADER = "%s • %d/%d"
+L.HEADER = "Schritt %d/%d • %s"
+L.WINDOW_VERSION = "Version %s"
 L.DETAIL = "%s • %s"
 L.DETAIL_DIST = "%s entfernt"
 -- geschütztes Leerzeichen (U+00A0, in FRIZQT__): Zahl und Einheit oder Zähler bleiben in einer Zeile
@@ -384,8 +385,7 @@ L.MSG_BANK_MISSING = "%s: nicht in der Bank: %s."
 L.INTRO_HEAD = "Vertrau dem Guide und spiel einfach los."
 L.INTRO_TEXT =
 	"Braindead 4ever bringt dich so schnell und unkompliziert wie möglich von 1 auf 60. Manches wirft im ersten Moment Fragen auf oder scheint keinen Sinn zu ergeben. Spiel einfach weiter, das klärt sich von selbst."
-L.INTRO_BUG =
-	"Findest du trotzdem einen Fehler, melde ihn gleich in unserem Discord, gern formlos und in deiner Sprache."
+L.INTRO_BUG = "Findest du trotzdem einen Fehler, melde ihn gleich in unserem Discord, ein paar Worte reichen."
 L.INTRO_AUTO_HEAD = "Automatik"
 L.INTRO_AUTO = "Nimmt Quests der Route beim NPC an und gibt sie ab. Steht eine Belohnung zur Wahl, wählst du selbst."
 L.INTRO_AUTO_SUB = "Am Anfang ist alles aus. Mit gedrückter Umschalttaste hältst du die Automatik jederzeit an."

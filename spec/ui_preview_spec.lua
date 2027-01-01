@@ -18,7 +18,7 @@ describe("Developer preview", function()
 		local _, W = preview("normal")
 		assert.matches("“Wolves Across the Border”: collect Tough Wolf Meat", W.step.text, 1, true)
 		assert.matches("3/8", W.step.text, 1, true)
-		assert.matches("• 4/48$", W.title.text)
+		assert.matches("^Step 4/48 • ", W.title.text)
 		assert.matches(
 			"Level |cffffffff3|r • |cffffffff620|r XP to go • this step +|cffffffff260|r XP",
 			W.xp.text,

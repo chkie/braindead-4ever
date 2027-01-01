@@ -56,7 +56,7 @@
 @s6
   when quest done 6548
   goto 1442 -342.44,129.64
-  accept 6523
+  accept 6523 manual
   target 11856 | src=route,eglink status=unbestätigt
 @s7
   when quest done 6548
@@ -1103,13 +1103,13 @@
   turnin 98739 << race=TAUREN
   accept 98362
   target 11802
-@s188 << class=DRUID
+@s188 pair=s188 << class=DRUID
   unless cooldown item 6948 >0
   when home 1638
   unless zone 1456
   hs
   use 6948
-@s189 until=next << class=DRUID
+@s189 until=next pair=s188 << class=DRUID
   unless zone 1456
   when cooldown item 6948 >0
   goto 1450 -2403.61,7785.31
@@ -1309,7 +1309,7 @@
   target 8582 | src=route,eglink status=unbestätigt
 @s225 << class=HUNTER
   goto 1440 -2240.94,1778.57
-  accept 6544
+  accept 6544 manual
   target 12858 | src=route,eglink status=unbestätigt
 @s226 << class=HUNTER
   when quest log 6544
@@ -1615,7 +1615,7 @@
   hint vs13-s271
 @s272
   goto 1440 1004.54,3341.83
-  accept 6641
+  accept 6641 manual
   target 12717 | src=route,eglink status=unbestätigt
 @s273 until=next
   complete 6442.1
@@ -1705,13 +1705,13 @@
   goto 1440 1013.77,3345.67
   accept 216
   target 12757 | src=route,eglink status=unbestätigt
-@s279 until=s284
+@s279 until=s284 pair=s279
   unless zone 1456
   when cooldown item 6948 >0
   goto 1440 994.16,3373.73
   fly 22 | src=route,plan status=unbestätigt
   target 11901 | src=route,eglink status=unbestätigt
-@s280 until=s284
+@s280 until=s284 pair=s279
   unless zone 1456
   when home 1638
   unless cooldown item 6948 >0

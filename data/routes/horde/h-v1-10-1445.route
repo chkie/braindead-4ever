@@ -61,7 +61,7 @@
   kill 4414 | src=route,eglink status=unbestätigt
 @s12
   goto 1445 -3125.4,-3317.48
-  accept 1273
+  accept 1273 manual
   target 4983 | src=route,eglink status=unbestätigt
 @s13
   when quest log 1273
@@ -374,7 +374,7 @@
   when dungeon 722
   accept 3523
   turnin 3523
-  accept 3525
+  accept 3525 manual
   target 8516 | src=route,eglink status=unbestätigt
 @s57
   when quest log 3525
@@ -412,13 +412,13 @@
   unless zone 1454
   hs
   use 6948
-@s64 << class=WARRIOR or class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=WARLOCK
+@s64 pair=s64 << class=WARRIOR or class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=WARLOCK
   unless cooldown item 6948 >0
   when home 1637
   unless zone 1454
   hs
   use 6948
-@s65 << class=WARRIOR or class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=WARLOCK
+@s65 pair=s64 << class=WARRIOR or class=PALADIN or class=HUNTER,SHAMAN or class=ROGUE or class=PRIEST or class=WARLOCK
   when zone 1445
   when cooldown item 6948 >0
   goto 1445 -2842.42,-3148.78
@@ -644,13 +644,13 @@
   goto 1456 26.1,-1196.66
   fly 23 | src=eglink status=unbestätigt
   target 2995 | src=eglink status=unbestätigt
-@s94 opt << race=TAUREN
+@s94 opt pair=s94 << race=TAUREN
   unless cooldown item 6948 >0
   unless zone 1454
   when home 1637
   hs
   use 6948
-@s95 opt << race=TAUREN
+@s95 opt pair=s94 << race=TAUREN
   when cooldown item 6948 >0
   unless zone 1454
   goto 1456 26.1,-1196.66

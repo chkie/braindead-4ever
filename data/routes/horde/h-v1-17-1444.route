@@ -197,13 +197,13 @@
   goto 1444 673.97,-4880.25 r=50 via
   complete 2863.1
   scan 5258 | src=route,eglink status=unbestätigt
-@s31 until=s34
+@s31 until=s34 pair=s31
   unless cooldown item 6948 >0
   when home 1099
   unless area 1099
   hs
   use 6948
-@s32 until=s34
+@s32 until=s34 pair=s31
   when cooldown item 6948 >0
   area 1099
 @s33
@@ -444,7 +444,7 @@
 @s66
   when quest done 2766
   goto 1444 1733.84,-4946.97
-  accept 2767
+  accept 2767 manual
   target 7807 | src=route,eglink status=unbestätigt
 @s67 nocheck
   when quest log 2767
@@ -462,14 +462,14 @@
 @s69
   goto 1444 3621.46,-5494.63
   xp 44+40000
-@s70
+@s70 pair=s70
   unless cooldown item 6948 >0
   when home 1099
   unless area 1099
   when quest complete 2980
   hs
   use 6948
-@s71
+@s71 pair=s70
   when cooldown item 6948 >0
   when quest complete 2980
   area 1099

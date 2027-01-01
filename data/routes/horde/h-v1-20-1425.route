@@ -311,7 +311,7 @@
   complete 2995.1
 @s52
   goto 1425 -2758.11,261.1
-  accept 2742
+  accept 2742 manual
   target 7780 | src=route,eglink status=unbestätigt
 @s53
   goto 1425 -2921.73,5.72
@@ -777,7 +777,7 @@
 @s124
   when quest done 485
   goto 1425 -3474.97,500.32
-  accept 836
+  accept 836 manual
   target 7806 | src=route,eglink status=unbestätigt
 @s125
   when quest done 485
@@ -982,7 +982,7 @@
   goto 1450 -2593.82,7866.9
   learn 9884
   target 12042 | src=route,eglink status=unbestätigt
-@s168
+@s168 pair=s168
   unless cooldown item 6948 >0
   when home 976
   unless area 976
@@ -995,7 +995,7 @@
   turnin 1444
   accept 1445
   target 1443 | src=route,eglink status=unbestätigt
-@s169 opt
+@s169 opt pair=s168
   when zone 1454
   unless area 976
   when cooldown item 6948 >0

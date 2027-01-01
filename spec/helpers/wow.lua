@@ -1131,6 +1131,8 @@ function M.addonFiles(withProbe)
 		files[#files + 1] = "Braindead4Ever/Probe/Probe.lua"
 		files[#files + 1] = "Braindead4Ever/Probe/Checks.lua"
 		files[#files + 1] = "Braindead4Ever/Probe/Preview.lua"
+		files[#files + 1] = "Braindead4Ever/Probe/Data_CreatureIds.lua"
+		files[#files + 1] = "Braindead4Ever/Probe/Names.lua"
 	end
 	files[#files + 1] = "Braindead4Ever/Core/Boot.lua"
 	return files

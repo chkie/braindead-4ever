@@ -17,7 +17,7 @@
   scan 6497 | src=route,eglink status=unbestätigt
 @s2
   goto 1421 1090.44,1409.63
-  accept 435
+  accept 435 manual
   target 1978 | src=route,eglink status=unbestätigt
 @s3
   when quest log 435
@@ -54,7 +54,7 @@
   kill 1768 | src=route,eglink status=unbestätigt
 @s8
   goto 1421 1090.44,1409.63
-  accept 435
+  accept 435 manual
   target 1978 | src=route,eglink status=unbestätigt
 @s9
   when quest log 435

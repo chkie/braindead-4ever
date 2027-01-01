@@ -1181,12 +1181,12 @@
   when quest complete 858
   goto 1413 -3104.44,1109.16
   turnin 858
-  accept 863
+  accept 863 manual
   target 3439 | src=route,eglink status=unbestätigt
 @s203 opt
   when quest done 858
   goto 1413 -3104.44,1109.16
-  accept 863
+  accept 863 manual
   target 3439 | src=route,eglink status=unbestätigt
 @s204
   when quest log 863
@@ -1435,13 +1435,13 @@
   collect 16316 1 for=896.1
   target 5815 | src=route,eglink status=unbestätigt
 @s249 hidden
-@s250 until=s252
+@s250 until=s252 pair=s250
   unless cooldown item 6948 >0
   when home 380
   unless area 380
   hs
   use 6948
-@s251 until=s252
+@s251 until=s252 pair=s250
   when cooldown item 6948 >0
   unless area 380
   goto 1454 -4313.46,1676.25

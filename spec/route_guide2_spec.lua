@@ -77,6 +77,12 @@ local function mock()
 		return client.money
 	end
 	_G.C_Container = {
+		GetContainerNumSlots = function(bag)
+			return client.bags and client.bags[bag] and #client.bags[bag] or 0
+		end,
+		GetContainerItemInfo = function(bag, slot)
+			return client.bags and client.bags[bag] and client.bags[bag][slot]
+		end,
 		GetItemCooldown = function(id)
 			local c = client.itemcd[id]
 			if c then
@@ -85,6 +91,14 @@ local function mock()
 			return 0, 0, 1
 		end,
 	}
+	_G.C_Item = _G.C_Item or {}
+	_G.C_Item.GetItemInfo = function(id)
+		local price = client.prices and client.prices[id]
+		if price == nil then
+			return nil
+		end
+		return "item", "link", 1, 1, 1, "type", "sub", 20, "", 1, price
+	end
 	_G.C_Spell = {
 		GetSpellCooldown = function(id)
 			return client.spellcd[id] or { startTime = 0, duration = 0, isEnabled = true, isOnGCD = false }
@@ -242,6 +256,26 @@ describe("Route module with data in format 2", function()
 		assert.is_false(cond({ 10, 4, 100 }))
 		client.money = 150
 		assert.is_true(cond({ 10, 4, 100 }))
+		-- worth: money plus the sell value of the grey items in the bags (what the merchant step sells); water the
+		-- character keeps, an item without value and the gear worn do not count (plausibility check 26.12.2026, B1)
+		client.money = 4
+		client.bags = {
+			[0] = {
+				{ itemID = 159, stackCount = 6, quality = 1 },
+				{ itemID = 6948, stackCount = 1, quality = 1, hasNoValue = true },
+				{ itemID = 7073, stackCount = 2, quality = 0 },
+			},
+		}
+		client.prices = { [159] = 1, [6948] = 50, [7073] = 2, [2652] = 5 }
+		client.gear[5] = { id = 2652, q = 1 }
+		assert.is_false(cond({ 24, 4, 10 })) -- 4 + 2 * 2: the six waters would make it 14
+		client.money = 6
+		assert.is_true(cond({ 24, 4, 10 }))
+		client.prices[7073] = nil
+		assert.is_true(cond({ 24, 1, 10 })) -- a sell price the client does not know yet: the condition holds
+		client.prices[7073], client.bags[0][3].quality = 2, nil
+		assert.is_true(cond({ 24, 1, 10 })) -- nor the quality
+		client.gear[5], client.bags, client.prices, client.money = nil, nil, nil, 150
 		assert.is_false(cond({ 21, 6603 }))
 		client.spells[6603] = true
 		assert.is_true(cond({ 21, 6603 }))

@@ -76,6 +76,7 @@ local SRC_AT = {
 	[V.JUMP] = 3,
 	[V.CHOOSE] = 3,
 	[V.DANGER] = 3,
+	[V.TEXT] = 3,
 }
 ST.SRC_AT = SRC_AT
 -- Order in texts. The game data projects show as one "open game data": the interface names no other addon
@@ -333,11 +334,114 @@ function ST.FlightPoint(node)
 	return name and (name:match("^(.-),") or name) or nil
 end
 
--- Text of a step and the counter of its first open objective: text, done, needed, questID.
+-- Placeholders of our step texts in the client's language: quest, item, spell and area by ID, an NPC or creature
+-- by ID (UI/NpcNames.lua) else its label, a name without ID as its label, a warning in red.
+function ST.Resolve(text)
+	text = text:gsub("{quest:(%d+)}", function(q)
+		return ST.Quest(tonumber(q))
+	end)
+	text = text:gsub("{item:(%d+)}", function(i)
+		return ST.Item(tonumber(i))
+	end)
+	text = text:gsub("{spell:(%d+)}", function(s)
+		return ST.Spell(tonumber(s))
+	end)
+	text = text:gsub("{area:(%d+)}", function(a)
+		return ST.Area(tonumber(a)) or L.ZONE_FALLBACK
+	end)
+	text = text:gsub("{%a+:(%d+)|([^}]*)}", function(id, label)
+		return ST.NpcName(tonumber(id)) or label
+	end)
+	text = text:gsub("{%a+|([^}]*)}", "%1")
+	text = text:gsub("{warn}(.-){/warn}", function(w)
+		return ns.Theme.Wrap(RED_FONT_COLOR, w)
+	end)
+	return text
+end
+
+-- Quests with a part (accept, objective, item, abandon, turn-in) among the elements of a step.
+local QUEST_PART = { [V.ACCEPT] = true, [V.COMPLETE] = true, [V.TURNIN] = true, [V.ABANDON] = true }
+local function ShownQuests(step)
+	local out = {}
+	for _, el in ipairs(step) do
+		if QUEST_PART[el[1]] then
+			if type(el[2]) == "number" then
+				out[el[2]] = true
+			end
+			for _, q in ipairs(type(el.any) == "table" and el.any or {}) do
+				out[q] = true
+			end
+		elseif el[1] == V.COLLECT and el.quest then
+			out[el.quest] = true
+		end
+	end
+	return out
+end
+
+-- Our step text (owner 26.12.2026: in the German client it takes the place of the line the elements build, the
+-- quest counter stays): its lines in the client's language, nil when the step has no text element or the client's
+-- language no text for one of them. A line with quests drops once none of them has a part left among the shown
+-- elements; a line with flytime gets the flight time of the step's flight.
+local function Own(info, step)
+	local lines, had, present, fly = {}, false, nil, nil
+	for _, el in ipairs(step) do
+		if el[1] == V.FLY then
+			fly = el[2]
+		end
+	end
+	for _, el in ipairs(step) do
+		if el[1] == V.TEXT then
+			had = true
+			local text = ST.Text(el[2])
+			if not text then
+				return nil
+			end
+			local keep = el.quests == nil
+			if not keep then
+				present = present or ShownQuests(step)
+				for _, q in ipairs(el.quests) do
+					keep = keep or present[q] == true
+				end
+			end
+			if keep then
+				text = ST.Resolve(text)
+				local secs = el.flytime and fly and ns.FlightTime and ns.FlightTime.Seconds(info.key, fly)
+				if secs then
+					text = L.STEP_FLY_TIME:format(text, ST.Duration(secs))
+				end
+				lines[#lines + 1] = text
+			end
+		end
+	end
+	return had and lines or nil
+end
+ST.Own = Own
+
+-- Text of a step and the counter of its first open objective: text, done, needed, questID. With withObjective
+-- (step window: current step and companions) our step text stands in place of the phrases where the client's
+-- language has one, one line each, the first open objective below it; the preview list, map pins and the way to
+-- the route keep the phrases.
 function ST.Step(info, withObjective)
 	local step = info and (info.shown or info.step)
 	if not step then
 		return ""
+	end
+	local own = withObjective and not info.arrival and Own(info, step)
+	if own then
+		local have, need, quest
+		for _, el in ipairs(step) do
+			if el[1] == V.COMPLETE then
+				local text, h, n = ST.Objective(el[2])
+				if text then
+					own[#own + 1] = text
+					have, need, quest = h, n, el[2]
+					break
+				end
+			end
+		end
+		if #own > 0 then
+			return table.concat(own, "\n"), have, need, quest
+		end
 	end
 	local parts, have, need, quest, npc = {}, nil, nil, nil, nil
 	local who
@@ -426,13 +530,14 @@ function ST.HeaderZone(info)
 	return ST.MapName(ST.ZoneMap(info)) or ST.MapName(Num(C_Map.GetBestMapForUnit("player"))) or ""
 end
 
--- "Elwynn Forest • 4/48"; the word "step" is in the tooltip.
+-- "Step 4/48 • Elwynn Forest": the step's place among the steps of its module. The number
+-- stands first, so a narrow window cuts the zone name and never the number a tester reports (owner 01.01.2027).
 function ST.Header(info)
 	local zone = ST.HeaderZone(info)
 	if not info then
 		return zone
 	end
-	return L.HEADER:format(zone, info.index, info.total)
+	return L.HEADER:format(info.at or info.index, info.of or info.total, zone)
 end
 
 -- "Westfall • 42 yd": place (zone of the target) and distance. The NPC stands in the step text (M4) and
@@ -506,7 +611,7 @@ function ST.Origin(info)
 			end
 		end
 	end
-	return title or ST.Step(info, false), L.TT_STEP:format(info.index, info.total), lines
+	return title or ST.Step(info, false), L.TT_STEP:format(info.at or info.index, info.of or info.total), lines
 end
 
 -- "Provisional" tooltip of a module: own runs and the union of its sources.

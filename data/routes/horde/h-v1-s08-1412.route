@@ -1235,13 +1235,13 @@
   turnin 5930
   accept 5932
   target 11802 | src=route,eglink status=unbestätigt
-@s210 until=s212 << class=DRUID
+@s210 until=s212 pair=s210 << class=DRUID
   when home 1638
   unless zone 1456
   unless cooldown item 6948 >0
   hs
   use 6948
-@s211 until=next << class=DRUID
+@s211 until=next pair=s210 << class=DRUID
   unless zone 1456
   when cooldown item 6948 >0
   goto 1450 -2403.61,7785.46

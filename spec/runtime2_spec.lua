@@ -508,6 +508,109 @@ describe("Runtime2 quest parts", function()
 		})
 		assert.are.equal("s2", cur(rt))
 	end)
+
+	-- Owner 27.12.2026 (TM-1227): a turn-in with nowait shows in the step window; it holds the step while its quest is in
+	-- the log and complete, otherwise the step does not wait for it.
+	it("a turn-in with nowait of a quest in the log that is not complete shows and does not hold the step", function()
+		local rt, w = new(
+			{ { "m", { 1, 10 }, { step("s1", nil, comp(A, 1), tin(B, true)), step("s2", nil, acc(C)) } } },
+			{
+				world = function(w)
+					w.log[A], w.log[B] = {}, {}
+				end,
+			}
+		)
+		local c = rt:Current()
+		assert.are.equal("s1", c.id)
+		local shown = {}
+		for _, el in ipairs(c.shown) do
+			shown[#shown + 1] = el[1] .. ":" .. el[2]
+		end
+		assert.are.equal("2:" .. A .. ",3:" .. B, table.concat(shown, ","))
+		assert.is_true(rt:DialogQuests(1).turnin[B]) -- the automation hands it in once it is complete
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s2", cur(rt)) -- B not complete: the step does not wait for it
+	end)
+
+	it("a turn-in with nowait of a complete quest in the log holds the step until it is handed in", function()
+		local rt, w = new(
+			{ { "m", { 1, 10 }, { step("s1", nil, comp(A, 1), tin(B, true)), step("s2", nil, acc(C)) } } },
+			{
+				world = function(w)
+					w.log[A], w.log[B] = {}, { complete = true }
+				end,
+			}
+		)
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s1", cur(rt))
+		w.log[B], w.flagged[B] = nil, true
+		rt:Evaluate()
+		assert.are.equal("s2", cur(rt))
+	end)
+
+	it("a step of nowait turn-ins only: complete ones hold it, without them it ends at its goal", function()
+		local mods = {
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, go(50, 50, 10), tin(A, true), tin(B, true)), step("s2", nil, acc(C)) },
+			},
+		}
+		local rt, w = new(mods, {
+			world = function(w)
+				w.log[A], w.log[B] = { complete = true }, {}
+				w.pos = { 50, 50 }
+			end,
+		})
+		assert.are.equal("s1", cur(rt)) -- at the goal, A complete: the step waits for A
+		w.log[A], w.flagged[A] = nil, true
+		rt:Evaluate()
+		assert.are.equal("s2", cur(rt)) -- A handed in, B not complete: nothing left to wait for
+		local rt2 = new(mods, {
+			world = function(w2)
+				w2.log[A], w2.log[B] = {}, {}
+				w2.pos = { 50, 50 }
+			end,
+		})
+		assert.are.equal("s2", cur(rt2)) -- neither complete: the arrival ends the step
+	end)
+
+	it("a companion with a complete nowait turn-in stays until the turn-in", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { till = "s3" }, tin(A, true), go(50, 50, 10)),
+					step("s2", nil, comp(C, 1)),
+					step("s3", nil, acc(D)),
+				},
+			},
+		}, {
+			world = function(w)
+				w.log[A], w.log[C] = { complete = true }, {}
+				w.pos = { 50, 50 }
+			end,
+		})
+		assert.are.equal("s2", cur(rt))
+		assert.are.equal(1, #rt:Companions(true))
+		w.log[A], w.flagged[A] = nil, true
+		rt:Evaluate()
+		assert.are.equal(0, #rt:Companions(true))
+	end)
+
+	it("fault: the same turn-in without nowait holds the step", function()
+		local rt, w = new({ { "m", { 1, 10 }, { step("s1", nil, comp(A, 1), tin(B)), step("s2", nil, acc(C)) } } }, {
+			world = function(w)
+				w.log[A], w.log[B] = {}, { complete = true }
+			end,
+		})
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s1", cur(rt))
+	end)
 end)
 
 describe("Runtime2 completion", function()
@@ -559,6 +662,63 @@ describe("Runtime2 completion", function()
 		w.spells[5] = true
 		rt:Evaluate()
 		assert.are.equal("s2", cur(rt))
+	end)
+end)
+
+describe("Runtime2 turn-in that either of two NPCs may take", function()
+	-- Azshara s56/s57 (mages): A stands for Magecraft, B for Meeting with the Master, C for Magic Dust. The companion
+	-- at the first NPC carries the turn-in of A as well; the second NPC's step keeps it as in the guide.
+	local function azshara(first)
+		return {
+			{
+				"m",
+				{ 50, 52 },
+				{
+					step("s56", { till = "" }, unpack(first)),
+					step("s57", nil, tin(A), acc(C)),
+					step("s58", nil, acc(D)),
+				},
+			},
+		}
+	end
+	local function world(w)
+		w.log[A], w.log[B] = { complete = true }, { complete = true }
+	end
+	local function turnIn(rt, w, q)
+		w.log[q], w.flagged[q] = nil, true
+		rt:Evaluate()
+	end
+
+	it("the first NPC takes it: the second step only accepts", function()
+		local rt, w = new(azshara({ tin(B), tin(A) }), { world = world })
+		assert.are.equal("s57", cur(rt))
+		assert.are.equal("s56", companions(rt))
+		turnIn(rt, w, B)
+		turnIn(rt, w, A)
+		assert.are.equal("s57", cur(rt))
+		assert.are.equal("", companions(rt))
+		w.log[C] = {}
+		rt:Evaluate()
+		assert.are.equal("s58", cur(rt))
+	end)
+
+	it("only the second NPC takes it: the first step stays beside it until then", function()
+		local rt, w = new(azshara({ tin(B), tin(A) }), { world = world })
+		turnIn(rt, w, B)
+		assert.are.equal("s57", cur(rt))
+		assert.are.equal("s56", companions(rt)) -- A is still in the log: the line at the first NPC stays
+		turnIn(rt, w, A)
+		assert.are.equal("", companions(rt))
+		w.log[C] = {}
+		rt:Evaluate()
+		assert.are.equal("s58", cur(rt))
+	end)
+
+	it("fault: without the turn-in at the first NPC nothing points back there while A waits", function()
+		local rt, w = new(azshara({ tin(B) }), { world = world })
+		turnIn(rt, w, B)
+		assert.are.equal("s57", cur(rt))
+		assert.are.equal("", companions(rt))
 	end)
 end)
 
@@ -854,27 +1014,154 @@ describe("Runtime2 entry on any level", function()
 	it("a quest handed in further along moves the entry there", function()
 		local rt = new(mods(), {
 			world = function(w)
-				w.level, w.flagged[C] = 12, true
+				w.level, w.flagged[C] = 19, true
 			end,
 		})
-		-- C is handed in at c2 (planned 20 to 30, more than one level above 12): no move
+		-- C is handed in at c2 (planned 20 to 30, above 19): no move
 		assert.are.equal("b1", cur(rt))
 		local rt2 = new(mods(), {
 			world = function(w)
-				w.level, w.flagged[C] = 19, true
+				w.level, w.flagged[C] = 20, true
 			end,
 		})
 		assert.are.equal("d1", cur(rt2)) -- c2 is done, so the route goes on after it
 	end)
 
-	it("fault: a saved anchor keeps its place", function()
-		local rt = new(mods(), {
-			saved = { anchor = "a/a1" },
-			world = function(w)
-				w.level = 21
-			end,
-		})
-		assert.are.equal("a1", cur(rt))
+	-- Owner 01.01.2027 (SP-0101): at login and level-up the guide neither jumps past a quest still in the log nor into a
+	-- module planned above the character's level.
+	describe("played without the route meanwhile (login, level-up)", function()
+		local function at(anchor, lv, set)
+			local rt, w = new(mods(), {
+				saved = { anchor = anchor },
+				world = function(w)
+					w.level = lv
+					set(w)
+				end,
+			})
+			rt:Recheck()
+			rt:Evaluate()
+			return cur(rt), rt, w
+		end
+
+		it("good case: most of the stretch handed in and nothing in the log moves the route forward", function()
+			assert.are.equal("d1", (at("a/a1", 20, function(w)
+				w.flagged[A], w.flagged[C] = true, true
+			end)))
+		end)
+
+		it("one quest handed in early moves nothing", function()
+			assert.are.equal("a1", (at("a/a1", 20, function(w)
+				w.flagged[C] = true
+			end)))
+		end)
+
+		it("stops at the first step that still serves a quest in the log", function()
+			local key, rt, w = at("a/a1", 20, function(w)
+				w.flagged[A], w.flagged[C], w.log[B] = true, true, {}
+			end)
+			assert.are.equal("b2", key) -- the turn-in of B
+			w.log[B], w.flagged[B] = nil, true
+			rt:Recheck()
+			rt:Evaluate()
+			assert.are.equal("d1", cur(rt)) -- B is handed in: nothing holds the route any more
+		end)
+
+		it("a quest in the log the route serves only later does not hold it", function()
+			assert.are.equal("d2", (at("a/a1", 30, function(w)
+				w.flagged[A], w.flagged[C], w.log[D] = true, true, { complete = true }
+			end)))
+		end)
+
+		it("never leads into a module planned above the character's level", function()
+			local function early(w)
+				w.flagged[B], w.flagged[D] = true, true -- two of the three turn-ins up to d2
+			end
+			assert.are.equal("c1", (at("b/b1", 29, early)))
+			assert.are_not.equal("c1", (at("b/b1", 30, early)))
+		end)
+	end)
+end)
+
+-- Reports of 01.01.2027 in the released route: at login or a level-up the guide jumped to the first turn-in of a quest
+-- handed in further along (SP-0101).
+describe("Runtime2 jump at login in the Horde route", function()
+	local ns
+	-- the character stands at `anchor`, followed the route up to there and handed in `early` beside it
+	local function real(race, class, lv, anchor, early, inLog)
+		if not ns then
+			wow.reset({})
+			ns = wow.loadFiles({
+				"Braindead4Ever/Routes/Routes.lua",
+				"Braindead4Ever/Routes/XP.lua",
+				"Braindead4Ever/Routes/Runtime2.lua",
+				"Braindead4Ever/Routes/Data_Horde.lua",
+			})
+		end
+		local data, w = ns.Routes.Load("Horde"), newWorld()
+		w.level = lv
+		for _, q in ipairs(inLog) do
+			w.log[q] = {}
+		end
+		local rt = ns.Runtime2.New(
+			ns.Routes.Steps("Horde", "speed", race, class),
+			data.quests,
+			w.api,
+			{ anchor = anchor },
+			{
+				race = race,
+				class = class,
+				modules = data.modules,
+				all = data.modules,
+				maps = data.maps,
+			}
+		)
+		local stop = assert(rt.index[anchor], anchor)
+		for q, i in pairs(rt.firstTurnin) do
+			if i < stop and not w.log[q] then
+				w.flagged[q] = true
+			end
+		end
+		for _, q in ipairs(early) do
+			w.flagged[q] = true
+		end
+		rt:Evaluate()
+		local before = rt.steps[rt.cur].key
+		rt:Recheck()
+		rt:Evaluate()
+		return rt.steps[rt.cur].key, before
+	end
+
+	it(
+		"Orc warlock, level 10: 828 handed in, Winds in the Desert (834) in the log: the guide stays with 834",
+		function()
+			local key, before = real(2, 9, 10, "h-v1-s02-1411/s212", { 828 }, { 834 })
+			assert.are.equal("h-v1-s02-1411/s212", before) -- a trainer step right before 834 (s220)
+			assert.are.equal(before, key) -- before the fix h-v1-s03-1411/s17
+		end
+	)
+
+	it("Undead paladin, level 44 and 45: Stranglethorn quests handed in early do not skip Feralas", function()
+		for _, lv in ipairs({ 44, 45 }) do
+			for _, early in ipairs({ { 573 }, { 589 }, { 208 }, { 1420 }, { 573, 589, 208, 1420 } }) do
+				local key, before = real(5, 2, lv, "h-v1-17-1444/s1", early, {})
+				assert.are.equal(before, key)
+				assert.matches("^h%-v1%-17%-1444/", key)
+			end
+		end
+	end)
+
+	it("good case: the whole of Feralas played without the guide moves it on to Stranglethorn", function()
+		local played = {}
+		for _, st in ipairs(ns.Routes.Load("Horde").modules["h-v1-17-1444"].steps) do
+			for _, el in ipairs(st) do
+				if el[1] == ns.Routes.VERB.TURNIN then
+					played[#played + 1] = el[2]
+				end
+			end
+		end
+		played[#played + 1] = 573
+		local key = real(5, 2, 45, "h-v1-17-1444/s1", played, {})
+		assert.matches("^h%-v1%-18%-1434/", key)
 	end)
 end)
 
@@ -967,6 +1254,41 @@ describe("Runtime2 dialog quests and group quests", function()
 		assert.is_true(dq.accept[B])
 		assert.is_nil(dq.turnin[F])
 		assert.is_nil(dq.accept[E]) -- beyond the current step and the next two
+	end)
+
+	-- Owner 27.12.2026: a quest the route marks `accept … manual` the addon never accepts itself.
+	it("a manual accept is never under accept, also at another accept of the same quest; its turn-in stays", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(B), { 1, A, SRC, 0, manual = true }),
+					step("s2", nil, acc(A)), -- the same quest without manual
+					step("s3", nil, tin(A)),
+				},
+			},
+		})
+		local dq = rt:DialogQuests(3)
+		assert.is_true(dq.accept[B])
+		assert.is_nil(dq.accept[A])
+		w.log[B], w.log[A] = {}, { complete = true }
+		rt:Evaluate()
+		assert.is_true(rt:DialogQuests(3).turnin[A])
+	end)
+
+	it("a manual accept in a module of another character keeps the quest out too", function()
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, acc(A)), step("s2", nil, acc(B)) } } }, {
+			net = { other = { step("x1", nil, { 1, A, SRC, 0, manual = true }) } },
+		})
+		local dq = rt:DialogQuests(2)
+		assert.is_nil(dq.accept[A])
+		assert.is_true(dq.accept[B])
+	end)
+
+	it("fault: without manual the automation takes the quest", function()
+		local rt = new({ { "m", { 1, 10 }, { step("s1", nil, acc(B), acc(A)), step("s2", nil, acc(A)) } } })
+		assert.is_true(rt:DialogQuests(2).accept[A])
 	end)
 
 	it("a case 2 quest in the log that turned grey is offered to abandon", function()
@@ -1991,13 +2313,13 @@ describe("Runtime2 merchant and innkeeper for the automation", function()
 		assert.are.same({ vendor = { any = true } }, ra:Services())
 	end)
 
-	it("counts the merchant step done by arriving at it (h-v1-18-1434 s94)", function()
+	it("names the merchant of the merchant step just done (h-v1-18-1434 s94)", function()
 		local rt, w = new({
 			{ "m", { 1, 10 }, { step("s94", nil, go(100, 100), vendor(), target(2848)), step("s95", nil, acc(A)) } },
 		})
 		assert.are.equal("s94", cur(rt))
-		w.pos = { 100, 100 } -- at the merchant: the step is done before the merchant window opens
-		rt:Evaluate()
+		w.pos = { 100, 100 }
+		rt:MarkEvent(16) -- the merchant window opens
 		assert.are.equal("s95", cur(rt))
 		assert.are.same({ vendor = { npcs = { [2848] = true } } }, rt:Services())
 	end)
@@ -2015,6 +2337,7 @@ describe("Runtime2 merchant and innkeeper for the automation", function()
 			},
 		})
 		w.pos = { 100, 100 }
+		rt:MarkEvent(16)
 		w.log[A] = {}
 		rt:Evaluate()
 		assert.are.equal("s3", cur(rt))
@@ -2062,6 +2385,277 @@ describe("Runtime2 merchant and innkeeper for the automation", function()
 		})
 		assert.is_not_nil(rq:Current().question)
 		assert.are.same({}, rq:Services())
+	end)
+end)
+
+describe("Runtime2 merchant step ends at the merchant window (owner 27.12.2026, HF-1227)", function()
+	local function vendor(npc)
+		return { 16, npc or 0, SRC, 0 }
+	end
+	local function target(npc)
+		return { 24, npc, SRC, 0 }
+	end
+	local function sethome(area)
+		return { 8, SRC, 0, area = area }
+	end
+
+	it("arriving does not end the merchant step, the merchant window does", function()
+		local rt, w = new({
+			{ "m", { 1, 10 }, { step("s1", nil, go(100, 100), vendor(), target(2848)), step("s2", nil, acc(A)) } },
+		})
+		w.pos = { 100, 100 }
+		rt:Evaluate()
+		assert.are.equal("s1", cur(rt))
+		assert.is_true(rt:MarkEvent(16))
+		assert.are.equal("s2", cur(rt))
+	end)
+
+	it("a merchant within reach of the step before shows after it (Tirisfal s15 beside s12)", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s12", nil, go(100, 100), acc(A)),
+					step("s15", nil, go(106.5, 100), vendor(), target(5749)),
+					step("s16", nil, go(300, 300), acc(B)),
+				},
+			},
+		})
+		w.pos = { 100, 100 } -- at s12, 6.5 yards from the merchant of s15
+		rt:Evaluate()
+		assert.are.equal("s12", cur(rt))
+		w.log[A] = {}
+		rt:Evaluate()
+		assert.are.equal("s15", cur(rt))
+		rt:MarkEvent(16)
+		assert.are.equal("s16", cur(rt))
+	end)
+
+	it("a merchant companion stays on screen until the merchant window opens", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", { opt = true }, go(100, 100), vendor(), target(2848)),
+					step("s2", nil, go(102, 100), acc(A)),
+					step("s3", nil, acc(B)),
+				},
+			},
+		})
+		w.pos = { 100, 100 }
+		rt:Evaluate()
+		assert.are.equal("s2", cur(rt))
+		assert.are.equal("s1", companions(rt))
+		rt:MarkEvent(16, 2848)
+		assert.are.equal("", companions(rt))
+		assert.are.equal("s2", cur(rt))
+	end)
+
+	it(
+		"counter case: a companion does not end at another merchant's window (Barrens s53 beside the innkeeper)",
+		function()
+			local function scan(npc)
+				return { 26, npc, SRC, 0 }
+			end
+			local rt = new({
+				{
+					"m",
+					{ 1, 10 },
+					{
+						step("s53", { pin = true, till = "s58" }, go(100, 100, 0), vendor(), scan(3658)),
+						step("s54", nil, go(120, 100), vendor(), target(3934)),
+						step("s55", nil, acc(A)),
+						step("s58", nil, acc(B)),
+					},
+				},
+			})
+			assert.are.equal("s54", cur(rt))
+			assert.are.equal("s53", companions(rt))
+			rt:MerchantOpen(3934) -- the innkeeper's window: ends s54, Lizzarik's hint stays
+			rt:MerchantClosed()
+			assert.are.equal("s55", cur(rt))
+			assert.are.equal("s53", companions(rt))
+			rt:MerchantOpen(3658)
+			assert.are.equal("", companions(rt))
+		end
+	)
+
+	it("a merchant step that comes on screen while the window is open ends (Skyborne s288 after s287)", function()
+		local function collect(item, n)
+			return { 4, item, n, SRC, 0 }
+		end
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s287", nil, go(100, 100), collect(2495, 1), target(257421)),
+					step("s288", nil, go(100, 100), vendor(257421)),
+					step("s289", nil, acc(A)),
+				},
+			},
+		})
+		w.pos = { 100, 100 }
+		assert.are.equal("s287", cur(rt))
+		rt:MerchantOpen(257421)
+		assert.are.equal("s287", cur(rt))
+		w.items[2495] = 1 -- bought, the window still open
+		rt:Evaluate()
+		assert.are.equal("s289", cur(rt))
+	end)
+
+	it(
+		"counter case: a merchant step at another merchant that comes on screen while the window is open waits (h-v1-09-1435 s60, s67)",
+		function()
+			local rt, w = new({
+				{
+					"m",
+					{ 1, 10 },
+					{
+						step("s60", nil, go(100, 100), vendor(0), target(2848)),
+						step("s67", nil, go(300, 300), vendor(0), target(5611)),
+						step("s68", nil, acc(A)),
+					},
+				},
+			})
+			w.pos = { 100, 100 }
+			rt:MerchantOpen(2848)
+			assert.are.equal("s67", cur(rt))
+			w.pos = { 300, 300 }
+			rt:Evaluate()
+			assert.are.equal("s67", cur(rt))
+			rt:MerchantClosed()
+			rt:MerchantOpen(5611)
+			assert.are.equal("s68", cur(rt))
+		end
+	)
+
+	it("counter case: after the window closed a merchant step that comes on screen waits", function()
+		local function collect(item, n)
+			return { 4, item, n, SRC, 0 }
+		end
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s287", nil, go(100, 100), collect(2495, 1), target(257421)),
+					step("s288", nil, go(100, 100), vendor(257421)),
+					step("s289", nil, acc(A)),
+				},
+			},
+		})
+		w.pos = { 100, 100 }
+		rt:MerchantOpen(257421)
+		rt:MerchantClosed()
+		w.items[2495] = 1
+		rt:Evaluate()
+		assert.are.equal("s288", cur(rt))
+	end)
+
+	it("counter case: the merchant window does not end a step with another counted part", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, go(100, 100), sethome(380), vendor(), target(3934)), step("s2", nil, acc(A)) },
+			},
+		}, {
+			world = function(wd)
+				wd.api.Home = function()
+					return false
+				end
+			end,
+		})
+		w.pos = { 100, 100 }
+		assert.is_false(rt:MarkEvent(16))
+		assert.are.equal("s1", cur(rt))
+		rt:MarkEvent(8) -- the hearthstone is set
+		assert.are.equal("s2", cur(rt))
+	end)
+
+	it("counter case: the merchant window marks no merchant step further ahead", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(A)),
+					step("s2", nil, go(500, 500), vendor(), target(2848)),
+					step("s3", nil, acc(B)),
+				},
+			},
+		})
+		assert.are.equal("s1", cur(rt))
+		assert.is_false(rt:MarkEvent(16)) -- a merchant window at s1: s2 is not on screen
+		w.log[A] = {}
+		rt:Evaluate()
+		assert.are.equal("s2", cur(rt))
+	end)
+
+	it("counter case: a merchant step whose quest is handed in already falls away (Durotar s137)", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s136", nil, go(100, 100), vendor(), tin(A), target(6928)),
+					step("s137", { opt = true }, go(100, 100), vendor(), tin(A), target(6928)),
+					step("s138", nil, acc(B)),
+				},
+			},
+		}, {
+			world = function(wd)
+				wd.log[A] = { complete = true }
+			end,
+		})
+		assert.are.equal("s136", cur(rt))
+		w.log[A] = nil
+		w.flagged[A] = true -- handed in at s136
+		rt:Evaluate()
+		assert.are.equal("s138", cur(rt))
+		assert.are.equal("", companions(rt))
+	end)
+
+	it("real route: the merchant steps Tirisfal s15 and Barrens s139 wait for the merchant window", function()
+		wow.reset({})
+		local ns = wow.loadFiles({
+			"Braindead4Ever/Routes/Routes.lua",
+			"Braindead4Ever/Routes/XP.lua",
+			"Braindead4Ever/Routes/Runtime2.lua",
+			"Braindead4Ever/Routes/Data_Horde.lua",
+		})
+		local R = ns.Routes
+		local data = R.Load("Horde")
+		for _, case in ipairs({ { 5, 9, "h-v1-s05-1420", "s15" }, { 2, 1, "h-v1-02-1413", "s139" } }) do
+			local steps = R.Steps("Horde", "speed", case[1], case[2])
+			local w = newWorld()
+			local rt = ns.Runtime2.New(steps, data.quests, w.api, {}, {
+				race = case[1],
+				class = case[2],
+				modules = data.modules,
+				all = data.modules,
+				maps = data.maps,
+			})
+			local i
+			for k, s in ipairs(rt.steps) do
+				if s.key == case[3] .. "/" .. case[4] then
+					i = k
+				end
+			end
+			assert(i, case[4])
+			local s = rt.steps[i]
+			assert.is_true(s.sells, case[4])
+			local g = s.goal
+			w.pos = { g[3], g[4], rt.maps[g[2]] } -- standing at the merchant
+			w.map = g[2]
+			rt.Cond = function()
+				return true
+			end
+			assert.are.equal("open", rt:State(i), case[4])
+		end
 	end)
 end)
 
@@ -2698,5 +3292,912 @@ describe("Runtime2 rule F9: supplies stay behind (review B1)", function()
 		s, el = collect(warrior, M .. "s42", 3357) -- the warrior's self-found step: item 3357, objective of 1712
 		assert.is_nil(el.supply)
 		assert.are.equal(1712, warrior:GoalQuest(s, el))
+	end)
+end)
+
+-- The quest number of a collect (owner 26.12.2026): the item
+-- stays until the quest is done; it falls away once the quest is handed in, dropped at entry, or every accept of it
+-- on the character's route lies behind without the quest taken. One case per state.
+describe("Runtime2 collect with a quest number", function()
+	local function collect(item, n, q)
+		return { 4, item, n, SRC, 0, quest = q }
+	end
+	local function away(rt, i)
+		return rt:Away(rt.steps[i].els[1], rt.steps[i])
+	end
+
+	it("in the log: the item stays", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, acc(A)), step("s2", nil, collect(800001, 1, A)), step("s3", nil, tin(A)) },
+			},
+		}, {
+			world = function(w)
+				w.log[A] = {}
+			end,
+		})
+		assert.is_false(away(rt, 2))
+	end)
+
+	it("handed in: the item falls away", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, collect(800001, 1, A)), step("s2", nil, acc(A)), step("s3", nil, acc(B)) },
+			},
+		}, {
+			world = function(w)
+				w.flagged[A] = true
+			end,
+		})
+		assert.is_true(away(rt, 1))
+	end)
+
+	it("dropped at entry: the item falls away, the same item without the drop stays", function()
+		local mods = {
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, collect(800001, 1, A)), step("s2", nil, acc(A)), step("s3", nil, acc(B)) },
+			},
+		}
+		local rt = new(mods)
+		assert.is_false(away(rt, 1))
+		rt.saved.dropped[A] = true -- set by RT:EntryDrop when the character enters past a quest it cannot take
+		assert.is_true(away(rt, 1))
+	end)
+
+	it("every accept on the route passed without the quest: the item falls away", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(A)),
+					step("s2", nil, acc(B)),
+					step("s3", nil, collect(800001, 1, A)),
+					step("s4", nil, acc(C)),
+				},
+			},
+		})
+		assert.is_true(away(rt, 3))
+	end)
+
+	it("an accept still ahead: the item stays", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, collect(800001, 15, A)), step("s2", nil, acc(A)), step("s3", nil, tin(A)) },
+			},
+		})
+		assert.is_false(away(rt, 1))
+		assert.are.equal("s1", cur(rt))
+	end)
+
+	it("locked by a predecessor the character passed: the item falls away until the predecessor is done", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, tin(D)),
+					step("s2", nil, collect(800001, 1, A)),
+					step("s3", nil, acc(A)),
+					step("s4", nil, acc(B)),
+				},
+			},
+		}, { quests = { [A] = { 5, 100, { { D } } } } })
+		assert.is_true(away(rt, 2))
+		w.flagged[D] = true
+		assert.is_false(away(rt, 2))
+	end)
+
+	-- Fault of 26.12.2026 (Druidenwasser, Mulgore s32): another class accepts the quest, this character never does.
+	-- Before the fix the item fell away although the quest is not done.
+	it("fault: a quest another class accepts and this character never: the item stays", function()
+		local otherClass = acc(A)
+		otherClass.c = { 11 }
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(C), otherClass),
+					step("s2", nil, collect(800001, 1, A)),
+					step("s3", nil, acc(B)),
+				},
+			},
+		}, {
+			world = function(w)
+				w.flagged[C] = true
+			end,
+		})
+		assert.is_nil(rt.collectOnly[A])
+		assert.is_false(away(rt, 2))
+		assert.are.equal("s2", cur(rt))
+	end)
+
+	it("counterpart: the same quest handed in by the character's group: the item falls away", function()
+		local otherClass = acc(A)
+		otherClass.c = { 11 }
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(C), otherClass),
+					step("s2", nil, collect(800001, 1, A)),
+					step("s3", nil, acc(B)),
+				},
+			},
+		}, {
+			world = function(w)
+				w.flagged[A] = true
+				w.flagged[C] = true
+			end,
+		})
+		assert.is_true(away(rt, 2))
+		assert.are.equal("s3", cur(rt))
+	end)
+end)
+
+-- Owner 26.12.2026: an objective or start item of the quest falls away once the quest is handed in, every other item
+-- (a purchase, `supply` from the compiler) stays until it is collected (Blizzard objective).
+describe("Runtime2 collect: objective falls away after the hand-in, a purchase stays", function()
+	local function collect(item, n, q, supply)
+		return { 4, item, n, SRC, 0, quest = q, supply = supply or nil }
+	end
+	local function away(rt, i)
+		return rt:Away(rt.steps[i].els[1], rt.steps[i])
+	end
+	local function mods(first)
+		return {
+			{
+				"m",
+				{ 1, 10 },
+				{ step("s1", nil, acc(A)), step("s2", nil, tin(A)), step("s3", nil, first), step("s4", nil, acc(B)) },
+			},
+		}
+	end
+
+	it("purchase after the hand-in: it stays and its step is current", function()
+		local rt = new(mods(collect(800001, 1, A, true)), {
+			world = function(w)
+				w.flagged[A] = true
+			end,
+		})
+		assert.is_nil(away(rt, 3))
+		assert.is_false(rt:Done(rt.steps[3], rt.steps[3].els[1]))
+		assert.are.equal("s3", cur(rt))
+	end)
+
+	it("purchase after the hand-in is done once the bags hold it", function()
+		local rt = new(mods(collect(800001, 1, A, true)), {
+			world = function(w)
+				w.flagged[A] = true
+				w.items[800001] = 1
+			end,
+		})
+		assert.is_true(rt:Done(rt.steps[3], rt.steps[3].els[1]))
+		assert.are.equal("s4", cur(rt))
+	end)
+
+	it("counterpart: the same item as an objective after the hand-in falls away", function()
+		local rt = new(mods(collect(800001, 1, A)), {
+			world = function(w)
+				w.flagged[A] = true
+			end,
+		})
+		assert.is_true(away(rt, 3))
+		assert.are.equal("s4", cur(rt))
+	end)
+
+	it("purchase with the quest in the log: it stays", function()
+		local rt = new(mods(collect(800001, 1, A, true)), {
+			world = function(w)
+				w.log[A] = {}
+			end,
+		})
+		assert.is_nil(away(rt, 3))
+	end)
+
+	it("purchase for a quest dropped at entry: it stays", function()
+		local rt = new(mods(collect(800001, 1, A, true)))
+		rt.saved.dropped[A] = true
+		assert.is_nil(away(rt, 3))
+	end)
+
+	it("purchase for a quest whose every accept the character passed: it stays", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(A)),
+					step("s2", nil, acc(B)),
+					step("s3", nil, collect(800001, 1, A, true)),
+					step("s4", nil, acc(C)),
+				},
+			},
+		})
+		assert.is_nil(away(rt, 3))
+		local plain = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, acc(A)),
+					step("s2", nil, acc(B)),
+					step("s3", nil, collect(800001, 1, A)),
+					step("s4", nil, acc(C)),
+				},
+			},
+		})
+		assert.is_true(away(plain, 3))
+	end)
+
+	-- Druid pendants (h-v1-05-1424 s183): the halves are no objective of 30 at Blizzard (the combined pendant is); they
+	-- are consumed in the step, which must end once the quest is complete
+	it("supply consumed in its step: done once the quest in the log is complete", function()
+		local rt = new(mods(collect(800001, 1, A, true)), {
+			world = function(w)
+				w.log[A] = { complete = true }
+			end,
+		})
+		assert.is_true(rt:Done(rt.steps[3], rt.steps[3].els[1]))
+	end)
+
+	it("start item after the hand-in falls away with its accept, also when it is a supply", function()
+		local rt = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, collect(800001, 1, A, true), acc(A)),
+					step("s2", nil, tin(A)),
+					step("s3", nil, acc(B)),
+				},
+			},
+		}, {
+			world = function(w)
+				w.flagged[A] = true
+			end,
+		})
+		assert.is_true(away(rt, 1))
+		assert.are.equal("s3", cur(rt))
+	end)
+end)
+
+-- Owner 27.12.2026 (TM-1227), finding B2 of the review: on the route data, at Donova Snowden (h-v1-29-2482 s95,
+-- quests 5121, 5123 and 4842) the arrival ended the step though the three
+-- quests were complete, and s96 (`accept 5128` when 5123 is handed in) was lost. A complete nowait turn-in now holds
+-- the step; the fault case is the behavior before (the step does not wait), which these cases catch.
+describe("Runtime2 nowait turn-ins on the route data (TM-1227)", function()
+	local ns
+	local M = "h-v1-29-2482/"
+	local function real(complete)
+		if not ns then
+			wow.reset({})
+			ns = wow.loadFiles({
+				"Braindead4Ever/Routes/Routes.lua",
+				"Braindead4Ever/Routes/XP.lua",
+				"Braindead4Ever/Routes/Runtime2.lua",
+				"Braindead4Ever/Routes/Data_Horde.lua",
+			})
+		end
+		local R = ns.Routes
+		local data = R.Load("Horde")
+		local w = newWorld()
+		w.level, w.map = 55, 1452
+		w.pos = { -2536.8, 6395.6, data.maps[1452] }
+		for _, q in ipairs({ 5121, 5123, 4842 }) do
+			w.log[q] = { complete = complete }
+		end
+		local rt = ns.Runtime2.New(R.Steps("Horde", "speed", 5, 1), data.quests, w.api, { anchor = M .. "s95" }, {
+			race = 5,
+			class = 1,
+			modules = data.modules,
+			all = data.modules,
+			maps = data.maps,
+		})
+		local stop = assert(rt.index[M .. "s95"])
+		for q, k in pairs(rt.firstTurnin) do
+			if k < stop and not w.log[q] then
+				w.flagged[q] = true
+			end
+		end
+		rt:Recheck()
+		rt:Evaluate()
+		return rt, w
+	end
+
+	it("at Donova with the three quests complete the step waits for the turn-ins, then s96 comes", function()
+		local rt, w = real(true)
+		assert.are.equal(M .. "s95", rt:Current().key)
+		local want = rt:DialogQuests(1).turnin
+		assert.is_true(want[5121] and want[5123] and want[4842])
+		for _, q in ipairs({ 5121, 5123, 4842 }) do
+			w.log[q], w.flagged[q] = nil, true
+		end
+		rt:Evaluate()
+		assert.are.equal(M .. "s96", rt:Current().key)
+	end)
+
+	it("good case: with the quests in the log not complete the arrival ends the step", function()
+		local rt = real(false)
+		local key = rt:Current().key
+		assert.are_not.equal(M .. "s95", key)
+		assert.are_not.equal("_anreise", key)
+		-- s95g, the abandon of 5121 when it is not complete
+	end)
+end)
+
+-- Owner 27.12.2026: the steps of a hearthstone pair (`pair=<id>`) are one choice. While none is done, the hearthstone
+-- step shows when the hearthstone is ready, else the other one; when the cooldown runs out the window changes to the
+-- hearthstone step. Once one is done, checked or skipped the pair is over and the other side never comes. Each case
+-- has its fault case: the same route without `pair` leaves the player without a step of the pair.
+describe("Runtime2 hearthstone pairs", function()
+	local VERB = { HS = 7, FP = 9 } -- Routes.VERB
+	local function ns_verb(name)
+		return VERB[name]
+	end
+	local function ready()
+		return { 11, 1, 6948, 5, 0, neg = true }
+	end
+	local function cool()
+		return { 11, 1, 6948, 5, 0 }
+	end
+	local function hs()
+		return { 7, SRC, 0 }
+	end
+	local function area(id)
+		return { 32, id, SRC, 0 }
+	end
+	local function world(cd)
+		return function(w)
+			w.cd = cd
+			w.log[A], w.log[B] = {}, {}
+			w.api.Cooldown = function(what, id)
+				return (what == 1 and id == 6948) and w.cd or 0
+			end
+			w.api.InArea = function(a)
+				return w.area == a
+			end
+		end
+	end
+	-- the steps of the pair the window shows: the current step and its companions
+	local function shown(rt, ids)
+		local want, out = {}, {}
+		for _, id in ipairs(ids) do
+			want[id] = true
+		end
+		local c = rt:Current()
+		if c and want[c.id] then
+			out[#out + 1] = c.id
+		end
+		for _, x in ipairs(c and c.companions or {}) do
+			if want[x.id] then
+				out[#out + 1] = x.id
+			end
+		end
+		table.sort(out)
+		return table.concat(out, ",")
+	end
+	local P = { "s2", "s3" }
+
+	-- companions (h-v1-19-1446 s110/s111): s2 casts, s3 walks to the area
+	local function companionPair(pair)
+		local p = pair and "s2" or nil
+		return {
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, comp(A, 1)),
+					step("s2", { till = "s5", pair = p, when = { ready() } }, hs()),
+					step("s3", { till = "s5", pair = p, when = { cool() } }, area(976)),
+					step("s4", nil, comp(B, 1)),
+					step("s5", nil, acc(C)),
+				},
+			},
+		}
+	end
+
+	it("companions: the cooldown runs out while the other step shows, the hearthstone step comes", function()
+		local rt, w = new(companionPair(true), { world = world(1500) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s3", shown(rt, P))
+		w.cd = 0
+		rt:Evaluate()
+		assert.are.equal("s2", shown(rt, P))
+		assert.is_true(rt:MarkEvent(ns_verb("HS")))
+		w.cd = 3599
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P)) -- cast: the pair is over, s3 does not come back on the new cooldown
+		assert.are.equal("s4", cur(rt))
+	end)
+
+	it("fault: companions without pair leave the player without a step of the pair", function()
+		local rt, w = new(companionPair(false), { world = world(1500) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s3", shown(rt, P))
+		w.cd = 0
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P))
+	end)
+
+	it("companions: ready where the route comes, cast, the other step never comes", function()
+		local rt, w = new(companionPair(true), { world = world(0) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s2", shown(rt, P))
+		assert.is_true(rt:MarkEvent(ns_verb("HS")))
+		w.cd = 3599
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P))
+	end)
+
+	it("companions: the cooldown starts while the hearthstone step shows, the pair counts as cast", function()
+		local rt, w = new(companionPair(true), { world = world(0) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s2", shown(rt, P))
+		w.cd = 3599 -- no cast event reached the step (the cooldown came first)
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P))
+		w.cd = 0
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P)) -- over: the hearthstone step does not come again either
+	end)
+
+	it("companions: the other step done (area reached) ends the pair, the hearthstone step does not come", function()
+		local rt, w = new(companionPair(true), { world = world(1500) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		w.area = 976
+		rt:Evaluate()
+		w.cd, w.area = 0, nil
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P))
+	end)
+
+	it("companions: the other step skipped or checked ends the pair", function()
+		for _, act in ipairs({ "Skip", "Check" }) do
+			local rt, w = new(companionPair(true), { world = world(1500) })
+			w.log[A] = { [1] = true }
+			rt:Evaluate()
+			assert.is_true(rt[act](rt, "m/s3"))
+			w.cd = 0
+			rt:Evaluate()
+			assert.are.equal("", shown(rt, P), act)
+		end
+	end)
+
+	-- main steps (h-v1-10-1445 s64/s65): the route holds at the step of the pair
+	local function mainPair(pair)
+		local p = pair and "s2" or nil
+		return {
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, comp(A, 1)),
+					step("s2", { pair = p, when = { ready() } }, hs()),
+					step("s3", { pair = p, when = { cool() } }, area(976)),
+					step("s4", nil, acc(C)),
+				},
+			},
+		}
+	end
+
+	it("main steps: the cooldown runs out at the other step, the route goes back to the hearthstone step", function()
+		local rt, w = new(mainPair(true), { world = world(1500) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s3", cur(rt))
+		w.cd = 0
+		rt:Evaluate()
+		assert.are.equal("s2", cur(rt))
+		assert.is_true(rt:MarkEvent(ns_verb("HS")))
+		w.cd = 3599
+		rt:Evaluate()
+		assert.are.equal("s4", cur(rt)) -- cast: s3 falls away although the cooldown runs again
+	end)
+
+	it("fault: main steps without pair pass both steps when the cooldown runs out", function()
+		local rt, w = new(mainPair(false), { world = world(1500) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s3", cur(rt))
+		w.cd = 0
+		rt:Evaluate()
+		assert.are.equal("s4", cur(rt))
+	end)
+
+	-- a main hearthstone step and a companion beside the next step (h-v1-s13-1413 s188/s189)
+	local function mixedPair(pair)
+		local p = pair and "s2" or nil
+		return {
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, comp(A, 1)),
+					step("s2", { pair = p, when = { ready() } }, hs()),
+					step("s3", { till = "s4", pair = p, when = { cool() } }, area(976)),
+					step("s4", nil, comp(B, 1)),
+					step("s5", nil, acc(C)),
+				},
+			},
+		}
+	end
+
+	it("mixed: the cooldown runs out beside the next step, the passed hearthstone step comes beside it", function()
+		local rt, w = new(mixedPair(true), { world = world(1500) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s4", cur(rt))
+		assert.are.equal("s3", shown(rt, P))
+		w.cd = 0
+		rt:Evaluate()
+		assert.are.equal("s2", shown(rt, P))
+		w.log[B] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P)) -- the pair's span ends with s4
+	end)
+
+	it("fault: mixed without pair loses both", function()
+		local rt, w = new(mixedPair(false), { world = world(1500) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		w.cd = 0
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P))
+	end)
+
+	-- a side with two steps (h-v1-02-1413 s92 fly, s93 flight point, s94 hearthstone)
+	it(
+		"two steps on one side: the flight point decides the side, the hearthstone step stays, the flight never comes",
+		function()
+			local rt, w = new({
+				{
+					"m",
+					{ 1, 10 },
+					{
+						step("s1", nil, comp(A, 1)),
+						step("s2", { till = "s6", pair = "s2", when = { cool() } }, fp(55), area(976)),
+						step("s3", { pair = "s2", when = { ready() } }, fp(55)),
+						step("s4", { till = "s6", pair = "s2", when = { ready() } }, hs()),
+						step("s5", nil, comp(B, 1)),
+						step("s6", nil, acc(C)),
+					},
+				},
+			}, { world = world(0) })
+			w.log[A] = { [1] = true }
+			rt:Evaluate()
+			assert.are.equal("s3", cur(rt))
+			assert.is_true(rt:MarkEvent(ns_verb("FP"), 55))
+			rt:Evaluate()
+			assert.are.equal("s5", cur(rt))
+			assert.are.equal("s4", shown(rt, { "s2", "s3", "s4" }))
+			w.cd = 1500
+			rt:Evaluate()
+			assert.are.equal("", shown(rt, { "s2", "s3", "s4" })) -- s2 stays away: the pair is decided
+		end
+	)
+
+	it("two steps on one side: the flight map at the shown step does not decide the pair (review P1)", function()
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, comp(A, 1)),
+					step("s2", { till = "s6", pair = "s2", when = { cool() } }, fp(55), area(976)),
+					step("s3", { pair = "s2", when = { ready() } }, fp(55)),
+					step("s4", { till = "s6", pair = "s2", when = { ready() } }, hs()),
+					step("s5", nil, comp(B, 1)),
+					step("s6", nil, acc(C)),
+				},
+			},
+		}, { world = world(1500) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s2", shown(rt, { "s2", "s3", "s4" }))
+		rt:SeeFlights({ [55] = true }) -- the map opens at s2: s3's flight point counts as known
+		rt:Evaluate()
+		assert.are.equal("s2", shown(rt, { "s2", "s3", "s4" }))
+		w.cd = 0
+		rt:Evaluate()
+		assert.are.equal("s4", shown(rt, { "s2", "s3", "s4" }))
+	end)
+
+	-- the hearthstone ready, but bound somewhere else (review P2, h-v1-17-1444 s31/s32): the other step shows
+	local function homePair(pair)
+		local p = pair and "s2" or nil
+		return {
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, comp(A, 1)),
+					step("s2", { till = "s5", pair = p, when = { ready(), { 13, 1099 } } }, hs()),
+					step("s3", { till = "s5", pair = p, when = { cool() } }, area(1099)),
+					step("s4", nil, comp(B, 1)),
+					step("s5", nil, acc(C)),
+				},
+			},
+		}
+	end
+	local function boundElsewhere(cd)
+		local base = world(cd)
+		return function(w)
+			base(w)
+			w.api.Home = function(a)
+				return a == 976
+			end
+		end
+	end
+
+	it("stone ready but bound elsewhere: the other step shows, reaching its area ends the pair", function()
+		local rt, w = new(homePair(true), { world = boundElsewhere(0) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s3", shown(rt, P))
+		w.area = 1099
+		rt:Evaluate()
+		w.area = nil
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P))
+	end)
+
+	it("stone bound here and ready: the hearthstone step shows as before", function()
+		local rt, w = new(homePair(true), { world = world(0) })
+		w.api.Home = function(a)
+			return a == 1099
+		end
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("s2", shown(rt, P))
+	end)
+
+	it("fault: bound elsewhere without pair shows neither step", function()
+		local rt, w = new(homePair(false), { world = boundElsewhere(0) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.are.equal("", shown(rt, P))
+	end)
+
+	it("a condition filtered to another class makes no pair: both steps show as before", function()
+		local mage = { 11, 1, 6948, 5, 0, c = { 8 } }
+		local rt, w = new({
+			{
+				"m",
+				{ 1, 10 },
+				{
+					step("s1", nil, comp(A, 1)),
+					step("s2", { till = "s4", pair = "s2", when = { ready() } }, hs()),
+					step("s3", { till = "s4", pair = "s2", when = { mage } }, area(976)),
+					step("s4", nil, comp(B, 1)),
+					step("s5", nil, acc(C)),
+				},
+			},
+		}, { world = world(0) })
+		w.log[A] = { [1] = true }
+		rt:Evaluate()
+		assert.is_nil(next(rt.pairs))
+		assert.are.equal("s2,s3", shown(rt, P))
+	end)
+end)
+
+-- The 23 groups with both directions of the hearthstone condition on the route data (measured 27.12.2026), one
+-- combination each that has both sides: where the route reaches the group with the hearthstone ready, on cooldown, and
+-- on cooldown that then runs out, the window shows steps of one side and at least one. Conditions other than the
+-- cooldown and the level hold here, so the walk reaches every group (the measurement's way). The 21 groups with
+-- `pair` fail on the fault (runtime without pairs), the two without it (27-1448, 30-1451) reach the hearthstone step by
+-- their own order.
+describe("Runtime2 hearthstone pairs on the route data", function()
+	local GROUPS = {
+		{ "h-v1-02-1413", { s92 = "cool", s93 = "ready", s94 = "ready" } },
+		{ "h-v1-08-1434", { s82 = "ready", s83 = "cool" } },
+		{ "h-v1-09-1435", { s43 = "ready", s44 = "cool" } },
+		{ "h-v1-10-1445", { s64 = "ready", s65 = "cool" } },
+		{ "h-v1-10-1445", { s94 = "ready", s95 = "cool" } },
+		{ "h-v1-15-1445", { s27 = "ready", s28 = "cool" } },
+		{ "h-v1-15-1445", { s65 = "ready", s66 = "cool" } },
+		{ "h-v1-17-1444", { s31 = "ready", s32 = "cool" } },
+		{ "h-v1-17-1444", { s70 = "ready", s71 = "cool" } },
+		{ "h-v1-19-1446", { s87 = "ready", s88 = "cool" } },
+		{ "h-v1-19-1446", { s110 = "ready", s111 = "cool" } },
+		{ "h-v1-20-1425", { s168 = "ready", s169 = "cool" } },
+		{ "h-v1-27-1448", { s117 = "cool", s118 = "cool", s119 = "ready" } },
+		{ "h-v1-29-2482", { s294 = "ready", s295 = "cool" } },
+		{ "h-v1-30-1451", { s35 = "cool", s36 = "cool", s37 = "ready" } },
+		{ "h-v1-s02-1411", { s256 = "ready", s257 = "cool" } },
+		{ "h-v1-s06-1420", { s58 = "ready", s59 = "cool" } },
+		{ "h-v1-s06-1420", { s119 = "ready", s120 = "cool" } },
+		{ "h-v1-s06-1420", { s279 = "ready", s280 = "cool" } },
+		{ "h-v1-s08-1412", { s210 = "ready", s211 = "cool" } },
+		{ "h-v1-s12-1413", { s250 = "ready", s251 = "cool" } },
+		{ "h-v1-s13-1413", { s188 = "ready", s189 = "cool" } },
+		{ "h-v1-s13-1413", { s279 = "cool", s280 = "ready" } },
+	}
+	local COMBOS = {
+		{ 2, 1 },
+		{ 2, 3 },
+		{ 2, 4 },
+		{ 2, 7 },
+		{ 2, 8 },
+		{ 2, 9 },
+		{ 5, 1 },
+		{ 5, 2 },
+		{ 5, 4 },
+		{ 5, 5 },
+		{ 5, 8 },
+		{ 5, 9 },
+		{ 6, 1 },
+		{ 6, 3 },
+		{ 6, 7 },
+		{ 6, 11 },
+		{ 8, 1 },
+		{ 8, 3 },
+		{ 8, 4 },
+		{ 8, 5 },
+		{ 8, 7 },
+		{ 8, 8 },
+		{ 8, 9 },
+		{ 96, 1 },
+		{ 96, 3 },
+		{ 96, 4 },
+		{ 96, 7 },
+		{ 96, 11 },
+	}
+	local ns
+
+	local function run(race, class, mod, sides, cd0, cd1)
+		local R = ns.Routes
+		local data = R.Load("Horde")
+		local w = newWorld()
+		w.level = data.modules[mod].levels[1]
+		w.cd = cd0
+		w.api.Cooldown = function(what, id)
+			return (what == 1 and id == 6948) and w.cd or 0
+		end
+		local steps = R.Steps("Horde", "speed", race, class)
+		local first
+		for i, e in ipairs(steps) do
+			if e.module == mod and sides[e.step.id] then
+				first = first or i
+			end
+		end
+		local saved = { anchor = mod .. "/" .. steps[first - 1].step.id }
+		local rt = ns.Runtime2.New(steps, data.quests, w.api, saved, {
+			race = race,
+			class = class,
+			modules = data.modules,
+			all = data.modules,
+			maps = data.maps,
+		})
+		local cond = rt.Cond
+		rt.Cond = function(self, s, c)
+			if c[1] == 11 or c[1] == 5 then
+				return cond(self, s, c)
+			end
+			return true
+		end
+		rt:Recheck()
+		rt:Evaluate()
+		for _ = 1, 12 do
+			local c = rt:Current()
+			if not c or rt.cur >= first then
+				break
+			end
+			rt:Check(c.key)
+			rt:Evaluate()
+		end
+		local function seen()
+			local out, c = {}, rt:Current()
+			local function add(key)
+				local id = key:match("^" .. mod:gsub("%-", "%%-") .. "/(.+)$")
+				if id and sides[id] then
+					out[#out + 1] = sides[id]
+				end
+			end
+			if c then
+				add(c.key)
+				for _, x in ipairs(c.companions or {}) do
+					add(x.key)
+				end
+			end
+			return out
+		end
+		local a = seen()
+		if cd1 then
+			w.cd = cd1
+			rt:Evaluate()
+			return seen()
+		end
+		return a
+	end
+
+	local function oneSide(list, want)
+		if #list == 0 then
+			return false
+		end
+		for _, side in ipairs(list) do
+			if side ~= (want or list[1]) then
+				return false
+			end
+		end
+		return true
+	end
+
+	it("every group shows one side where it is reached, and the hearthstone step once the cooldown runs out", function()
+		wow.reset({})
+		ns = wow.loadFiles({
+			"Braindead4Ever/Routes/Routes.lua",
+			"Braindead4Ever/Routes/XP.lua",
+			"Braindead4Ever/Routes/Runtime2.lua",
+			"Braindead4Ever/Routes/Data_Horde.lua",
+		})
+		local R = ns.Routes
+		local tested = 0
+		for _, g in ipairs(GROUPS) do
+			local mod, sides = g[1], g[2]
+			local combo
+			for _, rc in ipairs(COMBOS) do
+				local has = {}
+				for _, e in ipairs(R.Steps("Horde", "speed", rc[1], rc[2])) do
+					if e.module == mod and sides[e.step.id] then
+						has[sides[e.step.id]] = true
+					end
+				end
+				if has.ready and has.cool and not combo then
+					combo = rc
+				end
+			end
+			assert(combo, mod)
+			local name = mod .. " " .. next(sides)
+			assert.is_true(oneSide(run(combo[1], combo[2], mod, sides, 0), "ready"), name .. " ready")
+			assert.is_true(oneSide(run(combo[1], combo[2], mod, sides, 1500), "cool"), name .. " cooldown")
+			assert.is_true(oneSide(run(combo[1], combo[2], mod, sides, 1500, 0), "ready"), name .. " runs out")
+			tested = tested + 1
+		end
+		assert.are.equal(23, tested)
+	end)
+end)
+
+-- Report of 26.12.2026, point 5: the header showed "3/4976", the steps of the whole route.
+describe("Runtime2 header counts per module", function()
+	local function mods()
+		return {
+			{ "m1", { 1, 6 }, { step("s1", nil, acc(A)), step("s2", nil, acc(B)), step("s3", nil, acc(C)) } },
+			{ "m2", { 6, 10 }, { step("s4", nil, acc(D)), step("s5", nil, acc(E)) } },
+		}
+	end
+
+	it("gives the step's place among the steps of its module; index and total stay those of the route", function()
+		local rt = new(mods())
+		local first = rt:Info(2)
+		assert.are.same({ 2, 3, 2, 5 }, { first.at, first.of, first.index, first.total })
+		local second = rt:Info(4)
+		assert.are.same({ 1, 2, 4, 5 }, { second.at, second.of, second.index, second.total })
+		assert.are.same({ 2, 2 }, { rt:Info(5).at, rt:Info(5).of })
+		assert.is_nil(rt:Info(6))
+	end)
+
+	it("counts the arrival as the current step of its module", function()
+		local rt, w = new(mods())
+		w.log[A], w.log[B], w.log[C] = {}, {}, {}
+		rt:Evaluate()
+		assert.are.equal("s4", cur(rt))
+		local a = rt:ArrivalInfo({ view = {}, kind = "fly", goalMap = 1429 })
+		assert.are.same({ 1, 2 }, { a.at, a.of })
 	end)
 end)

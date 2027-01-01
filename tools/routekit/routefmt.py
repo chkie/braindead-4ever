@@ -38,7 +38,8 @@ _R = r"(?:\s+r=(?P<r>" + _P + r"))?"
 _VIA = r"(?:\s+(?P<via>via))?"
 STANDINGS = ("hated", "hostile", "unfriendly", "neutral", "friendly", "honored", "revered", "exalted")
 VERBS2 = {
-    "accept": [r"any\s+(?P<qs>" + _IDS + r")"],
+    # manual: the quest automation never takes this quest (owner 27.12.2026), the player accepts it himself
+    "accept": [r"any\s+(?P<qs>" + _IDS + r")", r"(?P<q>\d+)\s+(?P<manual>manual)"],
     "complete": [r"(?P<q>\d+)\.(?P<obj>\d+)"],
     "turnin": [
         r"any\s+(?P<qs>" + _IDS + r")",
@@ -78,6 +79,10 @@ VERBS2 = {
     ],
     "timer": [r"(?P<secs>\d+)"],
     "hint": [r"(?P<key>[a-z0-9]+(?:-[a-z0-9]+)*)"],
+    # our step text, one line of it per element (deDE only, owner 26.12.2026): in a client language with a text for
+    # the step's text elements they take the place of the line the elements build; quests= drops a line to accept,
+    # turn in or abandon once none of these quests has a part shown; flytime adds the flight time of the step's fly
+    "text": [r"(?P<key>[a-z0-9]+(?:-[a-z0-9]+)*)(?:\s+quests=(?P<quests>" + _IDS + r"))?(?:\s+(?P<flytime>flytime))?"],
     "link": [r'"(?P<url>[^"\s]+)"'],
     "jump": [r"(?P<to>(?:[A-Za-z0-9-]+/)?[a-z0-9]+)"],
     # the highest level of the hostile creatures near the step's waypoints: the step window warns when it lies
@@ -90,8 +95,8 @@ VERBS2 = {
 INT_ARGS = ("q", "item", "n", "map", "level", "obj", "reward", "area", "node", "spell", "pts", "skill", "value",
             "faction", "slot", "npc", "option", "secs")
 FLOAT_ARGS = ("wx", "wy", "r", "px", "py")
-LIST_ARGS = ("qs", "items", "choices")
-FLAG_ARGS = ("nowait", "via", "inside")
+LIST_ARGS = ("qs", "items", "choices", "quests")
+FLAG_ARGS = ("nowait", "via", "inside", "flytime", "manual")
 
 # Step options of format 2: flags and key=value.
 STEP_FLAGS = ("opt", "loop", "pin", "hidden", "nocheck", "solo")
@@ -106,6 +111,7 @@ CONDS = {
     "item": r"(?P<id>\d+)\s+" + _OP + r"(?P<n>\d+)",
     "gear": r"(?P<slot>\d+)\s+(?P<stat>dps|armor|quality)\s+" + _OP + r"(?P<value>" + _P + r")",
     "money": _OP + r"(?P<n>\d+)",
+    "worth": _OP + r"(?P<n>\d+)",  # money plus the sell value of the grey items in the bags
     "cooldown": r"(?P<what>item|spell)\s+(?P<id>\d+)\s+" + _OP + r"(?P<n>\d+)",
     "aura": r"(?P<id>\d+)",
     "home": r"(?P<id>\d+)",
@@ -224,7 +230,7 @@ class Step:
         self.filter = filt
         self.ret = ret  # reason for returning to a zone left earlier
         self.elements = []
-        self.opts = {}  # format 2 step options: flag -> True, "until"/"after" -> step ID, "next" or "end", "group" -> n (0: size not given)
+        self.opts = {}  # format 2 step options: flag -> True, "until"/"after" -> step ID, "next" or "end", "group" -> n (0: size not given), "pair" -> step ID
         self.conds = []  # format 2 conditions
 
 
@@ -382,6 +388,7 @@ def _parse_step_opts(tokens, no, mod):
             lv = int(lm.group(1))
             continue
         km = re.fullmatch(r"(until|after)=((?:[A-Za-z0-9-]+/)?[a-z0-9]+)", tok)
+        pm = re.fullmatch(r"pair=([a-z0-9]+)", tok)
         gm = re.fullmatch(r"group=(\d+)", tok)
         if tok in STEP_FLAGS:
             key, val = tok, True
@@ -392,6 +399,8 @@ def _parse_step_opts(tokens, no, mod):
             if key == "after" and val in ("next", "end"):
                 mod.errors.append((no, "after=%s nennt keinen früheren Schritt" % val))
                 continue
+        elif pm:
+            key, val = "pair", pm.group(1)
         elif gm:
             key, val = "group", int(gm.group(1))
             if not 2 <= val <= 5:
@@ -538,6 +547,9 @@ def _finish_format(mod, v2_lines):
                 mod.errors.append((st.line, "%s=%s nennt keinen Schritt des Moduls" % (key, target)))
             elif target == st.id:
                 mod.errors.append((st.line, "%s=%s nennt den Schritt selbst" % (key, target)))
+        pair = st.opts.get("pair")
+        if pair is not None and pair not in ids:
+            mod.errors.append((st.line, "pair=%s nennt keinen Schritt des Moduls" % pair))
         answered = any(c.kind == "picked" and not c.neg for c in st.conds)
         for el in st.elements:
             to = el.args.get("to") if el.verb == "jump" else None

@@ -460,7 +460,7 @@
 @s71
   goto 1448 -440.24,5007.17
   turnin 5202
-  accept 5203
+  accept 5203 manual
   target 11016 | src=route,eglink status=unbestätigt
 @s72 until=next
   complete 5165.1

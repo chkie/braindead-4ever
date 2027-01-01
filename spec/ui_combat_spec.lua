@@ -89,7 +89,6 @@ describe("Combat lockdown", function()
 		assert.is_true(seen.PlaySound, "sound not caught")
 		assert.is_true(seen["Frame:StartSizing"], "sizing not caught")
 		assert.is_true(seen["C_QuestLog.RemoveQuestWatch"], "RemoveQuestWatch not caught")
-		assert.is_true(seen["ObjectiveTrackerFrame:SetAlpha"], "tracker alpha not caught")
 		assert.is_true(seen["Frame:StartMoving"], "window drag not caught") -- owner reading 16
 		local kinds = 0
 		for _ in pairs(seen) do

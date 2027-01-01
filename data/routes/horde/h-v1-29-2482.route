@@ -1552,10 +1552,10 @@
   goto 2482 -3469,4413.3
   target 256222
   turnin 93848
-@s294 until=s296
+@s294 until=s296 pair=s294
   unless cooldown item 6948 >0
   hs
-@s295 until=next
+@s295 until=next pair=s294
   when cooldown item 6948 >0
   target 260626
   goto 2482 -2833.6,4390.3

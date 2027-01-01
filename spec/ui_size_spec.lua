@@ -166,6 +166,42 @@ describe("Step window size", function()
 		release(ns)
 	end)
 
+	-- Report of 26.12.2026, point 6: the drag stopped and the window jumped back. The bounds came from the layout
+	-- before the press and kept the width of then while the rows wrapped anew.
+	it("pressing the grip sets the bounds for ten steps at once, also from 0 steps ahead", function()
+		local ns = S.login()
+		local SF, W = ns.StepFrame, ns.StepFrame.frame
+		_G.Settings.SetValue("BRAINDEADFOREVER_AHEAD", 0)
+		SF.grip.scripts.OnMouseDown(SF.grip, "LeftButton")
+		assert.is_true(SF.sizing)
+		assert.are.equal(heightFor(ns, 10) + SF.DESCENT, W.bounds[4])
+		release(ns)
+	end)
+
+	it("the highest height follows the width while dragging (rows wrap anew)", function()
+		local ns = S.login()
+		local SF, W = ns.StepFrame, ns.StepFrame.frame
+		-- rows that wrap by width, as in the client (the shared fake measures by length only)
+		for _, row in ipairs(W.next) do
+			row.text.GetStringHeight = function(self)
+				local t = tostring(rawget(self, "text") or "")
+				if t == "" then
+					return 0
+				end
+				return 14 * math.max(1, math.ceil(#t * 6 / (rawget(self, "w") or 300)))
+			end
+		end
+		drag(ns, 500, W.h)
+		local wide = W.bounds[4]
+		assert.are.equal(heightFor(ns, 10) + SF.DESCENT, wide)
+		W:SetSize(260, W.h)
+		W.scripts.OnSizeChanged(W, 260, W.h)
+		local narrow = W.bounds[4]
+		assert.are.equal(heightFor(ns, 10) + SF.DESCENT, narrow)
+		assert.is_true(narrow > wide, "narrow rows wrap, ten of them need more height")
+		release(ns)
+	end)
+
 	it("dragging the width lays the texts out at once and keeps it between 260 and 500", function()
 		local ns = S.login()
 		local W = ns.StepFrame.frame
@@ -264,7 +300,7 @@ describe("Step window size", function()
 		assert.are.equal("a-speed-start-elwynn/a33", ns.Route.Current().key)
 		assert.are.equal(260, W.w)
 		assert.matches("^„Wölfe an der Grenze“ annehmen", W.step.text)
-		assert.matches("^Wald von Elwynn • 3/", W.title.text)
+		assert.matches("^Schritt 3/%d+ • Wald von Elwynn$", W.title.text)
 		for _, fs in ipairs({ W.step, W.detail, W.xp }) do
 			assert.is_true(fs.w > 0 and fs.w <= 260 - 33, "text inside the window")
 		end

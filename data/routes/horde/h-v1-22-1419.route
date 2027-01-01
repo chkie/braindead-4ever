@@ -174,7 +174,7 @@
   when quest complete 8554
   goto 1434 517.04,-14299.82
   turnin 8554
-  target 2594 | src=route,eglink status=unbestätigt
+  target 2500 | src=eglink status=unbestätigt
 @s24g opt
   when quest log 8554
   unless quest complete 8554

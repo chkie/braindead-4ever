@@ -652,20 +652,20 @@
   collect 16113 1 for=873.1
   collect 16084 1 for=873.1
   target 13476 | src=route,eglink status=unbestätigt
-@s92 until=s96
+@s92 until=s96 pair=s92
   unless zone 1413
   when cooldown item 6948 >0
   goto 1445 -2842.42,-3148.78
   fp 55 | src=route,plan status=unbestätigt
   fly 77 | src=route,plan status=unbestätigt
   target 11899 | src=route,eglink status=unbestätigt
-@s93
+@s93 pair=s92
   unless zone 1413
   unless cooldown item 6948 >0
   goto 1445 -2842.42,-3148.78
   fp 55 | src=route,plan status=unbestätigt
   target 11899 | src=route,eglink status=unbestätigt
-@s94 until=s96
+@s94 until=s96 pair=s92
   unless cooldown item 6948 >0
   hs
   use 6948

@@ -182,6 +182,13 @@ local function Build()
 	W.title:SetMaxLines(1)
 	W.title:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
 
+	-- Version of the addon at the bottom left, next to the grip: testers name it in every report (owner 01.01.2027)
+	W.version = FS(W, "line")
+	W.version:SetTextColor(T.Tracker("Normal"))
+	W.version:SetWordWrap(false)
+	W.version:SetMaxLines(1)
+	W.version:SetText(L.WINDOW_VERSION:format(tostring(ns.version)))
+
 	-- Banner: abandoned quest, a question or the level notice, with buttons (UIPanelButtonTemplate)
 	W.banner = FS(W, "line")
 	W.banner:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
@@ -257,8 +264,9 @@ local function Build()
 	W.detail = FS(W, "line")
 	W.detail:SetTextColor(T.Tracker("Normal"))
 	-- Format 2 (docs/ROUTE-RUNTIME.md): the answers of a menu step as buttons, a gold line for group
-	-- quests the game shows grey, and the companion steps with their own check box below the current
-	-- step (pinned ones first, in the runtime's order). Buttons and rows are made when first needed.
+	-- quests the game shows grey, and the companion steps with their own check box above or below the
+	-- current step (SF.CompanionsAbove; pinned ones first, in the runtime's order). Buttons and rows are
+	-- made when first needed.
 	W.choose = {}
 	W.trivial = FS(W, "line")
 	W.trivial:SetTextColor(T.RGB(NORMAL_FONT_COLOR))
@@ -585,6 +593,40 @@ function SF.CompRow(i)
 	return row
 end
 
+-- Order of the companion steps (owner 26.12.2026): a companion opens before the current step in the route. Where the
+-- current step shows our step text (German client), the companions stand above it, in route order, else below it as
+-- in Beta 2.
+function SF.CompanionsAbove(info)
+	local step = info and info.step
+	return step ~= nil and ST.Own(info, step) ~= nil
+end
+
+-- Companion steps (format 2) from top y on: a check box and the text, like the current step; quest item buttons
+-- stand at the right of their row. Returns the bottom of the last row (y when none is shown).
+local function LayoutCompanions(y, x, width, itemTops)
+	local first = true
+	for _, row in ipairs(W.comp) do
+		if row.text:IsShown() then
+			if not first then
+				y = y + SF.ROW_GAP + 4
+			end
+			first = false
+			local top = y
+			local r = ItemRoomFor(row.key)
+			row.text:SetWidth(width - r)
+			Place(row.text, x, y)
+			row.box:ClearAllPoints()
+			row.box:SetPoint("TOPLEFT", W, "TOPLEFT", SF.LEFT, -(y + 1))
+			y = y + Height(row.text)
+			if r > 0 then
+				y = math.max(y, top + ns.QuestItem.SIZE + 4)
+			end
+			itemTops[row.key] = top
+		end
+	end
+	return y
+end
+
 -- Anchors every visible part from top to bottom and sizes the window to its content.
 function SF.Layout()
 	local mini = UI.DB().mini == true
@@ -626,6 +668,16 @@ function SF.Layout()
 		W.icon:SetPoint("TOPLEFT", W, "TOPLEFT", SF.LEFT, -(SF.HEADER + 10))
 	else
 		W.icon:SetPoint("CENTER", W.box, "CENTER")
+	end
+
+	-- companion steps above the current step where our step text stands in their place (see SF.CompanionsAbove)
+	local itemTops = {}
+	local above = SF.CompanionsAbove(view.info)
+	if above then
+		local after = LayoutCompanions(y, x, width, itemTops)
+		if after ~= y then
+			y = after + SF.ROW_GAP + 4
+		end
 	end
 
 	-- current step; the quest item button (M8) stands at its right
@@ -673,25 +725,11 @@ function SF.Layout()
 	W.glow:SetPoint("LEFT", W, "TOPLEFT", 0, -(curTop + 10))
 	W.glow:SetPoint("RIGHT", W, "TOPRIGHT", 0, -(curTop + 10))
 
-	-- companion steps (format 2): a check box and the text, like the current step; quest item buttons
-	-- stand at the right of their row
-	local itemTops = { [view.info and view.info.key or ""] = curTop }
-	for _, row in ipairs(W.comp) do
-		if row.text:IsShown() then
-			y = y + SF.ROW_GAP + 4
-			local top = y
-			local r = ItemRoomFor(row.key)
-			row.text:SetWidth(width - r)
-			Place(row.text, x, y)
-			row.box:ClearAllPoints()
-			row.box:SetPoint("TOPLEFT", W, "TOPLEFT", SF.LEFT, -(y + 1))
-			y = y + Height(row.text)
-			if r > 0 then
-				y = math.max(y, top + ns.QuestItem.SIZE + 4)
-			end
-			itemTops[row.key] = top
-		end
+	-- companion steps below the current step (see above)
+	if not above then
+		y = LayoutCompanions(y + SF.ROW_GAP + 4, x, width, itemTops)
 	end
+	itemTops[view.info and view.info.key or ""] = curTop
 	SF.itemTops = itemTops
 
 	-- next steps in the scroll list; tops and bottoms of each row inside the list
@@ -785,6 +823,12 @@ function SF.Layout()
 		Place(W.status, lx, y + 10)
 		y = y + 10 + Height(W.status)
 	end
+	if not mini then
+		W.version:SetWidth(lwidth)
+		Place(W.version, lx, y + 10)
+		y = y + 10 + Height(W.version)
+	end
+	W.version:SetShown(not mini)
 	-- mini view hides details, next steps, XP and the route note (design v2 "Mini-Modus")
 	W.detail:SetAlpha(mini and 0 or 1)
 	W.xp:SetAlpha(mini and 0 or 1)
@@ -801,11 +845,15 @@ function SF.Layout()
 	SF.height = height
 	if not SF.sizing then
 		W:SetHeight(height)
-		local maxRows = math.min(SF.MAX_AHEAD, #bottoms)
-		local fixed = height - listH - (listH > 0 and SF.LIST_GAP or 0)
-		local maxH = fixed + (maxRows > 0 and (SF.LIST_GAP + bottoms[maxRows]) or 0)
-		W:SetResizeBounds(SF.MIN_WIDTH, fixed, SF.MAX_WIDTH, math.max(fixed, maxH))
 	end
+	-- Bounds of the drag from this layout, also while sizing: the width follows the mouse and the rows wrap anew,
+	-- so the highest height (MAX_AHEAD rows) changes with it. Bounds of the width before the drag stopped a narrower
+	-- window short of its rows and let a wider one grow past the list, which jumped back on release (report of
+	-- 26.12.2026, point 6). The grip's press lays out the whole list first (SF.StartSizing).
+	local maxRows = math.min(SF.MAX_AHEAD, #bottoms)
+	local fixed = height - listH - (listH > 0 and SF.LIST_GAP or 0)
+	local maxH = fixed + (maxRows > 0 and (SF.LIST_GAP + bottoms[maxRows] + SF.DESCENT) or 0)
+	W:SetResizeBounds(SF.MIN_WIDTH, fixed, SF.MAX_WIDTH, math.max(fixed, maxH))
 	if SF.grip then
 		SF.grip:SetShown(not mini)
 	end

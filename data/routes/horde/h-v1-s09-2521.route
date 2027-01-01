@@ -128,7 +128,6 @@
   goto 2521 42.79%,23.57%
   target 251374
   turnin 92484
-  accept 92466
 @s23 << class=SHAMAN
   unless money <10
   unless level <1
@@ -202,7 +201,6 @@
   kill 251160
   complete 92465.2
   kill 251143
-  complete 92466.1
 @s36 << class=SHAMAN
   goto 2521 47.29%,21.9%
   turnin 92465
@@ -212,6 +210,40 @@
   when area 16622
   unless cooldown item 6948 >0
   hs
+@s37a << class=SHAMAN
+  goto 2521 42.07%,23.49%
+  turnin 92469 reward=1
+  target 251361
+@s37b << class=SHAMAN
+  when quest complete 93552
+  goto 2521 43.37%,23.98%
+  turnin 93552
+  target 251363
+@s37c loop << class=SHAMAN
+  goto 2521 1795.3,4142.8 r=40 via
+  goto 2521 1712.9,4141.2 r=40 via
+  goto 2521 1744.2,3977.3 r=40 via
+  goto 2521 1840.3,3911.6 r=40 via
+  xp 4
+  kill 250873
+  kill 251169
+@s37d << class=SHAMAN
+  goto 2521 42.79%,23.57%
+  accept 92466
+  target 251374
+@s37e loop << class=SHAMAN
+  goto 2521 46.85%,17.68% r=30 via
+  goto 2521 47.22%,19% r=30 via
+  goto 2521 48.3%,19.06% r=50 via
+  goto 2521 47.55%,21.06% r=35 via
+  goto 2521 46.74%,20.49% r=35 via
+  goto 2521 48.97%,20.86% r=40 via
+  goto 2521 47.41%,21.14% r=30 via
+  goto 2521 45.82%,19.09% r=40 via
+  goto 2521 47.19%,23.55% r=30 via
+  goto 2521 46.6%,24.62% r=30 via
+  complete 92466.1
+  kill 251160
 @s38 << class=SHAMAN
   goto 2521 42.79%,23.57%
   turnin 92466
@@ -237,11 +269,22 @@
   accept 92468
   target 251166
   use 6635
+@s41a << class=SHAMAN
+  when quest done 93552
+  goto 2521 49.32%,23.18% r=15 via
+  goto 2521 48.88%,21.52%
+  area 16635
 @s42 << class=SHAMAN
   when quest complete 93552
   goto 2521 49.32%,23.18% r=15 via
   goto 2521 48.88%,21.52%
   area 16635
+@s42a << class=SHAMAN
+  when quest done 93552
+  when area 16635
+  goto 2521 41.06%,22.32%
+  deathskip
+  target 6491
 @s43 << class=SHAMAN
   when quest complete 93552
   when area 16635

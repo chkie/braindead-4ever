@@ -8,6 +8,31 @@ After renamed or deleted files add:
 Keep "Known issues" current. Hotfix steps: CONTRIBUTING.md, "Hotfix".
 -->
 
+## 1.0.0-beta.3 (2027-01-01)
+
+Fixes for your reports on beta 2 and for the first levels. Please watch two things and tell us in #bug-reports: does Blizzard's quest tracker stay hidden during fights, and do you get error messages in combat?
+
+Route
+- After a login or a level-up the route no longer jumps past quests that are still in your log, or into zones above your level. It moves ahead only if you have already turned in at least half of the quests on the way there.
+- In the Horde starting zones, steps that collect money for your first spells now wait until your money and the grey items in your bags are worth enough. Mages and priests in Durotar sell their grey items before they buy water.
+- A merchant step ends when you open the merchant window. Before, it ended as soon as you arrived.
+- Purchases stay in the step window until you've bought them.
+- Where the route offers two ways depending on your hearthstone's cooldown, the step window always shows one of them. Before, it could show none.
+- Skyborne Shaman: Call of Earth now comes after the hearthstone step, once you're level 4.
+- Orc and Troll Warlock: the trainer step at level 8 in Durotar now names Bane of Agony. Drain Soul comes at level 10.
+- Two turn-ins now point to the right NPC: Captain Hecklebury Smotts in Stranglethorn Vale, and Magecraft for mages in Azshara.
+
+Step window
+- The header shows the step number first and counts the steps of the current zone, for example "Step 12/64 • Durotar". The addon's version is at the bottom left. Please include both in your reports.
+- Dragging the grip no longer stops early or jumps back.
+- German client: the Durotar starting zone has written step texts, and the step at level 37 in Stranglethorn Vale says what to do.
+
+Automation
+- Quests that the route asks you to accept yourself are never accepted automatically.
+
+Interface
+- "Blizzard's quest tracker: Hidden" now also works during fights.
+
 ## 1.0.0-beta.2 (2026-12-23)
 
 Fixes for problems you reported in the first beta.

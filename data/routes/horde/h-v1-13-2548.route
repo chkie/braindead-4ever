@@ -409,7 +409,7 @@
   target 259158
 @s80
   goto 2548 -4186.4,-8127.1
-  accept 94963
+  accept 94963 manual
   target 259158
 @s81
   when quest log 94963

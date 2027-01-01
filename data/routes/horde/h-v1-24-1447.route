@@ -361,6 +361,7 @@
   when phase 4-6
   goto 1447 -4702.49,3648
   turnin 3503
+  turnin 8250
   target 8395 | src=route,eglink status=unbestätigt
 @x6 << class=ROGUE
   when dungeon 1477

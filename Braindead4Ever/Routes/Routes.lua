@@ -70,6 +70,8 @@ R.VERB = {
 	JUMP = 36,
 	CHOOSE = 37,
 	DANGER = 38,
+	-- one line of our step text (deDE, owner 26.12.2026): { 39, key, sources, status, quests = {...}, flytime = true }
+	TEXT = 39,
 }
 -- Bits of the sources field.
 R.SOURCE = { polestar = 1, att = 2, eglink = 4, own = 8, plan = 16, route = 32 }
@@ -188,4 +190,27 @@ function R.Steps(faction, mode, raceID, classID, swap)
 		end
 	end
 	return out
+end
+
+-- Place of step i among the steps of its module in the route of a runtime (rt.steps, entries with .module):
+-- at, of. The window's header counts per module, one part of the route with its zone and level band
+-- (owner 26.12.2026, report point 5: "3/4976" counted the whole route). Built once per steps table.
+function R.ModulePlace(rt, i)
+	local steps = rt and rt.steps
+	local s = steps and steps[i]
+	if not s then
+		return nil
+	end
+	local cache = rt.modulePlace
+	if not cache or cache.steps ~= steps or cache.n ~= #steps then
+		local at, of = {}, {}
+		for j, st in ipairs(steps) do
+			local m = st.module or ""
+			of[m] = (of[m] or 0) + 1
+			at[j] = of[m]
+		end
+		cache = { steps = steps, n = #steps, at = at, of = of }
+		rt.modulePlace = cache
+	end
+	return cache.at[i], cache.of[s.module or ""]
 end

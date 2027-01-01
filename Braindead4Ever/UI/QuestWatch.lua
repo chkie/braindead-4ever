@@ -37,11 +37,13 @@ of the Ace3 libraries used as well as that of the covered work.
 --     managed-frame layout tainted (RealUI tracker rewrite 2026-10-05).
 --   * Blizzard brings the tracker back on its own (report of 23.12.2026: at the inn, during and after a flight).
 --     While "hidden" holds, a post-hook on its SetAlpha and on its OnShow puts the alpha back to 0 one frame later
---     (C_Timer.After(0), so the own SetAlpha does not loop), after a fight if one runs; zone changes, regained
+--     (C_Timer.After(0), so the own SetAlpha does not loop), also in a fight; zone changes, regained
 --     control after a flight and the end of a fight check it as well. Whether it is hidden is read from its alpha,
 --     not from a flag of our own.
 --   * With the step window off (key binding, module off) the tracker shows: the player is never left without both.
---   * Every call waits for the end of a fight (UI.OutOfCombat). Whether the calls from addon code cause
+--   * The alpha may change in a fight: the client documents SetAlpha without IsProtectedFunction, while Show, Hide
+--     and SetPoint carry it (SimpleFrameAPIDocumentation.lua, Forever branch, 2027-01-01).
+--   * The marks wait for the end of a fight (UI.OutOfCombat). Whether the calls from addon code cause
 --     taint is unconfirmed (docs/TESTING-RETAIL.md, taintLog 2); a blocked action reported for Braindead 4ever
 --     during a call turns only this module off.
 -- Saved per character: BraindeadForeverCharDB.watch = { saved = { questID, ... } or nil, kept = { [q] = true },
@@ -177,7 +179,7 @@ local function Alpha(f)
 end
 
 -- Blizzard showed the tracker or changed its alpha: while it is to stay hidden, check it one frame later (the own
--- SetAlpha(0) comes here too and then finds 0), never in a fight.
+-- SetAlpha(0) comes here too and then finds 0), also in a fight.
 function QW.Watch()
 	if not QW.hidden or enforcing then
 		return
@@ -185,7 +187,7 @@ function QW.Watch()
 	enforcing = true
 	C_Timer.After(0, function()
 		enforcing = false
-		UI.OutOfCombat("questwatch-alpha", QW.Enforce)
+		QW.Enforce()
 	end)
 end
 

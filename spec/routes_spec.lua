@@ -357,3 +357,20 @@ describe("Example route Elwynn Forest", function()
 		assert.is_nil(next(log), "quests left in the log at the end of Elwynn")
 	end)
 end)
+
+-- Report of 26.12.2026, point 5: R.ModulePlace counts per module, also when a module comes back later in the route.
+describe("Routes.ModulePlace", function()
+	it("gives place and count of a step's module and follows a new steps table", function()
+		wow.reset({})
+		local ns = wow.loadFiles({ "Braindead4Ever/Routes/Routes.lua" })
+		local R = ns.Routes
+		local rt = { steps = { { module = "a" }, { module = "a" }, { module = "b" }, { module = "a" } } }
+		assert.are.same({ 1, 3 }, { R.ModulePlace(rt, 1) })
+		assert.are.same({ 1, 1 }, { R.ModulePlace(rt, 3) })
+		assert.are.same({ 3, 3 }, { R.ModulePlace(rt, 4) })
+		assert.is_nil(R.ModulePlace(rt, 5))
+		rt.steps = { { module = "b" }, { module = "b" } }
+		assert.are.same({ 2, 2 }, { R.ModulePlace(rt, 2) })
+		assert.is_nil(R.ModulePlace(nil, 1))
+	end)
+end)

@@ -59,7 +59,7 @@ Whether the watch calls and the tracker's alpha from addon code cause taint is u
    - "Only quests of the route": quests the route does not know leave the tracker, your own mark stays; a newly accepted quest off the route leaves it again within a second.
    - "Unchanged": the marks from step 2 come back, plus what you marked or removed meanwhile.
 4. Right-click menu, "Pause guidance": the tracker shows again with the marks from step 2; "Resume guidance" applies the option again.
-5. Do the same once in a fight: nothing changes until the fight ends.
+5. Do the same once in a fight: the check marks and the option change only after the fight. "Hidden" holds in the fight too: when Blizzard shows the tracker again, it is gone one frame later, and no "blocked" message appears.
 6. `/reload`, then open `World of Warcraft/_retail_/Logs/taint.log`: lines naming `Braindead4Ever` together with `ObjectiveTracker`, `QuestWatch` or `blocked` are the finding; copy them into the report. No such line: the check passed.
 7. Turn Braindead 4ever off in the AddOns list and log in: the tracker shows the marks from step 2 (Braindead 4ever puts them back at every logout).
 

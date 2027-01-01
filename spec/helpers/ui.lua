@@ -20,12 +20,13 @@ U.AUDITED = {
 	"C_Map.ClearUserWaypoint",
 	"C_SuperTrack.SetSuperTrackedUserWaypoint",
 	"PlaySound",
-	-- Welle 5b: sizing the step window and Blizzard's quest tracker are kept out of fights by the
-	-- owner's decision (ENTWURF-LESUNG points 14 and 15)
+	-- Welle 5b: sizing the step window and the check marks of Blizzard's quest tracker are kept out of fights by
+	-- the owner's decision (ENTWURF-LESUNG points 14 and 15). The tracker's alpha is not in the list: the client
+	-- documents SetAlpha without IsProtectedFunction (SimpleFrameAPIDocumentation.lua, Forever branch), and the owner
+	-- wants it hidden in a fight too (01.01.2027)
 	"Frame:StartSizing",
 	"C_QuestLog.AddQuestWatch",
 	"C_QuestLog.RemoveQuestWatch",
-	"ObjectiveTrackerFrame:SetAlpha",
 	-- Welle 5c: windows move by drag outside Edit Mode, never in a fight (ENTWURF-LESUNG point 16)
 	"Frame:StartMoving",
 }
@@ -657,7 +658,6 @@ function U.install(M, W, opts)
 	-- Blizzard's quest tracker: only its alpha is touched.
 	local tracker = NewWidget("Frame", "ObjectiveTrackerFrame")
 	function tracker.SetAlpha(self, a)
-		audit("ObjectiveTrackerFrame:SetAlpha")
 		self.alpha = a
 	end
 

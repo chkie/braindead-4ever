@@ -679,7 +679,7 @@
   danger 29 | src=eglink status=unbestätigt
 @s116 after=s113
   goto 1441 -1220.49,-5156.72
-  accept 4770
+  accept 4770 manual
   target 10427 | src=route,eglink status=unbestätigt
   scan 5934 | src=route,eglink status=unbestätigt
 @s117 after=s113
@@ -1160,7 +1160,7 @@
   kill 10896 | src=route,eglink status=unbestätigt
 @s192
   goto 1441 -2105.33,-4746.93
-  accept 4904
+  accept 4904 manual
   target 10646 | src=route,eglink status=unbestätigt
 @s193
   goto 1441 -2147.57,-4830.83 r=20 via
@@ -1788,7 +1788,7 @@
   turnin 2951
 @x8
   when dungeon 721
-  accept 2904
+  accept 2904 manual
   target 7850 | src=route,eglink status=unbestätigt
 @x9
   when dungeon 721

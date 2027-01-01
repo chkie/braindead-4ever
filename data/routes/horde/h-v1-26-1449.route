@@ -440,7 +440,7 @@
 @s62
   goto 1449 -1386.97,-7196.3
   turnin 4492
-  accept 4491
+  accept 4491 manual
   target 9999 | src=route,eglink status=unbestätigt
 @s63
   goto 1449 -1080.61,-6176.33
@@ -511,13 +511,13 @@
   goto 1449 -1970.46,-6379.83
   accept 4244
   turnin 4244
-  accept 4245
+  accept 4245 manual
   target 9623 | src=route,eglink status=unbestätigt
 @s76 opt
   when play auction
   when quest done 4244
   goto 1449 -1970.46,-6379.83
-  accept 4245
+  accept 4245 manual
   target 9623 | src=route,eglink status=unbestätigt
 @s77
   when play auction

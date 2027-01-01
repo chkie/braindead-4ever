@@ -277,7 +277,7 @@
 @s47
   when dungeon 1584
   turnin 3981
-  accept 3982
+  accept 3982 manual
   target 9020 | src=route,eglink status=unbestätigt
 @s48
   when dungeon 1584

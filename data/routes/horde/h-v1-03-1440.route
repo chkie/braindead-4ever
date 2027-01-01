@@ -21,7 +21,7 @@
 @s4 << class=WARRIOR or class=PALADIN or class=ROGUE or class=PRIEST or class=SHAMAN or class=MAGE,WARLOCK or class=DRUID
   when play selffound
   goto 1440 -2240.94,1778.57
-  accept 6544
+  accept 6544 manual
   target 12858 | src=route,eglink status=unbestätigt
 @s5 << class=WARRIOR or class=PALADIN or class=ROGUE or class=PRIEST or class=SHAMAN or class=MAGE,WARLOCK or class=DRUID
   when play selffound
@@ -174,7 +174,7 @@
 @s24 << class=WARRIOR or class=PALADIN or class=ROGUE or class=PRIEST or class=SHAMAN or class=MAGE,WARLOCK or class=DRUID
   when play auction
   goto 1440 -2240.94,1778.57
-  accept 6544
+  accept 6544 manual
   target 12858 | src=route,eglink status=unbestätigt
 @s25 << class=WARRIOR or class=PALADIN or class=ROGUE or class=PRIEST or class=SHAMAN or class=MAGE,WARLOCK or class=DRUID
   when play auction
@@ -307,7 +307,7 @@
   complete 6462.1
 @s42
   goto 1440 -692.59,3346.44
-  accept 6482
+  accept 6482 manual
   target 12818 | src=route,eglink status=unbestätigt
 @s43
   goto 1440 -533.43,3256.11 r=0

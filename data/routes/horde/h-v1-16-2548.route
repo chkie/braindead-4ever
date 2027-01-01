@@ -137,7 +137,7 @@
 @s23
   when quest done 94669
   goto 2548 -5073.5,-7157.6
-  accept 94670
+  accept 94670 manual
   target 257062
 @s24
   when quest log 94670
@@ -152,7 +152,7 @@
 @s26
   when quest done 94670
   goto 2548 -5073.8,-7157.6
-  accept 94739
+  accept 94739 manual
   target 257062
 @s27
   when quest log 94739
@@ -167,7 +167,7 @@
 @s29
   when quest done 94739
   goto 2548 -5074.2,-7158.1
-  accept 94962
+  accept 94962 manual
   target 257062
 @s30
   when quest log 94962
@@ -182,7 +182,7 @@
 @s32
   when quest done 94962
   goto 2548 -5074.1,-7157.3
-  accept 94964
+  accept 94964 manual
   target 257062
 @s33
   when quest log 94964
@@ -523,7 +523,7 @@
 @s60
   when quest done 94737
   goto 2548 -5074.7,-7156
-  accept 94965
+  accept 94965 manual
   target 257062
 @s61
   when quest log 94965
@@ -538,7 +538,7 @@
 @s63
   when quest done 94965
   goto 2548 -5074.8,-7156.4
-  accept 95063
+  accept 95063 manual
   target 257062
 @s64
   when quest log 95063

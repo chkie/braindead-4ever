@@ -289,6 +289,7 @@ Format 2 (2026-12-18) carries the Horde route for levels 1 to 60 of version 1: s
 | `group=<n>` | the step needs a group of `n` players (2 to 5) |
 | `group` | the step is group content; the size is not given |
 | `solo` | the step can be done alone although it belongs to group content |
+| `pair=<id>` | the step belongs to a hearthstone pair whose first step is `<id>`: neighbouring steps with `unless cooldown item 6948 >0` and `when cooldown item 6948 >0` are one choice (docs/ROUTE-RUNTIME.md) |
 
 `<id>` names a step of the same module, `<module>/<id>` a step of another module of the route. A step can carry several options; `until=` and `after=` at most once each.
 
@@ -317,6 +318,7 @@ A condition is a line of its own in a step, before or between its elements. `whe
 | `item <itemID> <op><n>` | the count in the bags compares as given |
 | `gear <slot> <stat> <op><value>` | the item in inventory slot `slot` (1 to 19) compares as given; `stat` is `dps`, `armor` or `quality` (0 poor to 5 legendary); an empty slot counts as 0 |
 | `money <op><copper>` | the character's money compares as given |
+| `worth <op><copper>` | the character's money plus the sell value of the grey items in the bags compares as given, what the merchant step sells; other items and the gear worn do not count (a step that ends once the loot is worth an amount: `unless worth >=10`) |
 | `cooldown item <itemID> <op><seconds>`, `cooldown spell <spellID> <op><seconds>` | the remaining cooldown compares as given |
 | `aura <spellID>` | the character has the aura |
 | `home <areaID>` | the hearthstone is bound to this area |
@@ -342,8 +344,9 @@ Format 2 extends some elements of format 1 and adds new ones. The column "counte
 | Element | Meaning | Counted |
 | --- | --- | --- |
 | `accept any <ids>` | take one of the quests (repeatable quests) | yes |
+| `accept <quest> manual` | take the quest; the quest automation never takes it, at no accept of the route (owner 27.12.2026), the player accepts it himself | yes |
 | `complete <quest>.<n>` | finish objective `n` (from 1) of the quest; `complete <quest>` stays "all objectives" | yes |
-| `turnin <quest> [reward=<n>] [nowait]` | hand the quest in; `reward` is the reward to choose (from 1); `nowait`: the step does not wait for this turn-in | yes, not with `nowait` |
+| `turnin <quest> [reward=<n>] [nowait]` | hand the quest in; `reward` is the reward to choose (from 1); `nowait`: the step shows the turn-in and waits for it only while its quest is in the log and complete (owner 27.12.2026; `TURNIN_NOWAIT` in `tools/routekit/compiler.py` switches `nowait` off) | yes; with `nowait` only while the quest is complete |
 | `turnin any <ids>` | hand in one of the quests (repeatable quests) | yes |
 | `collect <item> <count> [for=<quest>[.<n>]]` | as format 1; `for` names the quest (and objective) the items are for | yes |
 | `goto <uiMapID> <wx>,<wy> [r=<yards>] [via]` | as format 1; `via` marks a waypoint on the way to the next `goto`, passed by walking by | no |
@@ -365,7 +368,7 @@ Format 2 extends some elements of format 1 and adds new ones. The column "counte
 | `deathskip` | die on purpose and revive at the spirit healer to travel | no |
 | `use <item> [for=<quest>]` | button for the item; `for` treats it as an item of that quest | no |
 | `cast <spellID>` | cast the spell (or click the object that casts it) | no |
-| `vendor [<npc>]` | sell, repair and restock, at the NPC when given | no |
+| `vendor [<npc>]` | sell, repair and restock, at the NPC when given | no; a step with no counted element waits for the merchant window (owner 27.12.2026) |
 | `dialog [npc=<npc>] [choices=<n>,...] [option=<id>]` | choose dialog options (by position or by option ID) | no |
 | `target <npc>` | target button for the NPC | no |
 | `kill <npc>` | the creature to kill, marked on the map and as target | no |
@@ -378,12 +381,13 @@ Format 2 extends some elements of format 1 and adds new ones. The column "counte
 | `jump <id>`, `jump <module>/<id>` | when the step becomes current and its conditions hold, the route goes on at step `<id>`, a later step; the steps between count as passed. Inside the module a step with `when picked` may jump back: the steps from `<id>` on are open again and answers given there are cleared | no |
 | `danger <level>` | the highest level of the hostile creatures near the step's waypoints; the step window warns when it lies 5 or more above the character | no |
 | `choose <key> ...` | the step window offers 1 to 9 answers, one text key of the text table each; the answer is remembered and the step is done, also without an answer when its other counted parts are done | yes |
+| `text <key> [quests=<ids>] [flytime]` | one line of our step text (German only for now). Where the client's language has a text for every text element of the step, these lines stand in the step window in place of the line the elements build, one below the other, with the first open objective and its counter below them; other clients keep the line of the elements. `quests=` drops the line once none of these quests has a part left in the step (accept done, quest gone); `flytime` adds the flight time of the step's `fly`. Placeholders `{quest:N}`, `{item:N}`, `{spell:N}`, `{area:N}`, `{npc:N\|label}`, `{mob:N\|label}` (name from the client, else the label), `{npc\|label}`, `{mob\|label}`, `{item\|label}`, `{obj\|label}` (the label) and `{warn}…{/warn}` (red) | no |
 
 NPC, item, spell, flight point and area values are game IDs; names come from the client at runtime.
 
 **When a step is done.** A step is done when its counted elements are done (counted elements of quests that fall away do not count). A step without counted elements is done when the character reaches its last `goto` that is not `via`, within its radius (`r`, default 10 yards); without such a `goto` the player checks it. An `opt` step without counted elements runs beside the next step of the module and never holds the route; a `hidden` step without counted elements and without such a `goto` counts as done. Details: docs/ROUTE-RUNTIME.md §Format 2.
 
-**Text table** (`data/routes/<faction>/TEXTS`): one line per text and language, `<key> <locale> "<text>"`, for example `hint-ring deDE "…"`. `key` is lowercase letters, digits and hyphens; every key a module names needs `deDE` and `enUS`. The block list (linter rule `sperrliste`) applies to the table.
+**Text table** (`data/routes/<faction>/TEXTS`): one line per text and language, `<key> <locale> "<text>"`, for example `hint-ring deDE "…"`. `key` is lowercase letters, digits and hyphens; every key a `hint` or `choose` names needs `deDE` and `enUS`; a key a `text` names has `deDE` only (owner 26.12.2026: English clients keep the line of the elements until the English step texts come) and no `hint` or `choose` names it. The block list (linter rule `sperrliste`) applies to the table.
 
 ## Building blocks and modes
 
@@ -424,7 +428,7 @@ Run per file and per combination (56 combinations, both modes). Each error has a
 
 | Code | Rule |
 | --- | --- |
-| `text` | every `hint` and `choose` key has a `deDE` and an `enUS` line in the text table; the table itself parses |
+| `text` | every `hint` and `choose` key has a `deDE` and an `enUS` line in the text table, every `text` key a `deDE` line and no other; no key is named by `text` and by `hint` or `choose`; the table itself parses |
 | `verweis` | per combination: a step with `after=` and every `jump` name a step this combination sees; `until=`, `after=` and `jump` into another module name a module of the combination's route; a `jump` into another module goes forward |
 
 A step with `until=` whose target the combination does not see stays a companion until its own counted parts are done.
@@ -509,7 +513,7 @@ Data with a format 2 module has `format = 2`; everything of format 1 keeps its l
 
 ```lua
 { id = "k0412", lv = 31, opt = true, till = "k0415", after = nil, loop = nil, pin = nil, hide = nil,
-  nocheck = nil, group = nil, solo = nil,             -- till = "" for until=next, "*" for until=end; group = 0 without size
+  nocheck = nil, group = nil, solo = nil, pair = nil, -- till = "" for until=next, "*" for until=end; group = 0 without size
   alt = { { r = { 6 } }, { r = { 2, 8 }, c = { 7 } }, { c = { 3 } } },
   when = { { 1, { 440 } }, { 6, 1458, neg = true }, { 5, 1, 25 } },
   <element>, ... }
@@ -536,14 +540,16 @@ Conditions are arrays `{ kind, arguments... }`, `neg = true` for `unless`, `all 
 | spell | 21 | `{ 21, spellID }` |
 | picked | 22 | `{ 22, "id", n }` |
 | flight | 23 | `{ 23, node }` |
+| worth | 24 | `{ 24, op, copper }` |
 
 New elements continue the codes of format 1; extended elements keep their code and get named fields:
 
 | Element | Code | Layout |
 | --- | --- | --- |
 | accept, turnin `any` | 1, 3 | `{ code, firstQuestID, sources, status, any = { questIDs } }` |
+| accept `manual` | 1 | `manual = true` |
 | complete `.n` | 2 | `{ 2, questID, sources, status, obj = n }` |
-| turnin options | 3 | `reward = n`, `nowait = true` |
+| turnin options | 3 | `reward = n`, `nowait = true` (only while `TURNIN_NOWAIT` is true) |
 | collect `for` | 4 | `quest = questID`, `obj = n`; `supply = true` when the item is no item objective of the quest in Blizzard's quest data (`data/sources/eglink/quests.jsonl`) or, for a quest that data does not describe, the step has a `vendor`: the item only supplies the quest (ammunition, water, a rune) |
 | goto `via`, percent | 5 | `via = true`; `pct = true` (wx, wy then hold x, y in percent) |
 | travel without a way | 6 | how 0 |
@@ -572,6 +578,7 @@ New elements continue the codes of format 1; extended elements keep their code a
 | jump | 36 | `{ 36, "id", sources, status }`; `"<module>/<id>"` for a step of another module |
 | choose | 37 | `{ 37, { "key", ... }, sources, status }` |
 | danger | 38 | `{ 38, level, sources, status }` |
+| text | 39 | `{ 39, "key", sources, status, quests = { questID, ... }, flytime = true }`; the text in `texts.deDE` |
 
 `sources` gets the bit 32 for `route`.
 

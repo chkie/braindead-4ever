@@ -167,7 +167,7 @@
   kill 761 | src=route,eglink status=unbestätigt
 @s31
   goto 1435 -3724.41,-9898.53
-  accept 1393
+  accept 1393 manual
   target 5391 | src=route,eglink status=unbestätigt
 @s32
   goto 1435 -3439.29,-10074.23
@@ -258,13 +258,13 @@
   complete 1116.1
   kill 741 | src=route,eglink status=unbestätigt
   kill 740 | src=route,eglink status=unbestätigt
-@s43 opt until=s50 << class=MAGE
+@s43 opt until=s50 pair=s43 << class=MAGE
   when home 117
   unless area 117
   unless cooldown item 6948 >0
   hs
   use 6948
-@s44 until=s50
+@s44 until=s50 pair=s43
   when cooldown item 6948 >0 << class=MAGE
   goto 1435 -3280.34,-10457.29
   fly 20 | src=route,plan status=unbestätigt

@@ -216,12 +216,12 @@
 @s41
   unless rules hardcore
   goto 1411 -4410.4,-963.5
-  accept 99123
+  accept 99123 manual
   target 275811 | src=route,eglink status=unbestätigt
 @s42
   when rules hardcore
   goto 1411 -4410.4,-963.5
-  accept 99123
+  accept 99123 manual
   target 275811 | src=route,eglink status=unbestätigt
 @s43
   unless rules hardcore
@@ -834,7 +834,7 @@
   target 3173 | src=route,eglink status=unbestätigt
 @s141 << class=WARLOCK
   goto 1411 -4837.31,356.03
-  learn 1120
+  learn 980
   target 3172 | src=route,eglink status=unbestätigt
 @s142 << class=WARLOCK
   unless money <100
@@ -1519,14 +1519,14 @@
   goto 1411 -4026.21,866.1 r=40 via
   goto 1411 -4035.2,687.38
   xp 9+3150
-@s256 until=end
+@s256 until=end pair=s256
   when quest complete 806
   unless area 362
   when home 362
   unless cooldown item 6948 >0
   hs
   use 6948
-@s257 until=end
+@s257 until=end pair=s256
   when quest complete 806
   when cooldown item 6948 >0
   area 362

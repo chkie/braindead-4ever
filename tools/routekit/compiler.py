@@ -14,6 +14,10 @@ from . import game, routefmt
 from .io import read_jsonl, repo_path
 
 FORMAT = 1
+# Whether a `turnin … nowait` keeps its meaning in the compiled data: the turn-in shows and holds the step only while
+# its quest is in the log and complete (owner 27.12.2026, TM-1227; RT:Waits). False switches this off in
+# one place: every such turn-in then holds its step like any other.
+TURNIN_NOWAIT = True
 VERB_CODE = {
     "accept": 1,
     "complete": 2,
@@ -87,10 +91,11 @@ def _element(el):
 # Compiled form 2 (docs/ROUTE-FORMAT.md §Compiled form 2): new elements continue the codes of format 1.
 VERB_CODE2 = dict(VERB_CODE, learn=13, use=14, cast=15, vendor=16, destroy=17, abandon=18, bank=19, equip=20,
                   stable=21, deathskip=22, dialog=23, target=24, kill=25, scan=26, line=27, pin=28, timer=29,
-                  hint=30, link=31, area=32, fly=33, skill=34, rep=35, jump=36, choose=37, danger=38)
+                  hint=30, link=31, area=32, fly=33, skill=34, rep=35, jump=36, choose=37, danger=38,
+                  text=39)
 COND_CODE = {"level": 5, "zone": 6, "area": 7, "item": 8, "gear": 9, "money": 10, "cooldown": 11, "aura": 12,
              "home": 13, "skill": 14, "rep": 15, "dungeon": 16, "rules": 17, "realm": 18, "play": 19, "phase": 20,
-             "spell": 21, "picked": 22, "flight": 23}
+             "spell": 21, "picked": 22, "flight": 23, "worth": 24}
 QUEST_COND = {"log": 1, "done": 2, "complete": 3, "open": 4}
 OP_CODE = {"<": 1, "<=": 2, "=": 3, ">=": 4, ">": 5}
 STAT_CODE = {"dps": 1, "armor": 2, "quality": 3}
@@ -175,7 +180,7 @@ def _element2(el, supply=False):
             vals += [a["map"], a["wx"], a["wy"]]
     elif v == "timer":
         vals.append(a["secs"])
-    elif v == "hint":
+    elif v in ("hint", "text"):
         vals.append(_lua_str(a["key"]))
     elif v == "link":
         vals.append(_lua_str(a["url"]))
@@ -198,10 +203,12 @@ def _element2(el, supply=False):
         vals.append(int(el.prov.get("roots", 1)))
     if v == "complete" and "obj" in a:
         named.append("obj = %d" % a["obj"])
+    if v == "accept" and a.get("manual"):
+        named.append("manual = true")
     if v == "turnin":
         if "reward" in a:
             named.append("reward = %d" % a["reward"])
-        if a.get("nowait"):
+        if a.get("nowait") and TURNIN_NOWAIT:
             named.append("nowait = true")
     if v == "collect" and "q" in a:
         named.append("quest = %d" % a["q"])
@@ -226,6 +233,11 @@ def _element2(el, supply=False):
             named.append("option = %d" % a["option"])
     if v == "area" and a.get("inside"):
         named.append("inside = true")
+    if v == "text":
+        if "quests" in a:
+            named.append("quests = { %s }" % ", ".join(str(q) for q in a["quests"]))
+        if a.get("flytime"):
+            named.append("flytime = true")
     out = [_num(x) if not isinstance(x, str) else x for x in vals] + named + _filter_ids(el.filter)
     return "{ " + ", ".join(out) + " }"
 
@@ -237,7 +249,7 @@ def _cond2(c):
         vals = [QUEST_COND[a["what"]], "{ %s }" % ", ".join(str(q) for q in a["qs"])]
     else:
         vals = [COND_CODE[k]]
-        if k in ("level", "money"):
+        if k in ("level", "money", "worth"):
             vals += [OP_CODE[a["op"]], a["n"]]
             if a.get("pts"):  # "level >7+3960": level 7 and 3960 points into it
                 vals.append(a["pts"])
@@ -282,6 +294,8 @@ def _step2(st, goals=None):
         head.append("after = %s" % _lua_str(o["after"]))
     if "group" in o:
         head.append("group = %d" % o["group"])
+    if "pair" in o:
+        head.append("pair = %s" % _lua_str(o["pair"]))
     head += _filter_ids(st.filter)
     if st.ret:
         head.append("ret = %s" % _lua_str(st.ret))
@@ -594,7 +608,7 @@ def compile_faction(faction, mods, comp, facts=None, extra=None):
     out += _quests(fmods, facts or {}, chains)
     extra = extra or {}
     if fmt == 2:
-        keys = {el.args["key"] for m in fmods for st in m.steps for el in st.elements if el.verb == "hint"}
+        keys = {el.args["key"] for m in fmods for st in m.steps for el in st.elements if el.verb in ("hint", "text")}
         keys |= {k for m in fmods for st in m.steps for el in st.elements if el.verb == "choose"
                  for k in el.args["keys"].split()}
         table = (extra.get("texts") or {})
